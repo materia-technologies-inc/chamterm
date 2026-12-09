@@ -45,3 +45,26 @@ jobs:
 
       - name: Run the checks in a real window
         run: bun check.ts
+
+      # Packaging: the sizes people download and install, and the checks again in the packaged app.
+      - name: Package
+        run: pnpm package
+
+      - name: Install, measure and check (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem release -Filter '*Setup*.exe' | Select-Object -First 1
+          Start-Process -Wait $setup.FullName -ArgumentList '/S'
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'ChamTerm PoC.exe' | Select-Object -First 1
+          bun sizes.ts "installer ($($setup.Name))=$($setup.FullName)" "installed=$($exe.DirectoryName)"
+          bun check.ts $exe.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Measure and check (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          dmg=$(ls release/*.dmg | head -1)
+          app=$(ls -d release/mac*/*.app | head -1)
+          bun sizes.ts "disk image ($(basename "$dmg"))=$dmg" "installed (the .app)=$app"
+          bun check.ts "$app/Contents/MacOS/ChamTerm PoC"

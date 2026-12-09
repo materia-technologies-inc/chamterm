@@ -1,6 +1,7 @@
 // Starts the proof of concept, drives it through Chromium's remote debugging, and prints what each check saw.
 //
 //   pnpm build && bun check.ts
+//   pnpm package && bun check.ts <packaged executable>   (the installed or unpacked app instead)
 //
 // Types into the terminal as a person would (xterm.js's input, which goes to the shell), and reads the terminal's
 // buffer back. The scroll benchmark is bench-scroll.ts. Exits non-zero if a check fails.
@@ -19,7 +20,10 @@ const ELECTRON = fileURLToPath(
   ),
 );
 
-const app = spawn(ELECTRON, [".", `--remote-debugging-port=${PORT}`], { cwd: here, stdio: "inherit" });
+const packaged = process.argv[2];
+const app = packaged
+  ? spawn(packaged, [`--remote-debugging-port=${PORT}`], { stdio: "inherit" })
+  : spawn(ELECTRON, [".", `--remote-debugging-port=${PORT}`], { cwd: here, stdio: "inherit" });
 const appEnded = new Promise<number | null>((resolve) => app.on("exit", resolve));
 const fail = (error: Error) => {
   console.error(`FAILED: ${error.message}`);
