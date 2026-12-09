@@ -73,6 +73,7 @@ and macOS?
 | `renderer/bench.ts`, `bench-scroll.ts` | The scroll benchmark: the script floods the terminal, the meter reports frames per second on screen |
 | `check.ts` | Starts the app and drives it through the Chrome DevTools Protocol: shell, Unicode, resize, input, WebGL, the benchmark |
 | `postinstall.mjs` | Makes node-pty's macOS spawn helper executable |
+| `notes.md` | Findings, such as the benchmark results on each platform |
 
 Run it from `spikes/electron-poc/`: `pnpm install`, then `pnpm start`; `bun check.ts` runs the checks.
 
