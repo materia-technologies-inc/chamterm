@@ -11,7 +11,7 @@
     "build": "vite build",
     "check": "tsc --noEmit",
     "start": "vite build && electron .",
-    "postinstall": "install-electron"
+    "postinstall": "install-electron && node postinstall.mjs"
   },
   "dependencies": {
     "@xterm/addon-fit": "0.11.0",
