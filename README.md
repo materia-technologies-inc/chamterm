@@ -4,7 +4,7 @@ A fast, open-source (MIT) terminal for Windows and macOS, with Linux to follow. 
 such as Claude Code next to build and test sessions. Terminals are kept in named, colored, numbered tab groups,
 shown either as a tab per terminal or tiled together in one tab.
 
-**Status:** requirements in draft; no product code yet. The first trial, on Tauri and Rust, was removed on
+**Status:** requirements frozen; no product code yet. The first trial, on Tauri and Rust, was removed on
 2026-12-09. The technology is being chosen again, and Electron is being explored in `spikes/electron-poc/`.
 
 ## Start here
@@ -50,7 +50,7 @@ New to the repository, as a person or an agent? Read in this order:
 
 | Path | What it holds |
 | :--- | :------------ |
-| `docs/product/product-requirements.md` | The requirements: concepts, instances, terminals, tab groups, the nav bar, display modes, keys, options, non-functional requirements and wireframes. A draft until Mark freezes it. |
+| `docs/product/product-requirements.md` | The requirements: concepts, instances, terminals, tab groups, the nav bar, display modes, keys, options, non-functional requirements and wireframes. Frozen at 1.0 on 2026-12-09. |
 | `docs/product/build-test-deploy-plan.md` | The steps to build, test and release ChamTerm. Stale: written for the Tauri trial. |
 | `docs/adr/` | Decision records, one per decision, never rewritten or deleted. Empty: the first will name the chosen technology. |
 | `docs/plans/chameleon-environment.md` | A Materia-wide toolchain standard in its own repository. |
