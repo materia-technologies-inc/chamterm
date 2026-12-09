@@ -52,7 +52,7 @@ New to the repository, as a person or an agent? Read in this order:
 | :--- | :------------ |
 | `docs/product/product-requirements.md` | The requirements: concepts, instances, terminals, tab groups, the nav bar, display modes, keys, options, non-functional requirements and wireframes. A draft until Mark freezes it. |
 | `docs/product/build-test-deploy-plan.md` | The steps to build, test and release ChamTerm. Stale: written for the Tauri trial. |
-| `docs/adr/` | Decision records. [0001](docs/adr/0001-use-tauri-v2.md), Tauri v2, is withdrawn; the next record will name the chosen technology. |
+| `docs/adr/` | Decision records, one per decision, never rewritten or deleted. Empty: the first will name the chosen technology. |
 | `docs/plans/chameleon-environment.md` | A Materia-wide toolchain standard in its own repository. |
 | `docs/dev/building.md`, `docs/dev/manual-checks.md` | Written for the Tauri trial; to be rewritten with the plan. |
 
