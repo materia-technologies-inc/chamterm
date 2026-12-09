@@ -1,8 +1,8 @@
 // ============================================================
 // The Materia toolchain standard: a verbatim copy of chameleon's
 // toolchain.jsonc, taken 2026-11-28 from the deno-to-bun-p2 work.
-// ChamTerm uses only rust, node and pnpm (and never Deno). Their pins
-// are repeated in rust-toolchain.toml, .node-version and package.json.
+// ChamTerm uses only node, pnpm and bun (and never Deno). Node's pin is
+// repeated in .node-version, pnpm's in spikes/electron-poc/package.json.
 // This copy retires when the chameleon-environment repository
 // (docs/plans/chameleon-environment.md) serves the standard.
 // ============================================================

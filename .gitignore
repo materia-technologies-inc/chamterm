@@ -1,14 +1,6 @@
-# Rust
-/target/
-**/*.rs.bk
-
 # Node and the frontend build
 node_modules/
-/dist/
-
-# Tauri
-/src-tauri/target/
-/src-tauri/gen/schemas/
+dist/
 
 # Logs and local state
 *.log

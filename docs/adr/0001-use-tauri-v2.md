@@ -1,6 +1,7 @@
 # 0001 — Use Tauri v2
 
-- **Status:** Accepted
+- **Status:** Withdrawn 2026-12-09: the Tauri trial and its code were removed (Mark). No record supersedes it yet;
+  the technology is being chosen again, with Electron under exploration.
 - **Date:** 2026-11-28
 - **Deciders:** Mark Stega
 

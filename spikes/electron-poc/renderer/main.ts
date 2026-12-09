@@ -1,11 +1,11 @@
-// ChamTerm on Electron, proof of concept: the page. The same xterm.js setup as src/terminal.ts, talking to the main
-// process through preload.cjs instead of Tauri. The renderer fallback and the benchmark meter are ChamTerm's own.
+// ChamTerm on Electron, proof of concept: the page. xterm.js, talking to the main process through preload.cjs.
+// The renderer fallback (renderer.ts) and the benchmark meter (bench.ts) came from the removed Tauri trial.
 import { Terminal, type ITheme } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { WebglAddon } from "@xterm/addon-webgl";
 import "@xterm/xterm/css/xterm.css";
-import { useGpuRenderer, type Renderer } from "../../../src/renderer.ts";
-import { installBenchMeter } from "../../../src/bench.ts";
+import { useGpuRenderer, type Renderer } from "./renderer.ts";
+import { installBenchMeter } from "./bench.ts";
 
 declare global {
   interface Window {
@@ -22,7 +22,7 @@ declare global {
 const FONT_FAMILY =
   '"Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';
 
-// The colors of src/terminal.ts; the Chameleon theme's surfaces are written out, since the spike has no Chameleon.
+// The colors of the Tauri trial; the Chameleon theme's surfaces are written out, since the spike has no Chameleon.
 const LIGHT: ITheme = {
   background: "#fff7ff", foreground: "#1e1a20", cursor: "#1e1a20", cursorAccent: "#fff7ff",
   black: "#1f1f1f", red: "#b3261e", green: "#116b00", yellow: "#7a5a00",

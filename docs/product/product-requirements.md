@@ -3,7 +3,7 @@ kind: requirements
 scope: product
 status: draft
 confidence: medium
-version: '1.10'
+version: '1.11'
 created: 2026-11-27
 updated: 2026-12-09
 last-reviewed: 2026-12-09
@@ -77,7 +77,7 @@ This document says what ChamTerm does, not how it is built. The technology is ch
 * **Forgetting a Saved Layout** (Mark): a saved layout can be cleared, so a damaged one never stops a directory from
   opening: with `chamterm --forget-layout [path]`, and with Forget Saved Layout in Options for the active instance's
   directory (6.6). A layout ChamTerm cannot read is set aside, and the instance opens with one group and one terminal
-  and says so.
+  and says so (Mark).
 * **The Instance Closes With Its Last Terminal:** When a terminal's shell exits, the terminal closes. When a tab
   group's last terminal closes, the group closes. When an instance's last group closes, the instance window closes
   and the instance ends, with no layout to restore.
@@ -412,6 +412,7 @@ Opened with a right-click in a terminal. With an image on the clipboard, Paste g
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
+| 2026-12-09 | 1.11    | Mark Stega & Claude | **An unreadable layout is set aside and the instance opens fresh, saying so** (Mark confirmed) |
 | 2026-12-09 | 1.10    | Mark Stega & Claude | **Run as administrator asks to close the existing instance** (Mark): No exits; Yes closes it, saving its layout, and opens with that layout; if that cannot be done, ChamTerm refuses to open elevated<br><br>**A second instance in the same directory is never allowed** (Mark)<br><br>**A saved layout can be forgotten** (Mark), with `chamterm --forget-layout` and from Options; an unreadable layout is set aside and the instance opens fresh<br><br>No open questions remain |
 | 2026-12-09 | 1.9     | Mark Stega & Claude | **One instance per launch directory** (Mark): a second launch in a directory that has an instance brings it to the front and exits; "last one out wins" removed, since two instances no longer share a launch directory. Two open questions recorded: elevated instances on Windows, and a way to force a second instance |
 | 2026-12-09 | 1.8     | Mark Stega & Claude | **Right-click opens a menu** (Mark): Copy, Paste (text or an image), Select All, splits, Move to Group, Close Terminal (6.8)<br><br>**The nav bar is always shown**, and can be dragged to the left or right edge, left by default; **the side pane opens toward the terminals**, which shrink to make room (Mark) (6.7)<br><br>**The group's color is a line above its tabs** (Mark); the platform's title bar carries the name only<br><br>**Options opens in the side pane** (Mark)<br><br>**Last one out wins** when several instances in one directory close (Mark); whether a second launch in the same directory should instead switch to the first instance is an open question<br><br>**Group numbers are off by default** (Mark) |

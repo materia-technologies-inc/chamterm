@@ -22,7 +22,7 @@ function userShell() {
   return { file: process.env.SHELL || "/bin/zsh", args: ["-l"] };
 }
 
-/** Only `http` and `https` links with a host leave for the browser; see src-tauri/src/links.rs. */
+/** Only `http` and `https` links with a host leave for the browser. */
 function mayOpen(url) {
   try {
     const parsed = new URL(url);
@@ -47,7 +47,7 @@ function startSession(contents, rows, cols) {
   });
   sessions.set(contents.id, session);
 
-  // Output already waiting is joined into one message of up to 64 KiB, as src-tauri/src/bridge.rs does.
+  // Output already waiting is joined into one message of up to 64 KiB.
   let pending = "";
   let flushing = false;
   const flush = () => {

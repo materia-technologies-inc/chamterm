@@ -13,20 +13,20 @@ ChamTerm is open source under the [MIT license](LICENSE). Contributions are welc
 
 ## Toolchain
 
+The product's technology is not chosen yet; until it is, only the Electron spike in `spikes/electron-poc/` builds.
+
 | Tool | Version | Pinned in |
 | :--- | :------ | :-------- |
-| Rust | 1.100.1 | `rust-toolchain.toml` (rustup installs it on first use) |
 | Node | 26.13.1 | `.node-version` |
-| Package manager | `pnpm` 12.24.0 (not `npm` or `yarn`) | `package.json` |
-
-Platform setup, including Linux's `webkit2gtk-4.1` packages, will be in `docs/dev/building.md`.
+| Package manager | `pnpm` 12.24.0 (not `npm` or `yarn`) | `spikes/electron-poc/package.json` |
+| Bun (scripts; never Deno) | 1.4.5 | `toolchain.jsonc` |
 
 ## Pull requests
 
 - **Materia reviews and approves every pull request.** `main` cannot be pushed to directly, and a pull request
   merges only with a code owner's approval (`.github/CODEOWNERS`).
 - Pull requests are squash-merged.
-- CI must be green on Windows, macOS and Linux.
+- CI must be green on Windows and macOS.
 - Every test that guards a behavior must have been seen to fail once, against a broken version.
 - Write in en-US: prose, code, comments and commits.
 - A change to a document in `docs/` updates its front matter and adds a row to its change log.

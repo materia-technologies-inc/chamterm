@@ -6,21 +6,16 @@ task it has not started yet?* If not, it belongs in a code comment or a document
 
 ## 1. What ChamTerm is
 
-A cross-platform terminal (Windows, macOS, Linux) built on Tauri v2, for running CLI agents such as Claude Code next
-to build and test sessions, one window per directory or Git worktree.
+A cross-platform terminal (Windows and macOS first, Linux later) for running CLI agents such as Claude Code next to
+build and test sessions, with its terminals organized into named, colored tab groups.
 
 - **What to build:** `docs/product/product-requirements.md`
 - **The order to build it in:** `docs/product/build-test-deploy-plan.md`. Work follows its steps, one at a time;
   do not start a step whose predecessor is not done.
-
-```text
-src/            Frontend: TypeScript, xterm.js, the tab bar and, later, panes
-src-tauri/      Tauri host: windows, commands, plugins. Glue only
-crates/pty/        chamterm-pty: PTY sessions (no Tauri dependency)
-crates/workspace/  chamterm-workspace: repository, branch and worktree detection
-crates/config/     chamterm-config: config.toml
-docs/           product/, adr/, design/, plans/, dev/
-```
+- **The technology is not chosen yet.** The first trial, on Tauri and Rust, was removed on 2026-12-09 (Mark).
+  Electron is being explored in `spikes/electron-poc/`. Until the choice is recorded in `docs/adr/` and the plan
+  is revised, write no product code outside `spikes/`.
+- **The layout of the tree:** `README.md`.
 
 ## 2. How to work
 
@@ -40,7 +35,7 @@ docs/           product/, adr/, design/, plans/, dev/
 ## 4. Names
 
 - **ChamTerm** wherever a person reads it: window titles, menus, installers, documents.
-- **`chamterm`** for the binary, CLI, config directory and crate prefix (`chamterm-pty`).
+- **`chamterm`** for the binary, CLI and config directory.
 - Bundle identifier: **`tech.materia.chamterm`**.
 
 ## 5. Branches
@@ -56,11 +51,10 @@ docs/           product/, adr/, design/, plans/, dev/
 
 ## 6. Rules that bite
 
-- **The crates under `crates/` never depend on Tauri.** The product's later phases (file browser, editor, preview)
-  must not need a change to the PTY backend.
-- **Every platform difference sits behind `#[cfg(...)]` in one module**, never scattered through call sites.
-- **Nothing reaches the network except the opt-in update check** in the `update_check` module. No other HTTP client, no telemetry.
-- **Every window is its own process.** Never route windows through one process; a crash must stay in its window.
+- **Every platform difference sits in one module per concern**, never scattered through call sites.
+- **Nothing reaches the network except the opt-in update check.** No other HTTP client, no telemetry.
+- **Every instance is its own process.** Never route instances through one process; a crash must stay in its
+  instance.
 - **Keyboard input belongs to the program in the terminal** unless ChamTerm binds that key. Never swallow a key
   ChamTerm does not use.
 - **On Windows, run builds in PowerShell**, not Git Bash.
@@ -69,22 +63,20 @@ docs/           product/, adr/, design/, plans/, dev/
 
 ## 7. Commands
 
-Filled in as the plan's steps land.
+Filled in as the plan's steps land. Until then, only the Electron spike has commands, run in `spikes/electron-poc/`:
 
 | Task | Command |
 | :--- | :------ |
-| Run in development | `pnpm tauri dev` |
-| Rust tests | `cargo test --workspace` |
-| Rust lint | `cargo fmt --check` and `cargo clippy --workspace -- -D warnings` |
-| Frontend checks | `pnpm check` |
-| Frontend tests | `pnpm test` (Node's test runner, `tests/`) |
-| Release build | `pnpm tauri build` |
+| Install | `pnpm install` |
+| Run | `pnpm start` |
+| Type check | `pnpm check` |
+| Checks in a real window | `bun check.ts` |
 
 ## 8. Testing
 
 - **A test that has never failed proves nothing.** Break the behavior once and see the test go red.
 - **Tests control time.** No fixed sleeps; wait on a condition or a signal.
-- **The PTY is tested on all three operating systems in CI.** A failure on one is a defect, never "the environment".
+- **The PTY is tested on Windows and macOS in CI.** A failure on one is a defect, never "the environment".
 - Every skipped test names an issue and how to reproduce it.
 
 ## 9. Documents

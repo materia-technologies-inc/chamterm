@@ -1,4 +1,4 @@
-// The meter for the scroll benchmark (scripts/bench-scroll.ts). Development builds only.
+// The meter for the scroll benchmark (bench-scroll.ts). Development builds only.
 //
 // The script writes `OSC 7701 ; start BEL`, a large file, then `OSC 7701 ; end BEL`. Between the two, this counts the
 // frames the webview draws, then writes the result on the screen: `bench-scroll: renderer=… fps=… frames=… seconds=…`.

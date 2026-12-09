@@ -3,13 +3,13 @@
 //   pnpm build && bun check.ts
 //
 // Types into the terminal as a person would (xterm.js's input, which goes to the shell), and reads the terminal's
-// buffer back. The scroll benchmark is the one in scripts/bench-scroll.ts. Exits non-zero if a check fails.
+// buffer back. The scroll benchmark is bench-scroll.ts. Exits non-zero if a check fails.
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const PORT = 9223;
 const here = fileURLToPath(new URL(".", import.meta.url));
-const BENCH = fileURLToPath(new URL("../../scripts/bench-scroll.ts", import.meta.url)).replaceAll("\\", "/");
+const BENCH = fileURLToPath(new URL("./bench-scroll.ts", import.meta.url)).replaceAll("\\", "/");
 const ELECTRON = fileURLToPath(
   new URL(
     process.platform === "win32"

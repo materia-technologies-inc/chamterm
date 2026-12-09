@@ -1,10 +1,10 @@
 // The scroll benchmark (step 1.4 of docs/product/build-test-deploy-plan.md).
 //
-//   bun scripts/bench-scroll.ts [file]
+//   bun bench-scroll.ts [file]
 //
-// Run it inside a development build of ChamTerm (`pnpm tauri dev`), with the window visible: a hidden window draws no
+// Run it inside the proof of concept (`pnpm start`), with the window visible: a hidden window draws no
 // frames. It prints `file`, or 300,000 generated lines of plain and colored text, as fast as the terminal takes them,
-// between two private escape sequences. The terminal (src/bench.ts) then writes the renderer and frame rate on the
+// between two private escape sequences. The terminal (renderer/bench.ts) then writes the renderer and frame rate on the
 // screen, on a line that starts `bench-scroll: renderer=`; a terminal without the meter ignores the sequences and
 // shows only the script's own line.
 import { readFileSync } from "node:fs";
