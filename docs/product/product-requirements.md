@@ -3,15 +3,13 @@ kind: requirements
 scope: product
 status: draft
 confidence: medium
-version: '1.9'
+version: '1.10'
 created: 2026-11-27
 updated: 2026-12-09
 last-reviewed: 2026-12-09
 owners:
   - Mark Stega
-open-questions:
-  - "Windows: an instance run as administrator cannot be brought to the front or told to by an ordinary one. Does an elevated launch get its own instance per directory, separate from the ordinary one?"
-  - "Is there a way to force a second instance in a directory that has one, as `--new-window` was in 1.2, or never?"
+open-questions: []
 blocked-on: null
 related:
   - docs/product/build-test-deploy-plan.md
@@ -61,7 +59,14 @@ This document says what ChamTerm does, not how it is built. The technology is ch
   directory that already has an instance brings that instance's window to the front, and the new launch exits
   without opening a window. Two paths name the same directory when they resolve to it: links, junctions, mapped
   drives and, on Windows and macOS, letter case are resolved first. Two launches at the same moment still end with
-  one instance.
+  one instance. There is no way to force a second instance in a directory that has one (Mark).
+* **Run as Administrator (Windows)** (Mark): Windows does not let an ordinary process and an elevated one simply
+  hand over to each other. When a launch's elevation differs from that of the instance already in its directory,
+  ChamTerm asks whether to close the existing instance, naming any programs still running in it:
+  * **No:** the new launch exits, and the existing instance carries on.
+  * **Yes:** the existing instance saves its layout and closes, and the new launch opens with that layout.
+  * If ChamTerm cannot close the existing instance across the elevation boundary, it refuses to open elevated
+    instead, and says why.
 * **Terminals Go Anywhere:** An instance's launch directory only names it and keys its layout. Its terminals may
   work in any directories, including directories that other instances were launched in.
 * **The Layout Comes Back:** When an instance window is closed with terminals still open, ChamTerm saves its
@@ -69,6 +74,10 @@ This document says what ChamTerm does, not how it is built. The technology is ch
   group's arrangement, and each terminal's name, shell and working directory. The next instance started in that
   directory restores the layout, with a new shell in each terminal; the programs that were running cannot come
   back (Mark).
+* **Forgetting a Saved Layout** (Mark): a saved layout can be cleared, so a damaged one never stops a directory from
+  opening: with `chamterm --forget-layout [path]`, and with Forget Saved Layout in Options for the active instance's
+  directory (6.6). A layout ChamTerm cannot read is set aside, and the instance opens with one group and one terminal
+  and says so.
 * **The Instance Closes With Its Last Terminal:** When a terminal's shell exits, the terminal closes. When a tab
   group's last terminal closes, the group closes. When an instance's last group closes, the instance window closes
   and the instance ends, with no layout to restore.
@@ -178,9 +187,10 @@ This document says what ChamTerm does, not how it is built. The technology is ch
 
 ### 3.8 Options & CLI
 
-* **CLI Entry Point:** `chamterm [path]` (3.1).
+* **CLI Entry Point:** `chamterm [path]`, and `chamterm --forget-layout [path]` (3.1).
 * **Options:** The Options pane, in the side pane (Mark), sets the default shell, the font family and size, the theme and colors, the group
-  palette, whether group numbers show in the group control and on the tabs, and the keys.
+  palette, whether group numbers show in the group control and on the tabs, and the keys, and forgets the
+  directory's saved layout.
 * **A Flat Config File:** Options are saved in `config.toml` in the platform config directory
   (`%APPDATA%\chamterm\` on Windows, `~/.config/chamterm/` on macOS and Linux, honoring `$XDG_CONFIG_HOME`), which
   can also be edited by hand; Options has a link that opens it.
@@ -350,7 +360,7 @@ Opened with the options icon, in the same side pane.
 │ │   ││                        │ │                                                        │ │
 │ │   ││ Keys…                  │ │                                                        │ │
 │ │   ││ Open config.toml       │ │                                                        │ │
-│ │[⚙]││                        │ │                                                        │ │
+│ │[⚙]││ Forget saved layout…   │ │                                                        │ │
 │ └───┘└────────────────────────┘ └────────────────────────────────────────────────────────┘ │
 └────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -402,6 +412,7 @@ Opened with a right-click in a terminal. With an image on the clipboard, Paste g
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
+| 2026-12-09 | 1.10    | Mark Stega & Claude | **Run as administrator asks to close the existing instance** (Mark): No exits; Yes closes it, saving its layout, and opens with that layout; if that cannot be done, ChamTerm refuses to open elevated<br><br>**A second instance in the same directory is never allowed** (Mark)<br><br>**A saved layout can be forgotten** (Mark), with `chamterm --forget-layout` and from Options; an unreadable layout is set aside and the instance opens fresh<br><br>No open questions remain |
 | 2026-12-09 | 1.9     | Mark Stega & Claude | **One instance per launch directory** (Mark): a second launch in a directory that has an instance brings it to the front and exits; "last one out wins" removed, since two instances no longer share a launch directory. Two open questions recorded: elevated instances on Windows, and a way to force a second instance |
 | 2026-12-09 | 1.8     | Mark Stega & Claude | **Right-click opens a menu** (Mark): Copy, Paste (text or an image), Select All, splits, Move to Group, Close Terminal (6.8)<br><br>**The nav bar is always shown**, and can be dragged to the left or right edge, left by default; **the side pane opens toward the terminals**, which shrink to make room (Mark) (6.7)<br><br>**The group's color is a line above its tabs** (Mark); the platform's title bar carries the name only<br><br>**Options opens in the side pane** (Mark)<br><br>**Last one out wins** when several instances in one directory close (Mark); whether a second launch in the same directory should instead switch to the first instance is an open question<br><br>**Group numbers are off by default** (Mark) |
 | 2026-12-09 | 1.7     | Mark Stega & Claude | **Terminal and instance window are the words** (Mark)<br><br>**Display mode is per tab group**, switchable back and forth; **the tiled arrangement is not kept** across a switch (Mark)<br><br>**`chamterm <path>` always starts a new instance**; `chamterm` alone is `chamterm .` (Mark)<br><br>**Terminals move between groups; nothing moves between instances** (Mark)<br><br>**A primary nav bar modeled on VS Code's** (Mark): a groups icon opens the group control and an options icon opens Options, each in a side pane fixed beside the bar, with a close button; closed by default<br><br>**The layout comes back** when an instance is next started in the same directory (Mark)<br><br>**The window title is the active tab's label**: the group's name when tiled, the terminal's when tabbed (Mark)<br><br>**Right-click is to be decided** (Mark)<br><br>**Groups are numbered 1 to n**, with options to show the numbers in the group control and on the tabs (Mark)<br><br>**Future roadmap is File Explorer, Markdown Preview, ChamChat and ChamLX**, unspecified (Mark); the editor phase removed<br><br>Wireframes redrawn for the nav bar; Options wireframe added (6.6); six open questions recorded |
