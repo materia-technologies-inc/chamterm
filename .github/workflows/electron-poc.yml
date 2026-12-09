@@ -1,0 +1,70 @@
+# The Electron proof of concept (spikes/electron-poc): builds it and runs its checks in a real window on Windows and
+# macOS, the two platforms ChamTerm must support (Mark, 2026-12-09).
+name: Electron proof of concept
+
+on:
+  push:
+    paths:
+      - spikes/electron-poc/**
+      - .github/workflows/electron-poc.yml
+  workflow_dispatch:
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: spikes/electron-poc
+    steps:
+      - uses: actions/checkout@v5
+
+      # pnpm's version comes from the spike's package.json packageManager, Node's from .node-version.
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: spikes/electron-poc/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm check
+
+      - name: Build the page
+        run: pnpm build
+
+      - name: Run the checks in a real window
+        run: bun check.ts
+
+      # Packaging: the sizes people download and install, and the checks again in the packaged app.
+      - name: Package
+        run: pnpm package
+
+      - name: Install, measure and check (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem release -Filter '*Setup*.exe' | Select-Object -First 1
+          Start-Process -Wait $setup.FullName -ArgumentList '/S'
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'ChamTerm PoC.exe' | Select-Object -First 1
+          bun sizes.ts "installer ($($setup.Name))=$($setup.FullName)" "installed=$($exe.DirectoryName)"
+          bun check.ts $exe.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Measure and check (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          dmg=$(ls release/*.dmg | head -1)
+          app=$(ls -d release/mac*/*.app | head -1)
+          bun sizes.ts "disk image ($(basename "$dmg"))=$dmg" "installed (the .app)=$app"
+          bun check.ts "$app/Contents/MacOS/ChamTerm PoC"

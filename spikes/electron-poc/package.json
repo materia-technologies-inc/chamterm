@@ -1,0 +1,77 @@
+{
+  "name": "chamterm-electron-poc",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Proof of concept: ChamTerm on Electron, xterm.js and node-pty instead of Tauri",
+  "type": "module",
+  "main": "main.js",
+  "license": "MIT",
+  "packageManager": "pnpm@12.24.0",
+  "scripts": {
+    "build": "vite build",
+    "check": "tsc --noEmit",
+    "start": "vite build && electron .",
+    "postinstall": "install-electron && node postinstall.mjs",
+    "package": "vite build && electron-builder --publish never"
+  },
+  "dependencies": {
+    "node-pty": "1.1.0"
+  },
+  "devDependencies": {
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/addon-webgl": "0.19.0",
+    "@xterm/xterm": "6.0.0",
+    "electron": "45.4.1",
+    "electron-builder": "26.18.1",
+    "typescript": "7.0.2",
+    "vite": "8.0.16"
+  },
+  "build": {
+    "appId": "tech.materia.chamterm.poc",
+    "productName": "ChamTerm PoC",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.cjs",
+      "dist/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/node-pty/**"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "files": [
+        "!**/node_modules/node-pty/prebuilds/{darwin-*,win32-arm64}/**"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "identity": null,
+      "files": [
+        "!**/node_modules/node-pty/prebuilds/{win32-*,darwin-x64}/**"
+      ]
+    }
+  }
+}

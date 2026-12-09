@@ -1,1 +1,89 @@
-# chameleon-terminal
+# ChamTerm
+
+A fast, open-source (MIT) terminal for Windows and macOS, with Linux to follow. It is built for running CLI agents
+such as Claude Code next to build and test sessions. Terminals are kept in named, colored, numbered tab groups,
+shown either as a tab per terminal or tiled together in one tab.
+
+**Status:** requirements frozen; no product code yet. The first trial, on Tauri and Rust, was removed on
+2026-12-09. The technology is being chosen again, and Electron is being explored in `spikes/electron-poc/`.
+
+**Next up:** revise the [build, test and deploy plan](docs/product/build-test-deploy-plan.md) for the frozen
+requirements, draft then freeze, as the requirements were (`CLAUDE.md`, section 9). It still describes the Tauri
+trial, as do `docs/dev/building.md` and `docs/dev/manual-checks.md`.
+
+## Start here
+
+New to the repository, as a person or an agent? Read in this order:
+
+1. **[`CLAUDE.md`](CLAUDE.md):** the rules every agent follows before touching anything: how to work, names,
+   branch permissions, testing and document conventions. People should read it too.
+2. **[Product requirements](docs/product/product-requirements.md):** what ChamTerm does, ending with wireframes
+   (section 6).
+3. **[Build, test and deploy plan](docs/product/build-test-deploy-plan.md):** the order the work happens in.
+   *It still describes the removed Tauri trial and is to be revised next.*
+4. **[`CONTRIBUTING.md`](CONTRIBUTING.md):** licensing, toolchain, pull requests and releases.
+
+## The tree
+
+```text
+.
+├── README.md               This guide
+├── CLAUDE.md               The agent rulebook
+├── CONTRIBUTING.md         How to contribute; the toolchain pins
+├── LICENSE                 MIT
+├── toolchain.jsonc         The Materia toolchain standard (Node, pnpm, Bun; never Deno)
+├── .node-version           Node's pin
+├── .editorconfig, .gitattributes, .gitignore
+├── .github/
+│   ├── CODEOWNERS          Materia approves every pull request
+│   └── workflows/
+│       └── electron-poc.yml   Builds the Electron spike and runs its checks on Windows and macOS
+├── docs/
+│   ├── product/            What to build and in what order
+│   │   ├── product-requirements.md
+│   │   └── build-test-deploy-plan.md
+│   ├── adr/                Architecture decision records, one per decision, never rewritten
+│   ├── design/             User-interface specifications and mockups (empty so far)
+│   ├── plans/              Plans beyond the main one, such as the Materia toolchain standard
+│   └── dev/                Building, manual checks, configuration and installing
+└── spikes/                 Throwaway experiments, never shipped
+    └── electron-poc/       ChamTerm's terminal on Electron, xterm.js and node-pty
+```
+
+### `docs/`
+
+| Path | What it holds |
+| :--- | :------------ |
+| `docs/product/product-requirements.md` | The requirements: concepts, instances, terminals, tab groups, the nav bar, display modes, keys, options, non-functional requirements and wireframes. Frozen at 1.0 on 2026-12-09. |
+| `docs/product/build-test-deploy-plan.md` | The steps to build, test and release ChamTerm. Stale: written for the Tauri trial. |
+| `docs/adr/` | Decision records, one per decision, never rewritten or deleted. Empty: the first will name the chosen technology. |
+| `docs/plans/chameleon-environment.md` | A Materia-wide toolchain standard in its own repository. |
+| `docs/dev/building.md`, `docs/dev/manual-checks.md` | Written for the Tauri trial; to be rewritten with the plan. |
+
+Every planning and requirements document carries YAML front matter (`kind`, `status`, `version`, `open-questions`
+and more) and ends with a change log, newest first. `CLAUDE.md` section 9 has the rules.
+
+### `spikes/electron-poc/`
+
+A proof of concept, not the product. It answers one question: can ChamTerm's terminal run well on Electron on Windows
+and macOS?
+
+| File | What it does |
+| :--- | :----------- |
+| `main.js` | The main process: one window, one shell through node-pty, output batched to the page |
+| `preload.cjs` | The narrow bridge the page uses to reach the shell |
+| `renderer/main.ts` | The page: xterm.js, colors, clickable links |
+| `renderer/renderer.ts` | WebGL rendering, falling back to the DOM renderer if WebGL fails |
+| `renderer/bench.ts`, `bench-scroll.ts` | The scroll benchmark: the script floods the terminal, the meter reports frames per second on screen |
+| `check.ts` | Starts the app and drives it through the Chrome DevTools Protocol: shell, Unicode, resize, input, WebGL, the benchmark |
+| `postinstall.mjs` | Makes node-pty's macOS spawn helper executable |
+| `sizes.ts` | Measures the packaged app: download and installed sizes |
+| `notes.md` | Findings: package sizes and benchmark results on each platform |
+
+Run it from `spikes/electron-poc/`: `pnpm install`, then `pnpm start`; `bun check.ts` runs the checks, and
+`pnpm package` builds the installer in `release/`.
+
+## License
+
+[MIT](LICENSE). Building ChamTerm's interface will need a Chameleon license of your own; see
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
