@@ -3,22 +3,19 @@ kind: requirements
 scope: product
 status: draft
 confidence: medium
-version: '1.6'
+version: '1.7'
 created: 2026-11-27
 updated: 2026-12-09
 last-reviewed: 2026-12-09
 owners:
   - Mark Stega
 open-questions:
-  - "Words: Mark's notes call a shell inside a tab group a 'window'. This draft calls it a terminal, and the app's own OS window an instance window, so the two never share a name. Keep these words?"
-  - "Is the display mode (tabbed or tiled) chosen per tab group, as this draft says, or once for the whole instance?"
-  - "`chamterm <path>` starts a new instance, as this draft says. Should it instead be able to add a terminal to an instance that is already running?"
-  - "Can a terminal be moved from one tab group to another, and can a tab group be moved to another instance?"
-  - "Where does the group control sit: a left side panel (as the wireframes show), a right one, or a pop-over from the tab bar?"
-  - "Does the layout of an instance (its groups, names, colors, splits and directories) come back after a restart? A restored terminal would start a new shell; its old programs cannot come back."
-  - "What does the instance window's title show: the active tab group's name, the active terminal's repository and branch, or both?"
-  - "Right-click: paste always, as Windows Terminal does, or copy when text is selected and paste otherwise, or a menu?"
-  - "In tabbed mode, how are the tabs of different groups told apart besides color, so the bar still reads to a color-blind user (a group label at the start of each group's run of tabs)?"
+  - "Right-click in a terminal: paste always, as Windows Terminal does, copy when text is selected and paste otherwise, or a menu? (Mark: to be decided)"
+  - "Can the primary nav bar itself be hidden, as VS Code can hide its activity bar, or is it always shown?"
+  - "The instance window's title is the active tab's label (3.1). The OS draws the title bar and cannot show the group's color there; is the name alone enough, or should ChamTerm draw its own title bar?"
+  - "Does Options open in the side pane, as the wireframe shows, or as a tab of its own, as VS Code's Settings does?"
+  - "When two instances in the same directory both close, the last one to close saves the layout that comes back. Is that right?"
+  - "Are group numbers off by default?"
 blocked-on: null
 related:
   - docs/product/build-test-deploy-plan.md
@@ -32,9 +29,9 @@ tags:
 ## 1. Overview & Vision
 
 A fast, open-source (MIT), cross-platform terminal for running CLI-based AI agents such as Claude Code alongside
-build and test sessions. Terminals are organized into named, colored **tab groups**, so the work for one task or one
-Git worktree stays together and is easy to find, without the bloat, telemetry and account requirements of
-commercial terminals.
+build and test sessions. Terminals are organized into named, colored, numbered **tab groups**, so the work for one
+task or one Git worktree stays together and is easy to find, without the bloat, telemetry and account requirements
+of commercial terminals.
 
 This document says what ChamTerm does, not how it is built. The technology is chosen in the decision records in
 `docs/adr/`.
@@ -45,8 +42,11 @@ This document says what ChamTerm does, not how it is built. The technology is ch
 | :--- | :------ |
 | **Instance** | One running copy of ChamTerm: its own process and its own window on the desktop (the **instance window**). Instances are independent of each other. |
 | **Terminal** | One shell session: a program such as PowerShell or zsh, its working directory, and its screen. |
-| **Tab group** | A named, colored set of one or more terminals. Every terminal belongs to exactly one tab group. |
-| **Group control** | The part of the instance window that lists every tab group and every terminal in it. It can be hidden entirely. |
+| **Tab group** | A named, colored, numbered set of one or more terminals. Every terminal belongs to exactly one tab group. |
+| **Primary nav bar** | A narrow strip of icons along the side of the instance window, modeled on VS Code's activity bar. Each icon opens a pane in the side pane. |
+| **Side pane** | The pane that opens beside the primary nav bar when one of its icons is selected, as VS Code's Explorer and Search open. It has a close button. |
+| **Group control** | The side pane opened by the nav bar's groups icon: it lists every tab group and every terminal in it. |
+| **Options** | The side pane opened by the nav bar's options icon. |
 | **Tabbed mode** | A tab group shown as one tab per terminal; the selected terminal fills the client area. |
 | **Tiled mode** | A tab group shown as a single tab, named for the group, with its terminals arranged inside it. |
 | **Shell profile** | A shell ChamTerm can start, such as PowerShell, Command Prompt or Ubuntu on Windows, or zsh on macOS. |
@@ -56,23 +56,28 @@ This document says what ChamTerm does, not how it is built. The technology is ch
 ### 3.1 Instances
 
 * **Independent Instances:** Each instance is its own process, so a crash in one never takes down another
-  instance's terminals. Instances share nothing at run time but the config file.
-* **Launch From a Shell:** `chamterm [path]` starts a new instance whose first tab group has one terminal, started
-  in `path`. With no path, it starts in the working directory of the shell that launched it, exactly as
-  `chamterm .` does.
+  instance's terminals. Instances share nothing at run time but the config file and the saved layouts.
+* **Launch From a Shell:** `chamterm [path]` always starts a new instance, in `path`. `chamterm` with no path acts
+  exactly as `chamterm .` does: the instance starts in the working directory of the shell that launched it (Mark).
 * **Launch From the Desktop:** Started from the Start menu, Dock, Finder or a desktop launcher, where no shell chose
   the working directory, ChamTerm opens a directory picker; cancelling it opens no window.
 * **Any Directory, Any Number of Times:** An instance is not tied to a directory or a Git worktree. Its terminals
   may work in any directories, and several instances may work in the same one.
+* **The Layout Comes Back:** When an instance window is closed with terminals still open, ChamTerm saves its
+  layout under the directory it was started in: its groups, their names, colors, numbers and modes, each tiled
+  group's arrangement, and each terminal's name, shell and working directory. The next instance started in that
+  directory restores the layout, with a new shell in each terminal; the programs that were running cannot come
+  back (Mark).
 * **The Instance Closes With Its Last Terminal:** When a terminal's shell exits, the terminal closes. When a tab
   group's last terminal closes, the group closes. When an instance's last group closes, the instance window closes
-  and the instance ends.
+  and the instance ends, with no layout to restore.
 * **Taskbar Entries Follow the User's Taskbar:** Every instance window shares one app ID, as VS Code's windows do.
   A taskbar that lists windows separately (Start11, or Windows with "Combine taskbar buttons: Never") shows each
   instance as its own entry; one that groups them shows a single ChamTerm entry. ChamTerm never forces either.
-* **Window Title:** The instance window's title identifies its active work, so taskbar previews, the macOS Window
-  and Dock menus, and Linux overviews tell instances apart: `<title> — ChamTerm` (what `<title>` holds is an open
-  question). On Linux, instances share a stable application ID so they group correctly.
+* **Window Title:** The instance window's title is the active tab's label, `<label> — ChamTerm` (Mark): the group's
+  name when the active group is tiled, the terminal's name when it is tabbed. Taskbar previews, the macOS Window and
+  Dock menus, and Linux overviews tell instances apart by it. On Linux, instances share a stable application ID so
+  they group correctly.
 
 ### 3.2 Terminals
 
@@ -82,22 +87,22 @@ This document says what ChamTerm does, not how it is built. The technology is ch
   * **macOS:** the user's login shell (zsh by default), and the other shells listed in `/etc/shells`, such as bash
     and fish.
   * **Linux:** the user's login shell, and the other shells listed in `/etc/shells`.
-* **A Default Shell:** One shell profile is the default, set in the config file; out of the box it is PowerShell 7
-  where installed (else Windows PowerShell) on Windows, and the login shell on macOS and Linux. A new terminal
-  starts the default unless the user picks another.
+* **A Default Shell:** One shell profile is the default, set in Options; out of the box it is PowerShell 7 where
+  installed (else Windows PowerShell) on Windows, and the login shell on macOS and Linux. A new terminal starts the
+  default unless the user picks another.
 * **Working Directory:** A new terminal starts in the working directory of the terminal it was opened from, or the
   instance's launch directory if there is none.
 * **Repository Identity:** Inside a Git repository, a terminal shows the repository and the branch or worktree it is
-  in, on its tab and in the group control. Outside one, it shows its directory's name.
+  in, in the group control. Outside one, it shows its directory's name.
 * **Standard Terminal Input:** Keys go straight to the program, with no separate multiline input box, so
   interactive programs such as Claude Code, vim and htop work as they do in any terminal. ChamTerm keeps only the
-  keys it binds (3.6); every other key belongs to the program.
-* **Copy and Paste:** Text pastes with `Ctrl+V` (`Cmd+V` on macOS) and with a right-click; a selection copies with
-  `Ctrl+C` while text is selected (`Cmd+C` on macOS). Pasted text arrives as one paste, not as typed keys, for
-  programs that ask for bracketed paste.
-* **Pasting an Image:** With an image on the clipboard, `Ctrl+V` (`Cmd+V` on macOS) or a right-click in a terminal
-  running Claude Code gives Claude Code the image, as Warp does today. Windows Terminal does not, and that is the
-  one gap Mark found when he used it for this workflow.
+  keys it binds (3.7); every other key belongs to the program.
+* **Copy and Paste:** Text pastes with `Ctrl+V` (`Cmd+V` on macOS); a selection copies with `Ctrl+C` while text is
+  selected (`Cmd+C` on macOS). Pasted text arrives as one paste, not as typed keys, for programs that ask for
+  bracketed paste. What a right-click does is an open question.
+* **Pasting an Image:** With an image on the clipboard, `Ctrl+V` (`Cmd+V` on macOS) in a terminal running Claude
+  Code gives Claude Code the image, as Warp does today, and so does a right-click if right-click pastes. Windows
+  Terminal does not, and that is the one gap Mark found when he used it for this workflow.
 * **Activity and Completion Alerts:**
   * A tab that is not selected shows when its terminal is producing output and when a command finishes; a
     tiled group's tab shows it for any terminal inside.
@@ -111,59 +116,73 @@ This document says what ChamTerm does, not how it is built. The technology is ch
 * **Name and Color:** Each group has a name and a color, both editable at any time. A new group gets a default
   name (from its first terminal's repository or directory) and the next unused color from a fixed palette of
   colors that are distinct from each other and readable in light and dark mode.
+* **Numbers:** The groups of an instance are numbered 1 to n, in their order (Mark). An option shows the numbers in
+  the group control, and another on the tabs, so groups can be told apart without their colors.
+* **Moving Terminals:** A terminal can be moved from one group to another in the same instance, without restarting
+  its shell (Mark). Groups and terminals never move to another instance.
 * **One or More Terminals:** A group holds any number of terminals. Closing a group closes its terminals, after a
   confirmation if any of them is running a program other than its shell.
 
-### 3.4 The Group Control
+### 3.4 The Primary Nav Bar and Side Pane
 
-* **Lists Everything:** The group control lists every tab group in the instance, with its name and color, and
-  under each group every terminal in it, with its name and its repository and branch or directory.
-* **Edits Groups:** From the control the user names and colors a group, creates and closes groups, and adds a
-  terminal to a group.
+* **Modeled on VS Code** (Mark): the primary nav bar is a narrow strip of icons on the left edge of the instance
+  window. By default it shows only its icons, and the terminals take the rest of the window.
+* **Two Icons in Phase 1:** a **groups** icon, which opens the group control, and an **options** icon, which opens
+  Options (Mark).
+* **The Side Pane:** Selecting an icon expands the side pane beside the nav bar, always on that side of it, never
+  elsewhere in the window. Selecting the same icon again, or the pane's close button, collapses it. One pane shows
+  at a time. Whether the pane is open is remembered.
+
+### 3.5 The Group Control
+
+* **Lists Everything:** The group control lists every tab group in the instance, with its name, color and (when the
+  option is on) number, and under each group every terminal in it, with its name and its repository and branch or
+  directory.
+* **Edits Groups:** From the control the user names and colors a group, switches its mode, creates and closes
+  groups, adds a terminal to a group, and moves a terminal to another group by dragging it there.
 * **Navigates:** Choosing a terminal in the control shows it: its tab in tabbed mode, its group's tab in tiled
   mode, with that terminal focused.
-* **Can Be Hidden Entirely:** The control can be hidden completely, leaving only the tab bar and the terminals, and
-  shown again with a key and from the menu. Whether it is shown is remembered.
 
-### 3.5 Display Modes
+### 3.6 Display Modes
 
+* **Chosen Per Group** (Mark): each tab group is in tabbed or tiled mode, and the tab bar shows tabbed groups (a tab
+  per terminal) and tiled groups (a tab per group) side by side.
 * **Tabbed Mode:** Each terminal of the group has its own tab in the tab bar, labeled with the terminal's name and
   marked with the group's color. The selected terminal fills the whole client area. The tabs of one group sit
   together in the bar.
 * **Tiled Mode:** The whole group has one tab, labeled with the group's name and marked with its color. Inside it,
   the group's terminals are arranged with full freedom: split any terminal horizontally or vertically, again and
   again, into rows and columns of any number, and resize any split by dragging its divider.
-* **Switching:** A group switches between tabbed and tiled mode at any time without restarting its terminals; a
-  tiled group remembers its arrangement.
-* **Mixed Bar:** The tab bar can show tabbed groups (a tab per terminal) and tiled groups (a tab per group) side by
-  side.
+* **Switching:** A group switches between tabbed and tiled mode, back and forth at any time, without restarting its
+  terminals. The tiled arrangement is not kept (Mark): a group switched back to tiled mode starts from a default
+  arrangement.
 
-### 3.6 Keys
+### 3.7 Keys
 
 * **On macOS:** `Cmd+T` opens a terminal, `Cmd+W` closes one, `Cmd+1`–`9` selects a tab.
 * **On Windows and Linux:** `Ctrl+Shift+T`, `Ctrl+Shift+W` and `Alt+1`–`9`, so `Ctrl+T` and `Ctrl+W` stay with the
   shell, as in Windows Terminal and GNOME Terminal. `Ctrl+V` pastes, as in Windows Terminal.
-* **Groups and Splits:** keys to create a group, show or hide the group control, split the focused terminal, and
+* **Groups and Splits:** keys to create a group, open and close the group control, split the focused terminal, and
   move between the terminals of a tiled group; their bindings are settled in the plan.
-* **Configurable:** every key ChamTerm binds can be changed or removed in the config file.
+* **Configurable:** every key ChamTerm binds can be changed or removed.
 
-### 3.7 Configuration & CLI
+### 3.8 Options & CLI
 
 * **CLI Entry Point:** `chamterm [path]` (3.1).
-* **A Flat Config File:** `config.toml` in the platform config directory (`%APPDATA%\chamterm\` on Windows,
-  `~/.config/chamterm/` on macOS and Linux, honoring `$XDG_CONFIG_HOME`) holds the default shell, the font
-  family and size, the colors, the group palette and the keys.
+* **Options:** The Options pane sets the default shell, the font family and size, the theme and colors, the group
+  palette, whether group numbers show in the group control and on the tabs, and the keys.
+* **A Flat Config File:** Options are saved in `config.toml` in the platform config directory
+  (`%APPDATA%\chamterm\` on Windows, `~/.config/chamterm/` on macOS and Linux, honoring `$XDG_CONFIG_HOME`), which
+  can also be edited by hand; Options has a link that opens it.
 
-## 4. Future Roadmap (Phase 2 & Beyond)
+## 4. Future Roadmap
 
-The layout leaves room for a collapsible sidebar and further kinds of content beside terminals:
+Each of these is an optional addition for a later phase. Nothing more about them is specified yet (Mark):
 
-* **Phase 2: File Browser.** A toggleable sidebar showing the directory tree of the active terminal's repository or
-  directory, with Git status badges (modified, untracked).
-* **Phase 3: Lightweight Editor.** Clicking a file opens it in a tab beside terminal tabs, with syntax highlighting,
-  search and quick edits.
-* **Phase 4: Markdown Preview.** A rendered preview of Markdown files, beside or instead of the source (useful for
-  reviewing `CLAUDE.md`, `README.md` and AI-written plans).
+* **File Explorer**
+* **Markdown Preview**
+* **ChamChat**
+* **ChamLX**
 
 ## 5. Non-Functional Requirements
 
@@ -186,60 +205,64 @@ The layout leaves room for a collapsible sidebar and further kinds of content be
 
 ## 6. Wireframes
 
-The wireframes show what the requirements above describe: one instance window, with the group control on the left
-(its place is an open question). `●` marks a group's color; the letter after it names the color here, since a
-wireframe has none.
+The wireframes show what the requirements above describe: one instance window, with the primary nav bar on the
+left. `●` marks a group's color; the letter after it names the color here, since a wireframe has none. `▤` is the
+groups icon and `⚙` the options icon; `[ ]` around one marks it selected, with its side pane open.
 
-### 6.1 Tabbed Mode, Group Control Shown
+### 6.1 Tabbed Mode, Group Control Open, Numbers Shown
 
-Two groups. *API fix* (blue) is in tabbed mode: each of its terminals has a tab, and the selected one, `claude`,
-fills the client area. *Docs* (green) is tabbed too.
+Two groups. *API fix* (1, blue) is in tabbed mode: each of its terminals has a tab, and the selected one, `claude`,
+fills the client area and names the window. *Docs* (2, green) is tabbed too. Both number options are on.
 
 ```text
-┌─ ChamTerm ─────────────────────────────────────────────────────────────────────────────────┐
-│ ┌─ Groups ──────────────┐ ┌──────────────────────────────────────────────────────────────┐ │
-│ │ ●B API fix         ⋯  │ │ ●B claude ✕ │ ●B build ✕ │ ●B tests ✕ ┃ ●G docs ✕ │ + ▾      │ │
-│ │   ▸ claude            │ ├──────────────────────────────────────────────────────────────┤ │
-│ │       api [fix-auth]  │ │                                                              │ │
-│ │   ▸ build             │ │  ╭─ Claude Code ──────────────────────────────────────────╮  │ │
-│ │       api [fix-auth]  │ │  │ > Fix the token refresh in auth/session.ts             │  │ │
-│ │   ▸ tests             │ │  ╰────────────────────────────────────────────────────────╯  │ │
-│ │       api [fix-auth]  │ │                                                              │ │
-│ │                       │ │   The selected terminal fills the whole client area.         │ │
-│ │ ●G Docs            ⋯  │ │                                                              │ │
-│ │   ▸ docs              │ │                                                              │ │
-│ │       site [main]     │ │                                                              │ │
-│ │                       │ │                                                              │ │
-│ │ + New group           │ │                                                              │ │
-│ └───────────────────────┘ └──────────────────────────────────────────────────────────────┘ │
+┌─ claude — ChamTerm ────────────────────────────────────────────────────────────────────────┐
+│ ┌───┐┌─ Groups ──────────── ✕ ┐ ┌────────────────────────────────────────────────────────┐ │
+│ │[▤]││ 1 ●B API fix         ⋯ │ │ 1●B claude ✕│1●B build ✕│1●B tests ✕┃2●G docs ✕│+ ▾    │ │
+│ │   ││   ▸ claude             │ ├────────────────────────────────────────────────────────┤ │
+│ │   ││       api [fix-auth]   │ │                                                        │ │
+│ │   ││   ▸ build              │ │  ╭─ Claude Code ─────────────────────────────────╮     │ │
+│ │   ││       api [fix-auth]   │ │  │ > Fix the token refresh in auth/session.ts    │     │ │
+│ │   ││   ▸ tests              │ │  ╰───────────────────────────────────────────────╯     │ │
+│ │   ││       api [fix-auth]   │ │                                                        │ │
+│ │   ││                        │ │   The selected terminal fills the client area.         │ │
+│ │   ││ 2 ●G Docs            ⋯ │ │                                                        │ │
+│ │   ││   ▸ docs               │ │                                                        │ │
+│ │   ││       site [main]      │ │                                                        │ │
+│ │   ││                        │ │                                                        │ │
+│ │ ⚙ ││ + New group            │ │                                                        │ │
+│ └───┘└────────────────────────┘ └────────────────────────────────────────────────────────┘ │
 └────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-* `▸` marks a terminal; the line under it is its repository and branch (`api [fix-auth]`) or its directory.
+* `▸` marks a terminal; the line under it is its repository and branch (`api [fix-auth]`) or its directory. Drag a
+  terminal onto another group to move it there.
 * `┃` separates the runs of tabs of different groups.
 * `+ ▾` opens a terminal with the default shell, or picks another (6.5).
-* `⋯` opens the group's menu (6.4).
+* `⋯` opens the group's menu (6.4); `✕` on the pane closes it (6.3).
 
 ### 6.2 Tiled Mode
 
-The same instance with *API fix* switched to tiled mode: one tab, named for the group, with its three terminals
-split into two columns, the right column split into two rows. *Docs* is still tabbed.
+The same instance with *API fix* switched to tiled mode: one tab, named for the group, which now names the window.
+Its three terminals are split into two columns, the right column split into two rows. *Docs* is still tabbed. The
+number options are off.
 
 ```text
-┌─ ChamTerm ─────────────────────────────────────────────────────────────────────────────────┐
-│ ┌─ Groups ──────────────┐ ┌──────────────────────────────────────────────────────────────┐ │
-│ │ ●B API fix  ▦      ⋯  │ │ ●B API fix ▦ ✕ ┃ ●G docs ✕ │ + ▾                             │ │
-│ │   ▸ claude            │ ├──────────────────────────────┬───────────────────────────────┤ │
-│ │   ▸ build             │ │ claude                       │ build                         │ │
-│ │   ▸ tests             │ │                              │ $ pnpm build                  │ │
-│ │                       │ │ ╭─ Claude Code ───────────╮  │ ✓ built in 4.2s               │ │
-│ │ ●G Docs            ⋯  │ │ │ >                       │  │                               │ │
-│ │   ▸ docs              │ │ ╰─────────────────────────╯  ├───────────────────────────────┤ │
-│ │                       │ │                              │ tests                         │ │
-│ │                       │ │                              │ $ pnpm test --watch           │ │
-│ │                       │ │                              │ ✓ 42 passed                   │ │
-│ │ + New group           │ │                              │                               │ │
-│ └───────────────────────┘ └──────────────────────────────┴───────────────────────────────┘ │
+┌─ API fix — ChamTerm ───────────────────────────────────────────────────────────────────────┐
+│ ┌───┐┌─ Groups ──────────── ✕ ┐ ┌────────────────────────────────────────────────────────┐ │
+│ │[▤]││ ●B API fix  ▦        ⋯ │ │ ●B API fix ▦ ✕┃●G docs ✕│+ ▾                           │ │
+│ │   ││   ▸ claude             │ ├────────────────────────────┬───────────────────────────┤ │
+│ │   ││   ▸ build              │ │ claude                     │ build                     │ │
+│ │   ││   ▸ tests              │ │                            │ $ pnpm build              │ │
+│ │   ││                        │ │ ╭─ Claude Code ─────────╮  │ ✓ built in 4.2s           │ │
+│ │   ││ ●G Docs              ⋯ │ │ │ >                     │  │                           │ │
+│ │   ││   ▸ docs               │ │ ╰───────────────────────╯  ├───────────────────────────┤ │
+│ │   ││                        │ │                            │ tests                     │ │
+│ │   ││                        │ │                            │ $ pnpm test --watch       │ │
+│ │   ││                        │ │                            │ ✓ 42 passed               │ │
+│ │   ││                        │ │                            │                           │ │
+│ │   ││                        │ │                            │                           │ │
+│ │ ⚙ ││ + New group            │ │                            │                           │ │
+│ └───┘└────────────────────────┘ └────────────────────────────┴───────────────────────────┘ │
 └────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -247,18 +270,21 @@ split into two columns, the right column split into two rows. *Docs* is still ta
 * Each tile has a title line with the terminal's name; the focused tile's is highlighted.
 * Dragging a divider (`│` or `├──┤`) resizes the tiles on either side.
 
-### 6.3 Group Control Hidden
+### 6.3 Side Pane Closed (the Default)
 
-The control hidden entirely: only the tab bar and the terminals remain.
+Only the nav bar's icons, the tab bar and the terminals remain.
 
 ```text
-┌─ ChamTerm ─────────────────────────────────────────────────────────────────────────────────┐
-│ ●B claude ✕ │ ●B build ✕ │ ●B tests ✕ ┃ ●G docs ✕ │ + ▾                                    │
-├────────────────────────────────────────────────────────────────────────────────────────────┤
-│                                                                                            │
-│   The selected terminal fills the whole window.                                            │
-│                                                                                            │
-│                                                                                            │
+┌─ claude — ChamTerm ────────────────────────────────────────────────────────────────────────┐
+│ ┌───┐ ┌──────────────────────────────────────────────────────────────────────────────────┐ │
+│ │ ▤ │ │ ●B claude ✕│●B build ✕│●B tests ✕┃●G docs ✕│+ ▾                                  │ │
+│ │   │ ├──────────────────────────────────────────────────────────────────────────────────┤ │
+│ │   │ │                                                                                  │ │
+│ │   │ │   The selected terminal fills the client area; only the nav bar's icons remain.  │ │
+│ │   │ │                                                                                  │ │
+│ │   │ │                                                                                  │ │
+│ │ ⚙ │ │                                                                                  │ │
+│ └───┘ └──────────────────────────────────────────────────────────────────────────────────┘ │
 └────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -295,10 +321,35 @@ Opened with `▾` beside `+`. On Windows, showing the shells this machine has:
 
 On macOS the list is the login shell, `zsh` (default), then the other shells in `/etc/shells`.
 
+### 6.6 Options
+
+Opened with the options icon, in the same side pane.
+
+```text
+┌─ claude — ChamTerm ────────────────────────────────────────────────────────────────────────┐
+│ ┌───┐┌─ Options ─────────── ✕ ┐ ┌────────────────────────────────────────────────────────┐ │
+│ │ ▤ ││ Default shell          │ │ ●B claude ✕│●B build ✕│●B tests ✕┃●G docs ✕│+ ▾        │ │
+│ │   ││   [ PowerShell     ▾ ] │ ├────────────────────────────────────────────────────────┤ │
+│ │   ││ Font                   │ │                                                        │ │
+│ │   ││   [ Cascadia Mono ] 12 │ │                                                        │ │
+│ │   ││ Theme                  │ │                                                        │ │
+│ │   ││   [ System         ▾ ] │ │                                                        │ │
+│ │   ││ Group numbers          │ │                                                        │ │
+│ │   ││   ☐ In the group list  │ │                                                        │ │
+│ │   ││   ☐ On the tabs        │ │                                                        │ │
+│ │   ││                        │ │                                                        │ │
+│ │   ││ Keys…                  │ │                                                        │ │
+│ │   ││ Open config.toml       │ │                                                        │ │
+│ │[⚙]││                        │ │                                                        │ │
+│ └───┘└────────────────────────┘ └────────────────────────────────────────────────────────┘ │
+└────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
 ## 7. Change Log
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
+| 2026-12-09 | 1.7     | Mark Stega & Claude | **Terminal and instance window are the words** (Mark)<br><br>**Display mode is per tab group**, switchable back and forth; **the tiled arrangement is not kept** across a switch (Mark)<br><br>**`chamterm <path>` always starts a new instance**; `chamterm` alone is `chamterm .` (Mark)<br><br>**Terminals move between groups; nothing moves between instances** (Mark)<br><br>**A primary nav bar modeled on VS Code's** (Mark): a groups icon opens the group control and an options icon opens Options, each in a side pane fixed beside the bar, with a close button; closed by default<br><br>**The layout comes back** when an instance is next started in the same directory (Mark)<br><br>**The window title is the active tab's label**: the group's name when tiled, the terminal's when tabbed (Mark)<br><br>**Right-click is to be decided** (Mark)<br><br>**Groups are numbered 1 to n**, with options to show the numbers in the group control and on the tabs (Mark)<br><br>**Future roadmap is File Explorer, Markdown Preview, ChamChat and ChamLX**, unspecified (Mark); the editor phase removed<br><br>Wireframes redrawn for the nav bar; Options wireframe added (6.6); six open questions recorded |
 | 2026-12-09 | 1.6     | Mark Stega & Claude | **No technologies in the requirements** (Mark): section 2's architecture and stack, and every named library, removed; the choice moves to `docs/adr/`<br><br>**Independent instances stay** (Mark); **an instance is no longer one directory or worktree** (Mark): `chamterm <path>` starts a new instance there, and a directory may have any number<br><br>**Tab groups** (Mark): named, colored sets of one or more terminals, with a **group control** that lists every group and terminal, names and colors groups, and can be hidden entirely<br><br>**Two display modes** (Mark): tabbed, a tab per terminal in the group's color; tiled, one tab per group with free splitting into rows and columns<br><br>**Shells native to each platform** (Mark): on Windows, PowerShell, Windows PowerShell, Command Prompt and installed WSL distributions such as Ubuntu<br><br>**Pasting an image into Claude Code** with `Ctrl+V` or a right-click (Mark), the one gap he found in Windows Terminal<br><br>**Windows and macOS are mandatory; Linux can wait** (Mark)<br><br>**Wireframes** added (section 6); nine open questions recorded |
 | 2026-11-28 | 1.5     | Mark Stega & Claude | **A window closes when its last shell exits** (Mark) |
 | 2026-11-27 | 1.4     | Mark Stega & Claude | **Taskbar entries follow the user's taskbar** (Mark): one shared app ID, as VS Code does, so each window is its own entry in Start11 or with "Combine taskbar buttons: Never", and the user can still group them |
