@@ -220,8 +220,6 @@ Each of these is an optional addition for a later phase. Nothing more about them
   * **Tier 1 (Windows, macOS):** Mandatory, fully supported and release-blocking; meets every performance target.
   * **Tier 2 (Linux):** Can wait. Best effort for the first release, and promoted to Tier 1 once it meets the
     performance targets.
-* **Linux Considerations:** Both Wayland and X11 sessions work; packages are `.deb`, `.rpm` and AppImage. Flatpak is
-  deferred, because its sandbox stands between ChamTerm and the user's shells.
 
 ## 6. Wireframes
 
