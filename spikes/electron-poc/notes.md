@@ -35,7 +35,7 @@ on screen. `check.ts` runs it in CI with the window brought to the front.
 | 2026-12-09 | GitHub runners, the packaged app | [48397332476](https://github.com/materia-technologies-inc/chamterm/actions/runs/48397332476) | 61.8 fps | 59.9 fps |
 | 2026-12-09 | Mark's Windows machine | local | 58.6 fps | — |
 
-Both runs used WebGL. The second run came after the Tauri trial was removed and the meter and benchmark moved into
+Every run used WebGL. The second run came after the Tauri trial was removed and the meter and benchmark moved into
 this directory, but the code that renders and measures did not change.
 
 **macOS fell from 60.4 to 47.7 fps with no change to the code.** The likeliest cause is the GitHub `macos-latest`
