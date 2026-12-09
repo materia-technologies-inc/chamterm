@@ -33,12 +33,13 @@ window visible and its size fixed while the benchmark runs; a hidden window draw
 | # | Do | Expect |
 | :- | :- | :----- |
 | 12 | Open the webview's console (right-click, Inspect) | `ChamTerm renders with webgl`. On a machine without WebGL, `ChamTerm renders with dom` and the reason |
-| 13 | `bun scripts/bench-scroll.ts` | 300,000 lines scroll past, then one line: the OS, the megabytes printed, the renderer and the frame rate. Record the line; 60 fps or better passes (a display's refresh rate caps it) |
+| 13 | `bun scripts/bench-scroll.ts`, with the window in front | 300,000 lines scroll past, then two lines: the OS and megabytes written, then `bench-scroll: renderer=… fps=…`. Record both; 60 fps or better passes (a display's refresh rate caps it) |
 
 ## Change Log
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
+| 2026-12-09 | 1.4     | Mark Stega & Claude | **The benchmark's result is on the screen**, and the window must be in front |
 | 2026-11-29 | 1.3     | Mark Stega & Claude | **Rendering checks** for step 1.4: the renderer in use, and the scroll benchmark |
 | 2026-11-29 | 1.2     | Mark Stega & Claude | **vim and `htop` are not checked on Windows** (Mark): not part of the workflow there. A check for links added |
 | 2026-11-29 | 1.1     | Mark Stega & Claude | **The first run on Windows** (Mark): paste and `exit` described as they behave; a check for readable colors added |

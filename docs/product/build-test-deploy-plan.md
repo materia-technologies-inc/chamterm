@@ -3,9 +3,9 @@ kind: plan
 scope: product
 status: draft
 confidence: medium
-version: '1.14'
+version: '1.15'
 created: 2026-11-27
-updated: 2026-11-29
+updated: 2026-12-09
 last-reviewed: 2026-11-28
 owners:
   - Mark Stega
@@ -183,7 +183,10 @@ These hold at the end of every step, and a step is not complete until they are c
   so the fallback is xterm.js's own DOM renderer; the renderer in use, and the reason for a fallback, go to the
   webview's console. `bun scripts/bench-scroll.ts [file]` prints the file, or 300,000 generated lines, between two
   private escape sequences (`OSC 7701`); in a development build the terminal counts the frames it draws between them
-  and answers on the script's input, as a terminal answers a query, and the script prints the result. The frontend
+  and writes the renderer and frame rate on the screen. (It first answered on the script's input, as a terminal
+  answers a query, but Windows' pseudo-console drops an OSC sequence sent as input.) A window behind others draws no
+  frames and, with Chromium's background throttling, takes in output about once a second; the benchmark needs the
+  window in front. The frontend
   tests run on Node's test runner (`pnpm test`), in CI on all three operating systems.
 - **Done when:**
   - [x] The fallback's four tests pass and the meter's three, on all three operating systems (run 46326913162), each seen to fail with its behavior broken: WebGL
@@ -344,6 +347,7 @@ rather than on a development build.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
+| 2026-12-09 | 1.15    | Mark Stega & Claude | **The scroll benchmark writes its result on the screen**: Windows' pseudo-console drops the OSC answer it sent as input, found while trying ChamTerm on Electron (spikes/electron-poc). The window must be in front |
 | 2026-11-29 | 1.14    | Mark Stega & Claude | **Step 1.4 built**: WebGL with the DOM renderer as the fallback, since xterm.js 6 has no canvas renderer; the scroll benchmark and its meter; frontend tests on Node's test runner. The frame rate waits to be measured |
 | 2026-11-29 | 1.13    | Mark Stega & Claude | **Step 1.3's manual check passes on Windows** (Mark): readable colors in light and dark, and links that open in the browser only on Ctrl+click |
 | 2026-11-29 | 1.12    | Mark Stega & Claude | **Links open in the browser on Ctrl+click** (Cmd+click on macOS), after a click on a link broke the terminal; the webview stays on ChamTerm's pages, and input survives Tauri's IPC fallback. vim and `btm` are not checked on Windows (Mark) |

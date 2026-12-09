@@ -4,13 +4,13 @@
 //
 // Run it inside a development build of ChamTerm (`pnpm tauri dev`), with the window visible: a hidden window draws no
 // frames. It prints `file`, or 300,000 generated lines of plain and colored text, as fast as the terminal takes them,
-// and then prints the frame rate the terminal drew at, measured by src/bench.ts.
+// between two private escape sequences. The terminal (src/bench.ts) then writes the renderer and frame rate on the
+// screen, on a line that starts `bench-scroll: renderer=`; a terminal without the meter ignores the sequences and
+// shows only the script's own line.
 import { readFileSync } from "node:fs";
 import { platform, release } from "node:os";
 
 const OSC = 7701;
-const REPLY = /\x1b\]7701;(renderer=[a-z]+;fps=[\d.]+;frames=\d+;seconds=[\d.]+);end\x07/;
-const REPLY_TIMEOUT_MS = 120_000;
 
 function generated(lines: number): Buffer {
   const words = "lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor".split(" ");
@@ -30,57 +30,13 @@ function write(data: string | Buffer): Promise<void> {
   );
 }
 
-/// Reads the meter's answer from the terminal, which arrives as input.
-function reply(): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let heard = "";
-    const timer = setTimeout(
-      () => reject(new Error("no answer from the terminal: is this a development build of ChamTerm?")),
-      REPLY_TIMEOUT_MS,
-    );
-    process.stdin.on("data", (chunk: Buffer) => {
-      heard += chunk.toString("latin1");
-      // Raw input turns off Ctrl+C's signal, so it is heard here.
-      if (heard.includes("\x03")) {
-        clearTimeout(timer);
-        reject(new Error("interrupted"));
-        return;
-      }
-      const match = REPLY.exec(heard);
-      if (match) {
-        clearTimeout(timer);
-        resolve(match[1]);
-      }
-    });
-  });
-}
-
-async function main(): Promise<number> {
-  if (!process.stdin.isTTY || !process.stdout.isTTY) {
-    console.error("bench-scroll must run in a terminal: it reads the terminal's answer from its input");
-    return 2;
-  }
-  const path = process.argv[2];
-  const content = path ? readFileSync(path) : generated(300_000);
-
-  process.stdin.setRawMode(true);
-  process.stdin.resume();
-  const answer = reply();
-  try {
-    await write(`\x1b]${OSC};start\x07`);
-    await write(content);
-    await write(`\x1b]${OSC};end\x07`);
-    const result = await answer;
-    const megabytes = (content.length / 1e6).toFixed(1);
-    await write(`\r\nbench-scroll: ${platform()} ${release()} ${megabytes} MB ${result.replaceAll(";", " ")}\r\n`);
-    return 0;
-  } catch (error) {
-    console.error(`\nbench-scroll: ${error instanceof Error ? error.message : String(error)}`);
-    return 1;
-  } finally {
-    process.stdin.setRawMode(false);
-    process.stdin.pause();
-  }
-}
-
-process.exit(await main());
+const path = process.argv[2];
+const content = path ? readFileSync(path) : generated(300_000);
+const started = performance.now();
+await write(`\x1b]${OSC};start\x07`);
+await write(content);
+const seconds = (performance.now() - started) / 1000;
+await write(
+  `\r\nbench-scroll: ${platform()} ${release()}, ${(content.length / 1e6).toFixed(1)} MB written in ${seconds.toFixed(2)} s\r\n`,
+);
+await write(`\x1b]${OSC};end\x07`);

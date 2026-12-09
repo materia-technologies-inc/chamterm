@@ -1,8 +1,8 @@
 // The meter for the scroll benchmark (scripts/bench-scroll.ts). Development builds only.
 //
 // The script writes `OSC 7701 ; start BEL`, a large file, then `OSC 7701 ; end BEL`. Between the two, this counts the
-// frames the webview draws, then answers the way a terminal answers a query: as input to the program,
-// `OSC 7701 ; renderer=…;fps=…;frames=…;seconds=…;end BEL`.
+// frames the webview draws, then writes the result on the screen: `bench-scroll: renderer=… fps=… frames=… seconds=…`.
+// It does not answer on the program's input: Windows' pseudo-console drops an OSC sequence sent as input.
 import type { IDisposable } from "@xterm/xterm";
 
 export const BENCH_OSC = 7701;
@@ -12,7 +12,7 @@ export interface BenchHost {
   readonly parser: {
     registerOscHandler(ident: number, callback: (data: string) => boolean): IDisposable;
   };
-  input(data: string, wasUserInput?: boolean): void;
+  write(data: string): void;
 }
 
 export interface Clock {
@@ -47,9 +47,9 @@ export function installBenchMeter(
     } else if (data === "end" && run) {
       const seconds = (clock.now() - run.started) / 1000;
       const fps = seconds > 0 ? run.frames / seconds : 0;
-      const reply = `renderer=${renderer()};fps=${fps.toFixed(1)};frames=${run.frames};seconds=${seconds.toFixed(2)};end`;
+      const result = `renderer=${renderer()} fps=${fps.toFixed(1)} frames=${run.frames} seconds=${seconds.toFixed(2)}`;
       run = undefined;
-      term.input(`\x1b]${BENCH_OSC};${reply}\x07`, false);
+      term.write(`\r\nbench-scroll: ${result}\r\n`);
     } else {
       return false;
     }

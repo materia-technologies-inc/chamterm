@@ -1,0 +1,27 @@
+{
+  "name": "chamterm-electron-poc",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Proof of concept: ChamTerm on Electron, xterm.js and node-pty instead of Tauri",
+  "type": "module",
+  "main": "main.js",
+  "license": "MIT",
+  "packageManager": "pnpm@12.24.0",
+  "scripts": {
+    "build": "vite build",
+    "check": "tsc --noEmit",
+    "start": "vite build && electron .",
+    "postinstall": "install-electron"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/addon-webgl": "0.19.0",
+    "@xterm/xterm": "6.0.0",
+    "node-pty": "1.1.0"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "typescript": "7.0.2",
+    "vite": "8.0.16"
+  }
+}

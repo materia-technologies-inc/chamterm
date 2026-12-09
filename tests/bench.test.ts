@@ -33,8 +33,7 @@ class FakeTerminal implements BenchHost {
       return { dispose: () => (this.handler = undefined) };
     },
   };
-  input(data: string, wasUserInput?: boolean): void {
-    assert.equal(wasUserInput, false);
+  write(data: string): void {
     this.replies.push(data);
   }
   osc(data: string): boolean {
@@ -49,13 +48,13 @@ function setUp() {
   return { term, clock };
 }
 
-test("the frames between start and end are counted and answered", () => {
+test("the frames between start and end are counted and shown", () => {
   const { term, clock } = setUp();
   assert.equal(term.osc("start"), true);
   clock.frames(120, 1000 / 60);
   assert.equal(term.osc("end"), true);
   assert.deepEqual(term.replies, [
-    `\x1b]${BENCH_OSC};renderer=webgl;fps=60.0;frames=120;seconds=2.00;end\x07`,
+    "\r\nbench-scroll: renderer=webgl fps=60.0 frames=120 seconds=2.00\r\n",
   ]);
 });
 
@@ -67,7 +66,7 @@ test("frames after the end are not counted in the next run", () => {
   term.osc("start");
   clock.frames(30, 20);
   term.osc("end");
-  assert.match(term.replies[1], /;frames=30;seconds=0\.60;/);
+  assert.match(term.replies[1], / frames=30 seconds=0\.60/);
 });
 
 test("an end without a start, and other data, are not the meter's", () => {
