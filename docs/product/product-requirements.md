@@ -3,14 +3,15 @@ kind: requirements
 scope: product
 status: draft
 confidence: medium
-version: '1.8'
+version: '1.9'
 created: 2026-11-27
 updated: 2026-12-09
 last-reviewed: 2026-12-09
 owners:
   - Mark Stega
 open-questions:
-  - "Should a second `chamterm` started in a directory that already has an instance switch to that instance and quietly exit (Mark: 'perhaps')? Then a launch directory has one instance, which reverses 3.1's 'any number of times', and 'last one out wins' rarely matters."
+  - "Windows: an instance run as administrator cannot be brought to the front or told to by an ordinary one. Does an elevated launch get its own instance per directory, separate from the ordinary one?"
+  - "Is there a way to force a second instance in a directory that has one, as `--new-window` was in 1.2, or never?"
 blocked-on: null
 related:
   - docs/product/build-test-deploy-plan.md
@@ -56,13 +57,18 @@ This document says what ChamTerm does, not how it is built. The technology is ch
   exactly as `chamterm .` does: the instance starts in the working directory of the shell that launched it (Mark).
 * **Launch From the Desktop:** Started from the Start menu, Dock, Finder or a desktop launcher, where no shell chose
   the working directory, ChamTerm opens a directory picker; cancelling it opens no window.
-* **Any Directory, Any Number of Times:** An instance is not tied to a directory or a Git worktree. Its terminals
-  may work in any directories, and several instances may work in the same one (an open question may change this).
+* **One Instance per Launch Directory** (Mark): starting ChamTerm, from a shell or the directory picker, in a
+  directory that already has an instance brings that instance's window to the front, and the new launch exits
+  without opening a window. Two paths name the same directory when they resolve to it: links, junctions, mapped
+  drives and, on Windows and macOS, letter case are resolved first. Two launches at the same moment still end with
+  one instance.
+* **Terminals Go Anywhere:** An instance's launch directory only names it and keys its layout. Its terminals may
+  work in any directories, including directories that other instances were launched in.
 * **The Layout Comes Back:** When an instance window is closed with terminals still open, ChamTerm saves its
   layout under the directory it was started in: its groups, their names, colors, numbers and modes, each tiled
   group's arrangement, and each terminal's name, shell and working directory. The next instance started in that
   directory restores the layout, with a new shell in each terminal; the programs that were running cannot come
-  back (Mark). When several instances started in one directory close, the last one to close wins (Mark).
+  back (Mark).
 * **The Instance Closes With Its Last Terminal:** When a terminal's shell exits, the terminal closes. When a tab
   group's last terminal closes, the group closes. When an instance's last group closes, the instance window closes
   and the instance ends, with no layout to restore.
@@ -396,6 +402,7 @@ Opened with a right-click in a terminal. With an image on the clipboard, Paste g
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
+| 2026-12-09 | 1.9     | Mark Stega & Claude | **One instance per launch directory** (Mark): a second launch in a directory that has an instance brings it to the front and exits; "last one out wins" removed, since two instances no longer share a launch directory. Two open questions recorded: elevated instances on Windows, and a way to force a second instance |
 | 2026-12-09 | 1.8     | Mark Stega & Claude | **Right-click opens a menu** (Mark): Copy, Paste (text or an image), Select All, splits, Move to Group, Close Terminal (6.8)<br><br>**The nav bar is always shown**, and can be dragged to the left or right edge, left by default; **the side pane opens toward the terminals**, which shrink to make room (Mark) (6.7)<br><br>**The group's color is a line above its tabs** (Mark); the platform's title bar carries the name only<br><br>**Options opens in the side pane** (Mark)<br><br>**Last one out wins** when several instances in one directory close (Mark); whether a second launch in the same directory should instead switch to the first instance is an open question<br><br>**Group numbers are off by default** (Mark) |
 | 2026-12-09 | 1.7     | Mark Stega & Claude | **Terminal and instance window are the words** (Mark)<br><br>**Display mode is per tab group**, switchable back and forth; **the tiled arrangement is not kept** across a switch (Mark)<br><br>**`chamterm <path>` always starts a new instance**; `chamterm` alone is `chamterm .` (Mark)<br><br>**Terminals move between groups; nothing moves between instances** (Mark)<br><br>**A primary nav bar modeled on VS Code's** (Mark): a groups icon opens the group control and an options icon opens Options, each in a side pane fixed beside the bar, with a close button; closed by default<br><br>**The layout comes back** when an instance is next started in the same directory (Mark)<br><br>**The window title is the active tab's label**: the group's name when tiled, the terminal's when tabbed (Mark)<br><br>**Right-click is to be decided** (Mark)<br><br>**Groups are numbered 1 to n**, with options to show the numbers in the group control and on the tabs (Mark)<br><br>**Future roadmap is File Explorer, Markdown Preview, ChamChat and ChamLX**, unspecified (Mark); the editor phase removed<br><br>Wireframes redrawn for the nav bar; Options wireframe added (6.6); six open questions recorded |
 | 2026-12-09 | 1.6     | Mark Stega & Claude | **No technologies in the requirements** (Mark): section 2's architecture and stack, and every named library, removed; the choice moves to `docs/adr/`<br><br>**Independent instances stay** (Mark); **an instance is no longer one directory or worktree** (Mark): `chamterm <path>` starts a new instance there, and a directory may have any number<br><br>**Tab groups** (Mark): named, colored sets of one or more terminals, with a **group control** that lists every group and terminal, names and colors groups, and can be hidden entirely<br><br>**Two display modes** (Mark): tabbed, a tab per terminal in the group's color; tiled, one tab per group with free splitting into rows and columns<br><br>**Shells native to each platform** (Mark): on Windows, PowerShell, Windows PowerShell, Command Prompt and installed WSL distributions such as Ubuntu<br><br>**Pasting an image into Claude Code** with `Ctrl+V` or a right-click (Mark), the one gap he found in Windows Terminal<br><br>**Windows and macOS are mandatory; Linux can wait** (Mark)<br><br>**Wireframes** added (section 6); nine open questions recorded |
