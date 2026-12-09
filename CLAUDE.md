@@ -24,6 +24,10 @@ build and test sessions, with its terminals organized into named, colored tab gr
 - **One small change, verify it, then the next.** Never break working behavior for a better architecture.
 - **Ask for a requirement rather than invent one.** An unsettled choice goes in the document's `open-questions`
   and to Mark.
+- **Ask Mark questions inline, in the reply,** short and numbered so he can answer by number. He often reads
+  on his phone.
+- **macOS is tested on GitHub's runners** (`macos-latest`); there is no Mac fleet. A frame rate measured on a
+  runner is not proof: runners have no real GPU and vary from run to run.
 
 ## 3. Response style
 
@@ -78,6 +82,7 @@ Filled in as the plan's steps land. Until then, only the Electron spike has comm
 - **Tests control time.** No fixed sleeps; wait on a condition or a signal.
 - **The PTY is tested on Windows and macOS in CI.** A failure on one is a defect, never "the environment".
 - Every skipped test names an issue and how to reproduce it.
+- Manual checks on Windows skip vim and btm (Mark).
 
 ## 9. Documents
 
@@ -92,3 +97,8 @@ Planning and requirements documents in `docs/` carry YAML front matter (`kind`, 
 
 Any change to a document updates `updated`, raises `version`, and adds or extends today's row. The author is the
 session's git user, plus `& Claude` when AI-assisted. A decision records who made it, in parentheses.
+
+**Draft, then freeze.** A requirements or plan document is drafted and changed iteratively, each change a new
+version and change-log row, until Mark says to freeze it. Freezing sets `status: final`, `version: '1.0'`,
+`created` and `updated` to that day, empties `open-questions`, and replaces the change log with a single 1.0 row
+dated that day. The product requirements were frozen on 2026-12-09.

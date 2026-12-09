@@ -7,6 +7,10 @@ shown either as a tab per terminal or tiled together in one tab.
 **Status:** requirements frozen; no product code yet. The first trial, on Tauri and Rust, was removed on
 2026-12-09. The technology is being chosen again, and Electron is being explored in `spikes/electron-poc/`.
 
+**Next up:** revise the [build, test and deploy plan](docs/product/build-test-deploy-plan.md) for the frozen
+requirements, draft then freeze, as the requirements were (`CLAUDE.md`, section 9). It still describes the Tauri
+trial, as do `docs/dev/building.md` and `docs/dev/manual-checks.md`.
+
 ## Start here
 
 New to the repository, as a person or an agent? Read in this order:
