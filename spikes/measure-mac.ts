@@ -139,7 +139,7 @@ function parse(spike: string, which: string, code: number, out: string): Launch 
   return {
     spike,
     which,
-    window: ms(/^window .*?(\d+) ms/m),
+    window: ms(/^(?:window|ChamTerm: window created) .*?(\d+) ms/m),
     prompt: ms(/^prompt .*?(\d+) ms/m),
     fps: out.match(/fps=([\d.]+)/)?.[1] ?? "—",
     euro: /^unicode .*10 times of 10/m.test(out) ? "10 of 10" : /^unicode/m.test(out) ? "lost" : failed?.includes("echo") ? "lost" : "—",
@@ -195,7 +195,7 @@ const body = [
   "",
   "## Launches",
   "",
-  "Window: the page painted, in ms after the process started (Electron does not report it). Shell: the shell's first",
+  "Window: the page painted, in ms after the process started (for Electron, the window created). Shell: the shell's first",
   "output, in ms after the page started it (for Electron, after launch). fps: the scroll benchmark. Euro: `héllo €` typed",
   "ten times.",
   "",
