@@ -66,6 +66,7 @@ export async function runChecks(term: Terminal, bench: string, host: CheckHost):
     const out = await waitFor("the benchmark", (t) => /^bench-scroll: renderer=.*$/m.test(t), 300);
     for (const line of out.match(/^bench-scroll: .*$/gm)!.slice(-2)) result("bench", line);
 
+    result("checks", "all passed");
     // Last: the shell's exit closes the window, and the app with it.
     type("exit\r");
   } catch (error) {

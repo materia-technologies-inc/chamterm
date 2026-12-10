@@ -43,6 +43,7 @@ function stopApp(): void {
 let printed = 0;
 const deadline = launched + 420_000;
 let exitSeen: number | undefined;
+let passed = false;
 for (;;) {
   const lines = readFileSync(results, "utf8").split("\n").filter(Boolean);
   for (const [at, line] of lines.slice(printed).entries()) {
@@ -53,9 +54,15 @@ for (;;) {
       process.exit(1);
     }
     console.log(line);
+    if (line.startsWith("checks ")) passed = true;
     if (line.startsWith("exit ")) exitSeen = Date.now();
   }
   printed = lines.length;
+  if (exitSeen !== undefined && !passed) {
+    console.log("FAILED: the shell exited before the checks finished");
+    stopApp();
+    process.exit(1);
+  }
   if (exitSeen !== undefined && ended !== undefined) break;
   if (exitSeen !== undefined && Date.now() - exitSeen > 15_000) {
     console.log("FAILED: the app was still running 15 s after the shell exited");

@@ -111,6 +111,9 @@ jobs:
           app=$(ls -d /tmp/chamterm-app/*.app | head -1)
           find "$app" -maxdepth 3
           bun check.ts "$app/Contents/MacOS/launcher" || true
+          ps -axo pid,ppid,command | grep -i "chamterm" | grep -v grep || true
+          find /tmp/chamterm-app -maxdepth 4 | head -40
+          bun sizes.ts "the .app after its first launch=$app"
           find "$HOME/Library/Application Support/tech.materia.chamterm.poc" -maxdepth 4 2>/dev/null | head -40
           installed=$(ls -d "$HOME/Library/Application Support/tech.materia.chamterm.poc/stable/app"* 2>/dev/null | head -1)
           [ -n "$installed" ] && bun sizes.ts "installed (unpacked on first launch)=$installed"
