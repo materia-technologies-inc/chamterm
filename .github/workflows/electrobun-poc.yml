@@ -74,18 +74,43 @@ jobs:
           dmg=$(ls artifacts/*.dmg | head -1)
           bun sizes.ts "disk image ($(basename "$dmg"))=$dmg" "unpacked dev build (the .app)=$(ls -d build/dev-macos-*/*.app | head -1)"
 
-      # Exploratory: Electrobun documents no silent install, so this learns what Setup does on a runner.
-      - name: Install (Windows, exploratory)
+      # Setup unpacks the app into %LOCALAPPDATA%\tech.materia.chamterm.poc\stable\app and stays open, so it is stopped
+      # once the app is in place. Electrobun documents no silent install.
+      - name: Install, measure and check (Windows)
         if: runner.os == 'Windows'
-        continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 10
         shell: pwsh
         run: |
           $zip = Get-ChildItem artifacts -Filter '*Setup.zip' | Select-Object -First 1
           Expand-Archive $zip.FullName -DestinationPath setup
-          Get-ChildItem setup -Recurse -Force | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200
-          $exe = Get-ChildItem setup -Recurse -Filter '*.exe' | Select-Object -First 1
+          $exe = Get-ChildItem setup -Filter '*.exe' | Select-Object -First 1
           $p = Start-Process $exe.FullName -PassThru
-          if (-not $p.WaitForExit(120000)) { "Setup still running after 120 s" }
-          Get-ChildItem "$env:LOCALAPPDATA\tech.materia.chamterm.poc" -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object FullName | Out-String -Width 200
-          Get-Process | Where-Object { $_.Path -like '*chamterm*' } | Select-Object Id, Path | Out-String -Width 200
+          $app = "$env:LOCALAPPDATA\tech.materia.chamterm.poc\stable\app"
+          $launcher = "$app\bin\launcher.exe"
+          $deadline = (Get-Date).AddMinutes(3)
+          while (-not (Test-Path "$app\Resources\version.json") -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+          Get-Process | Where-Object { $_.Path -like '*ChamTerm*' -or $_.Path -like '*chamterm*' } | Select-Object Id, Path | Out-String -Width 200
+          taskkill /T /F /PID $p.Id
+          Get-Process | Where-Object { $_.Path -like "$app*" } | Stop-Process -Force
+          bun sizes.ts "download ($($zip.Name))=$($zip.FullName)" "installed (the app folder)=$app"
+          bun check.ts $launcher
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Exploratory: the disk image's app unpacks itself on first launch; this learns where, and whether the checks
+      # run in it.
+      - name: Check the packaged app (macOS, exploratory)
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          dmg=$(ls artifacts/*.dmg | head -1)
+          hdiutil attach -nobrowse -mountpoint /tmp/chamterm-dmg "$dmg"
+          ls -la /tmp/chamterm-dmg
+          mkdir -p /tmp/chamterm-app && cp -R /tmp/chamterm-dmg/*.app /tmp/chamterm-app/
+          hdiutil detach /tmp/chamterm-dmg
+          app=$(ls -d /tmp/chamterm-app/*.app | head -1)
+          find "$app" -maxdepth 3
+          bun check.ts "$app/Contents/MacOS/launcher" || true
+          find "$HOME/Library/Application Support/tech.materia.chamterm.poc" -maxdepth 4 2>/dev/null | head -40
+          installed=$(ls -d "$HOME/Library/Application Support/tech.materia.chamterm.poc/stable/app"* 2>/dev/null | head -1)
+          [ -n "$installed" ] && bun sizes.ts "installed (unpacked on first launch)=$installed"

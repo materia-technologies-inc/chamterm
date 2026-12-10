@@ -18,7 +18,7 @@ const arch = process.arch === "arm64" ? "arm64" : "x64";
 const DEV_APP =
   process.platform === "win32"
     ? path.join(here, `build/dev-win-${arch}/ChamTermPoC-dev/bin/launcher.exe`)
-    : path.join(here, `build/dev-macos-${arch}/ChamTermPoC-dev.app/Contents/MacOS/launcher`);
+    : path.join(here, `build/dev-macos-${arch}/ChamTerm PoC-dev.app/Contents/MacOS/launcher`);
 
 const app = process.argv[2] ?? DEV_APP;
 if (!existsSync(app)) throw new Error(`no app at ${app}; build it first`);
