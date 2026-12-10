@@ -1,0 +1,27 @@
+{
+  "name": "chamterm-electrobun-poc",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Proof of concept: ChamTerm on Electrobun, xterm.js and Bun's own PTY",
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "pnpm@12.24.0",
+  "scripts": {
+    "devkit": "electrobun prepare",
+    "check": "tsc --noEmit",
+    "build": "vite build",
+    "start": "vite build && electrobun dev",
+    "package": "vite build && electrobun build --env=stable"
+  },
+  "dependencies": {
+    "electrobun": "2.0.8"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/addon-webgl": "0.19.0",
+    "@xterm/xterm": "6.0.0",
+    "typescript": "7.0.2",
+    "vite": "8.0.16"
+  }
+}

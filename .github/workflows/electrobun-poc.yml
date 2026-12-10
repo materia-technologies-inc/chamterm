@@ -1,0 +1,91 @@
+# The Electrobun proof of concept (spikes/electrobun-poc): builds it and runs its checks in a real window on Windows
+# and macOS (Mark, 2026-12-09).
+name: Electrobun proof of concept
+
+on:
+  push:
+    paths:
+      - spikes/electrobun-poc/**
+      - .github/workflows/electrobun-poc.yml
+  workflow_dispatch:
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: spikes/electrobun-poc
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: spikes/electrobun-poc/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Electrobun 2's APIs come from Hutch's devkit, not from node_modules.
+      - name: Prepare the Electrobun devkit
+        run: pnpm devkit
+
+      - name: Type check
+        run: pnpm check
+
+      - name: Build the page and the dev app
+        run: |
+          pnpm build
+          pnpm exec electrobun build --env=dev
+
+      - name: Run the checks in a real window
+        run: bun check.ts
+
+      - name: Show the build on failure
+        if: failure()
+        shell: bash
+        run: find build -maxdepth 5 | head -80
+
+      # Packaging: the sizes people download, and the app as built.
+      - name: Package
+        run: pnpm package
+
+      - name: Measure (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem artifacts -Filter '*Setup.zip' | Select-Object -First 1
+          bun sizes.ts "download ($($zip.Name))=$($zip.FullName)" "unpacked dev build=build/dev-win-x64/ChamTermPoC-dev"
+
+      - name: Measure (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          ls -la artifacts
+          dmg=$(ls artifacts/*.dmg | head -1)
+          bun sizes.ts "disk image ($(basename "$dmg"))=$dmg" "unpacked dev build (the .app)=$(ls -d build/dev-macos-*/*.app | head -1)"
+
+      # Exploratory: Electrobun documents no silent install, so this learns what Setup does on a runner.
+      - name: Install (Windows, exploratory)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem artifacts -Filter '*Setup.zip' | Select-Object -First 1
+          Expand-Archive $zip.FullName -DestinationPath setup
+          Get-ChildItem setup -Recurse -Force | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200
+          $exe = Get-ChildItem setup -Recurse -Filter '*.exe' | Select-Object -First 1
+          $p = Start-Process $exe.FullName -PassThru
+          if (-not $p.WaitForExit(120000)) { "Setup still running after 120 s" }
+          Get-ChildItem "$env:LOCALAPPDATA\tech.materia.chamterm.poc" -Recurse -Depth 3 -ErrorAction SilentlyContinue | Select-Object FullName | Out-String -Width 200
+          Get-Process | Where-Object { $_.Path -like '*chamterm*' } | Select-Object Id, Path | Out-String -Width 200
