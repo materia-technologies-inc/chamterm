@@ -93,8 +93,11 @@ Planning and requirements documents in `docs/` carry YAML front matter (`kind`, 
 ```markdown
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| YYYY-MM-DD | 1.1     | Mark Stega & Claude | **What changed** (who decided it) |
+| YYYY-MM-DD | 1.2     | Mark Stega & Claude | **What changed** (who decided it): detail<br><br>**A second change that day**: detail |
 ```
+
+**One row per day.** Each entry opens with its title or key point in bold. A day's entries share one row, separated by
+`<br><br>`, newest last, and the row carries the day's latest version.
 
 Any change to a document updates `updated`, raises `version`, and adds or extends today's row. The author is the
 session's git user, plus `& Claude` when AI-assisted. A decision records who made it, in parentheses.
