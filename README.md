@@ -40,7 +40,8 @@ New to the repository, as a person or an agent? Read in this order:
 │   └── workflows/
 │       ├── electron-poc.yml   Builds the Electron spike and runs its checks on Windows and macOS
 │       ├── electrobun-poc.yml The same for the Electrobun spike
-│       └── native-poc.yml     The same for the native clients spike
+│       ├── native-poc.yml     The same for the native clients spike
+│       └── measure-mac.yml    Runs spikes/measure-mac.ts on a macOS runner, to prove the script
 ├── docs/
 │   ├── product/            What to build and in what order
 │   │   ├── product-requirements.md
@@ -52,7 +53,8 @@ New to the repository, as a person or an agent? Read in this order:
 └── spikes/                 Throwaway experiments, never shipped
     ├── electron-poc/       ChamTerm's terminal on Electron, xterm.js and node-pty
     ├── electrobun-poc/     The same terminal on Electrobun: the system web view and Bun's own PTY
-    └── native-poc/         The same page in two native hosts: C# with WebView2, Swift with WKWebView
+    ├── native-poc/         The same page in two native hosts: C# with WebView2, Swift with WKWebView
+    └── measure-mac.ts      Builds and measures all three on a real Mac, into spikes/mac-results/
 ```
 
 ### `docs/`
