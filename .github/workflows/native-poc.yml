@@ -1,0 +1,70 @@
+# The native clients proof of concept (spikes/native-poc): one page in two hosts, C# with WebView2 on Windows and
+# Swift with WKWebView on macOS. Builds each host and runs the checks in a real window (Mark, 2026-12-09).
+name: Native clients proof of concept
+
+on:
+  push:
+    paths:
+      - spikes/native-poc/**
+      - .github/workflows/native-poc.yml
+  workflow_dispatch:
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: spikes/native-poc
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: spikes/native-poc/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - uses: actions/setup-dotnet@v5
+        if: runner.os == 'Windows'
+        with:
+          global-json-file: spikes/native-poc/global.json
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm check
+
+      - name: Build the page
+        run: pnpm build
+
+      - name: Build the Windows host
+        if: runner.os == 'Windows'
+        run: dotnet publish windows -c Release -o build/windows
+
+      - name: Build the macOS host
+        if: runner.os == 'macOS'
+        run: bash macos/bundle.sh
+
+      - name: Run the checks in a real window
+        run: bun check.ts
+
+      # The Windows host has no installer yet: the download is its folder, zipped.
+      - name: Measure (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Compress-Archive -Path build/windows/* -DestinationPath build/ChamTermPoC-win-x64.zip
+          bun sizes.ts "download (the folder, zipped)=build/ChamTermPoC-win-x64.zip" "installed (the folder)=build/windows"
+
+      - name: Measure (macOS)
+        if: runner.os == 'macOS'
+        run: bun sizes.ts "disk image=build/macos/ChamTermPoC.dmg" "installed (the .app)=build/macos/ChamTerm PoC.app"

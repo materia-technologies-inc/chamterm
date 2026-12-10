@@ -1,0 +1,5 @@
+dist/
+build/
+windows/bin/
+windows/obj/
+macos/.build/
