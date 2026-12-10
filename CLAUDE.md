@@ -13,8 +13,8 @@ build and test sessions, with its terminals organized into named, colored tab gr
 - **The order to build it in:** `docs/product/build-test-deploy-plan.md`. Work follows its steps, one at a time;
   do not start a step whose predecessor is not done.
 - **The technology is not chosen yet.** The first trial, on Tauri and Rust, was removed on 2026-12-09 (Mark).
-  Electron is being explored in `spikes/electron-poc/`. Until the choice is recorded in `docs/adr/` and the plan
-  is revised, write no product code outside `spikes/`.
+  Three proofs of concept are in `spikes/`: Electron, Electrobun, and two native clients. Until the choice is
+  recorded in `docs/adr/` and the plan is revised, write no product code outside `spikes/`.
 - **The layout of the tree:** `README.md`.
 
 ## 2. How to work
@@ -67,7 +67,8 @@ build and test sessions, with its terminals organized into named, colored tab gr
 
 ## 7. Commands
 
-Filled in as the plan's steps land. Until then, only the Electron spike has commands, run in `spikes/electron-poc/`:
+Filled in as the plan's steps land. Until then, only the spikes have commands. The Electron spike's, run in
+`spikes/electron-poc/`, are below; each other spike's `notes.md` gives its own:
 
 | Task | Command |
 | :--- | :------ |

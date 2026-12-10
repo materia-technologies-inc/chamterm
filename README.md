@@ -5,7 +5,8 @@ such as Claude Code next to build and test sessions. Terminals are kept in named
 shown either as a tab per terminal or tiled together in one tab.
 
 **Status:** requirements frozen; no product code yet. The first trial, on Tauri and Rust, was removed on
-2026-12-09. The technology is being chosen again, and Electron is being explored in `spikes/electron-poc/`.
+2026-12-09. The technology is being chosen again, among three proofs of concept in `spikes/`: Electron, Electrobun,
+and two native clients.
 
 **Next up:** revise the [build, test and deploy plan](docs/product/build-test-deploy-plan.md) for the frozen
 requirements, draft then freeze, as the requirements were (`CLAUDE.md`, section 9). It still describes the Tauri
@@ -37,7 +38,9 @@ New to the repository, as a person or an agent? Read in this order:
 ├── .github/
 │   ├── CODEOWNERS          Materia approves every pull request
 │   └── workflows/
-│       └── electron-poc.yml   Builds the Electron spike and runs its checks on Windows and macOS
+│       ├── electron-poc.yml   Builds the Electron spike and runs its checks on Windows and macOS
+│       ├── electrobun-poc.yml The same for the Electrobun spike
+│       └── native-poc.yml     The same for the native clients spike
 ├── docs/
 │   ├── product/            What to build and in what order
 │   │   ├── product-requirements.md
@@ -47,7 +50,9 @@ New to the repository, as a person or an agent? Read in this order:
 │   ├── plans/              Plans beyond the main one, such as the Materia toolchain standard
 │   └── dev/                Building, manual checks, configuration and installing
 └── spikes/                 Throwaway experiments, never shipped
-    └── electron-poc/       ChamTerm's terminal on Electron, xterm.js and node-pty
+    ├── electron-poc/       ChamTerm's terminal on Electron, xterm.js and node-pty
+    ├── electrobun-poc/     The same terminal on Electrobun: the system web view and Bun's own PTY
+    └── native-poc/         The same page in two native hosts: C# with WebView2, Swift with WKWebView
 ```
 
 ### `docs/`
@@ -82,6 +87,13 @@ and macOS?
 
 Run it from `spikes/electron-poc/`: `pnpm install`, then `pnpm start`; `bun check.ts` runs the checks, and
 `pnpm package` builds the installer in `release/`.
+
+### `spikes/electrobun-poc/` and `spikes/native-poc/`
+
+The same terminal page in other hosts, to compare with Electron: Electrobun 2 (the system web view, with Bun as the
+main process and its PTY), and two native clients (C# with WebView2 and ConPTY on Windows, Swift with WKWebView on
+macOS). Their checks run inside the page, since WKWebView offers no remote debugging. Each directory's `notes.md`
+says how to run it and what it found.
 
 ## License
 
