@@ -1,0 +1,42 @@
+# Runs spikes/measure-mac.ts, the script that measures all three proofs of concept on a real Mac, on a macOS runner:
+# proves the script works before it is run on a real Mac. A runner's frame rates are no measurement (CLAUDE.md).
+name: Measure on a Mac (script check)
+
+on:
+  push:
+    paths:
+      - spikes/measure-mac.ts
+      - .github/workflows/measure-mac.yml
+  workflow_dispatch:
+
+jobs:
+  measure:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: spikes
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: spikes/native-poc/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Measure, one launch after the first
+        run: bun measure-mac.ts 1
+
+      - name: Show the report
+        if: ${{ !cancelled() }}
+        run: cat mac-results/*.md >> "$GITHUB_STEP_SUMMARY"; cat mac-results/*.md
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: mac-results
+          path: spikes/mac-results/
