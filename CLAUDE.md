@@ -97,7 +97,8 @@ Planning and requirements documents in `docs/` carry YAML front matter (`kind`, 
 ```
 
 **One row per day.** Each entry opens with its title or key point in bold. A day's entries share one row, separated by
-`<br><br>`, newest last, and the row carries the day's latest version.
+`<br><br>`, newest first, so that the log reads ever earlier going down, within a row and across rows; the row
+carries the day's latest version.
 
 Any change to a document updates `updated`, raises `version`, and adds or extends today's row. The author is the
 session's git user, plus `& Claude` when AI-assisted. A decision records who made it, in parentheses.

@@ -39,8 +39,7 @@ window visible and its size fixed while the benchmark runs; a hidden window draw
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
+| 2026-12-10 | 1.5     | Mark Stega & Claude | **The change log is grouped by day** (Mark): one row per day, its entries newest first |
 | 2026-12-09 | 1.4     | Mark Stega & Claude | **The benchmark's result is on the screen**, and the window must be in front |
-| 2026-11-29 | 1.3     | Mark Stega & Claude | **Rendering checks** for step 1.4: the renderer in use, and the scroll benchmark |
-| 2026-11-29 | 1.2     | Mark Stega & Claude | **vim and `htop` are not checked on Windows** (Mark): not part of the workflow there. A check for links added |
-| 2026-11-29 | 1.1     | Mark Stega & Claude | **The first run on Windows** (Mark): paste and `exit` described as they behave; a check for readable colors added |
+| 2026-11-29 | 1.3     | Mark Stega & Claude | **Rendering checks** for step 1.4: the renderer in use, and the scroll benchmark<br><br>**vim and `htop` are not checked on Windows** (Mark): not part of the workflow there. A check for links added<br><br>**The first run on Windows** (Mark): paste and `exit` described as they behave; a check for readable colors added |
 | 2026-11-28 | 1.0     | Mark Stega & Claude | **Created** with the terminal checks of step 1.3 |

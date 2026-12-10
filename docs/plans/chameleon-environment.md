@@ -3,9 +3,9 @@ kind: plan
 scope: materia
 status: draft
 confidence: medium
-version: '1.2'
+version: '1.3'
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-12-10
 last-reviewed: 2026-11-28
 owners:
   - Mark Stega
@@ -144,6 +144,5 @@ uses it.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2026-11-28 | 1.2     | Mark Stega & Claude | **ChamTerm copies chameleon's `toolchain.jsonc`** (Mark) until this repository serves it; the copy is deleted in Phase 3 |
-| 2026-11-28 | 1.1     | Mark Stega & Claude | **Named `chameleon-environment`, public, MIT** (Mark); the checkout is `~/.materia/chameleon-environment/` and a repository's version file `.chameleon-environment`<br><br>**The Bun conversion finishes in chameleon first** (Mark), as the first item of Phase 1; ChamTerm never uses Deno<br><br>**Both TypeScript pins are in the standard** (Mark) until TypeScript 7 works everywhere<br><br>**Outside contributors are offered the script with its caveat** (Mark), or the versions the pinned files name. No open questions remain |
-| 2026-11-28 | 1.0     | Mark Stega & Claude | **Created**, in ChamTerm until the repository exists. **One Materia standard** (Mark): one `toolchain.jsonc` for every repository, because some tools exist once per machine; repositories declare the lowest standard they build with; their own steps run as a hook; Bun replaces Deno; a GitHub Action for CI; `rust-toolchain.toml` and its kind kept in a repository and checked against the standard. Four phases, four open questions |
+| 2026-12-10 | 1.3     | Mark Stega & Claude | **The change log is grouped by day** (Mark): one row per day, its entries newest first |
+| 2026-11-28 | 1.2     | Mark Stega & Claude | **ChamTerm copies chameleon's `toolchain.jsonc`** (Mark) until this repository serves it; the copy is deleted in Phase 3<br><br>**Named `chameleon-environment`, public, MIT** (Mark); the checkout is `~/.materia/chameleon-environment/` and a repository's version file `.chameleon-environment`<br><br>**The Bun conversion finishes in chameleon first** (Mark), as the first item of Phase 1; ChamTerm never uses Deno<br><br>**Both TypeScript pins are in the standard** (Mark) until TypeScript 7 works everywhere<br><br>**Outside contributors are offered the script with its caveat** (Mark), or the versions the pinned files name. No open questions remain<br><br>**Created**, in ChamTerm until the repository exists. **One Materia standard** (Mark): one `toolchain.jsonc` for every repository, because some tools exist once per machine; repositories declare the lowest standard they build with; their own steps run as a hook; Bun replaces Deno; a GitHub Action for CI; `rust-toolchain.toml` and its kind kept in a repository and checked against the standard. Four phases, four open questions |
