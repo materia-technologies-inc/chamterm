@@ -92,9 +92,19 @@ await type("echo chamterm-ready\r");
 await waitFor("the shell", (t) => /^chamterm-ready$/m.test(t), 30);
 result("prompt", `the shell answered ${Date.now() - launched} ms after launch`);
 
-await type("echo 'héllo €'\r");
-await waitFor("the echo", (t) => /^héllo €$/m.test(t), 10);
-result("unicode", "héllo € came back intact");
+if (windows) {
+  // The console code pages PowerShell sees, which bear on how typed non-ASCII text reaches it.
+  await type("\"codepages $([Console]::InputEncoding.CodePage) $([Console]::OutputEncoding.CodePage)\"\r");
+  const pages = await waitFor("the code pages", (t) => /^codepages \d+ \d+$/m.test(t), 10);
+  result("codepages", pages.match(/^codepages (\d+ \d+)$/m)![1].replace(" ", " in, ") + " out");
+}
+
+// Ten times, as in the other spikes: on Windows, Electrobun lost the euro sign in some runs and not others.
+for (let i = 1; i <= 10; i++) {
+  await type(`echo 'héllo € ${i}'\r`);
+  await waitFor(`echo ${i}`, (t) => new RegExp(`^héllo € ${i}$`, "m").test(t), 10);
+}
+result("unicode", "héllo € came back intact, 10 times of 10");
 
 await evaluate("chamtermDebug.resize(101, 33)");
 await type(windows ? "$Host.UI.RawUI.WindowSize.Width; $Host.UI.RawUI.WindowSize.Height\r" : "tput cols; tput lines\r");

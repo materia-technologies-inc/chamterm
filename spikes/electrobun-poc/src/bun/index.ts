@@ -52,13 +52,7 @@ const rpc = BrowserView.defineRPC<ChamTermRPC>({
       },
     },
     messages: {
-      write: (message) => {
-        // Diagnosis: CI's Windows runners lose "€" from typed input; this records what arrived from the page.
-        if ("data" in message && /[^\x00-\x7f]/.test(message.data)) {
-          checkLine(`typed      ${JSON.stringify(message.data)} (${[...new TextEncoder().encode(message.data)].map((b) => b.toString(16)).join(" ")})`);
-        }
-        shell?.terminal?.write("data" in message ? message.data : new Uint8Array(message.bytes));
-      },
+      write: (message) => shell?.terminal?.write("data" in message ? message.data : new Uint8Array(message.bytes)),
       resize: ({ rows, cols }) => {
         if (rows > 0 && cols > 0) shell?.terminal?.resize(cols, rows);
       },
