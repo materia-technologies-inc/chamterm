@@ -45,11 +45,19 @@ runner: a shared virtual machine with no real GPU, whose speed varies from run t
 cannot settle the 60 fps target. CI proves the spike works on macOS; the frame rate needs a real Mac. The next run,
 48397332476, was back at 59.4 and 59.9 fps, which fits that explanation.
 
-## Defect: the euro sign lost from typed input on Mark's machine
+## Fixed: the euro sign lost from typed input on Mark's machine
 
-The `unicode` check now types `echo 'héllo € 1'` and nine more like it, as the other spikes do. On GitHub's runners
-all ten come back intact, on Windows and macOS. On Mark's Windows machine the shell receives `echo 'héllo  1'` on the
-first line, in every run (two of two, 2026-12-09): the `€` is lost, the `é` arrives. The Electrobun spike loses it
-too, and the native host does not; `spikes/electrobun-poc/notes.md` has what was ruled out.
+The `unicode` check types `echo 'héllo € 1'` and nine more like it. On Mark's machine (2026-12-09 to 2026-12-12) the
+shell received every line without its `€`; on GitHub's runners all ten came back.
 
-**To reproduce:** on Mark's machine, `pnpm build && bun check.ts`. The cause is not yet isolated.
+**The cause (2026-12-12):** the spike was not running PowerShell 7. Mark's comes from the Microsoft Store, so its
+`pwsh.exe` on the PATH is an app execution alias, which Node's `existsSync` reports as missing; the spike fell back to
+Windows PowerShell 5.1, and Windows PowerShell 5.1 (PSReadLine 2.0.0) drops a typed `€` whatever the host: through
+node-pty and through Bun's PTY alike. PowerShell 7 (PSReadLine 2.4.5) keeps it. Pasting instead of typing, and
+waiting for the prompt before typing, changed nothing.
+
+**The fix:** `main.js` finds `pwsh.exe` with `lstat`, which sees the alias. The check then passed on Mark's machine,
+the `€` kept all ten times.
+
+**For ChamTerm:** look for the shell in a way that sees app execution aliases. A user who runs Windows PowerShell 5.1
+loses typed `€` in any terminal; that is Windows PowerShell's, not ChamTerm's.

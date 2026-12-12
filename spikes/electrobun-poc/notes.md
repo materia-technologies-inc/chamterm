@@ -57,6 +57,9 @@ arrives. It happens in most runs on Windows, on runners and on Mark's machine, a
 - The Electron spike, through node-pty, keeps it on runners but loses it on Mark's machine on the first line of every
   run (2026-12-09).
 - PowerShell sees code page 437 for input and output in all three hosts, so the code page does not explain it.
+- **Not the Electron spike's cause:** that one was Windows PowerShell 5.1, started in place of a Store-installed PowerShell
+  7 (`spikes/electron-poc/notes.md`). This spike finds that PowerShell 7, since Bun's `existsSync` sees the alias,
+  and Windows PowerShell 5.1 lost nearly every line in a test, not some.
 
 **To reproduce:** on Windows, `pnpm build && pnpm exec electrobun build --env=dev && bun check.ts`; the `unicode` check
 fails with the screen showing the line without its `€`. The cause is not yet isolated.
