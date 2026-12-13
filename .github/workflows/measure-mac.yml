@@ -30,6 +30,8 @@ jobs:
 
       - name: Measure, one launch after the first
         run: bun measure-mac.ts 1
+        env:
+          MEASURE_QUIET_SECONDS: 20
 
       - name: Show the report
         if: ${{ !cancelled() }}
