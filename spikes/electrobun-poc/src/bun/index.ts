@@ -3,7 +3,7 @@
 // The shell runs in Bun's own PTY (`Bun.spawn` with `terminal`: ConPTY on Windows, openpty on macOS). The page
 // reaches it only through the messages in src/shared/rpc.ts.
 import { BrowserView, BrowserWindow, Utils } from "electrobun/bun";
-import { appendFileSync, existsSync } from "node:fs";
+import { appendFileSync, lstatSync } from "node:fs";
 import path from "node:path";
 import type { ChamTermRPC } from "../shared/rpc.ts";
 
@@ -15,11 +15,31 @@ const checkLine = (line: string) => {
   if (CHECK_FILE) appendFileSync(CHECK_FILE, `${line}\n`);
 };
 
-/** The user's shell: pwsh, else Windows PowerShell, on Windows; the login shell on macOS and Linux. */
+/** Whether a file is there. lstat, because PowerShell 7 from the Microsoft Store is an app execution alias, which
+ * existsSync can report as missing: the spike then started Windows PowerShell 5.1, which loses typed euro signs. */
+function present(file: string): boolean {
+  try {
+    lstatSync(file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The user's shell: pwsh, else Windows PowerShell, on Windows; the login shell on macOS and Linux. Electrobun's launcher
+ * starts this process with a PATH that holds no PowerShell folder, so pwsh's two usual homes are searched too: the
+ * Microsoft Store's alias folder and the installer's folder.
+ */
 function userShell(): string[] {
   if (process.platform === "win32") {
-    for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
-      if (dir && existsSync(path.join(dir, "pwsh.exe"))) return [path.join(dir, "pwsh.exe"), "-NoLogo"];
+    const homes = [
+      ...(process.env.PATH ?? "").split(path.delimiter),
+      path.join(process.env.LOCALAPPDATA ?? "", "Microsoft", "WindowsApps"),
+      path.join(process.env.ProgramFiles ?? "C:\\Program Files", "PowerShell", "7"),
+    ];
+    for (const dir of homes) {
+      if (dir && present(path.join(dir, "pwsh.exe"))) return [path.join(dir, "pwsh.exe"), "-NoLogo"];
     }
     return ["powershell.exe", "-NoLogo"];
   }
@@ -74,7 +94,9 @@ function startShell(rows: number, cols: number): void {
     if (pending) rpc.send.data({ data: pending });
     pending = "";
   };
-  const started = Bun.spawn(userShell(), {
+  const shellCommand = userShell();
+  checkLine(`host       starts ${shellCommand[0]}`);
+  const started = Bun.spawn(shellCommand, {
     cwd: process.cwd(),
     env: { ...process.env, TERM: "xterm-256color", COLORTERM: "truecolor", TERM_PROGRAM: "ChamTerm" },
     terminal: {

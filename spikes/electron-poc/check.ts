@@ -97,6 +97,9 @@ if (windows) {
   await type("\"codepages $([Console]::InputEncoding.CodePage) $([Console]::OutputEncoding.CodePage)\"\r");
   const pages = await waitFor("the code pages", (t) => /^codepages \d+ \d+$/m.test(t), 10);
   result("codepages", pages.match(/^codepages (\d+ \d+)$/m)![1].replace(" ", " in, ") + " out");
+  await type("\"shell $($PSVersionTable.PSVersion) $((Get-Module PSReadLine).Version)\"\r");
+  const shell = await waitFor("the shell's version", (t) => /^shell \S+ \S+$/m.test(t), 10);
+  result("shell", shell.match(/^shell (\S+) (\S+)$/m)!.slice(1).reduce((v, r) => `PowerShell ${v}, PSReadLine ${r}`));
 }
 
 // Ten times, as in the other spikes: on Windows, Electrobun lost the euro sign in some runs and not others.

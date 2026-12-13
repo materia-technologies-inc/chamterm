@@ -50,6 +50,9 @@ export async function runChecks(term: Terminal, bench: string, host: CheckHost):
       type("\"codepages $([Console]::InputEncoding.CodePage) $([Console]::OutputEncoding.CodePage)\"\r");
       const pages = await waitFor("the code pages", (t) => /^codepages \d+ \d+$/m.test(t), 10);
       result("codepages", pages.match(/^codepages (\d+ \d+)$/m)![1].replace(" ", " in, ") + " out");
+      type("\"shell $($PSVersionTable.PSVersion) $((Get-Module PSReadLine).Version)\"\r");
+      const shell = await waitFor("the shell's version", (t) => /^shell \S+ \S+$/m.test(t), 10);
+      result("shell", shell.match(/^shell (\S+) (\S+)$/m)!.slice(1).reduce((v, r) => `PowerShell ${v}, PSReadLine ${r}`));
     }
 
     // Ten times: on Windows, Electrobun lost the euro sign in some runs and not others.
@@ -60,8 +63,19 @@ export async function runChecks(term: Terminal, bench: string, host: CheckHost):
     result("unicode", "héllo € came back intact, 10 times of 10");
 
     term.resize(101, 33);
-    type(windows ? "$Host.UI.RawUI.WindowSize.Width; $Host.UI.RawUI.WindowSize.Height\r" : "tput cols; tput lines\r");
-    await waitFor("the new size", (t) => /^101\n33$/m.test(t), 10);
+    // PowerShell 7 repaints the screen after a resize, and the repaint can land on the answer: ask up to three times.
+    const sizeQuery = windows
+      ? '"size $($Host.UI.RawUI.WindowSize.Width) $($Host.UI.RawUI.WindowSize.Height)"\r'
+      : 'echo "size $(tput cols) $(tput lines)"\r';
+    for (let attempt = 1; ; attempt++) {
+      type(sizeQuery);
+      try {
+        await waitFor("the new size", (t) => /^size 101 33\s*$/m.test(t), 3);
+        break;
+      } catch (error) {
+        if (attempt === 3) throw error;
+      }
+    }
     result("resize", "the shell sees 101 x 33");
 
     type(windows ? '1..3 | % { "paste line $_" }\r' : 'for i in 1 2 3; do echo "paste line $i"; done\r');

@@ -32,6 +32,7 @@ Measured in run [48443529020](https://github.com/materia-technologies-inc/chamte
 
 | Date | Where | Run | Windows | macOS |
 | :--- | :---- | :-- | :------ | :---- |
+| 2026-12-13 | Mark's Windows machine, PowerShell 7 | local | 59.3, 59.8 fps | — |
 | 2026-12-09 | Mark's Windows machine | local | 45.0–55.6 fps | — |
 | 2026-12-09 | GitHub runners | [48440674970](https://github.com/materia-technologies-inc/chamterm/actions/runs/48440674970) | 58.9 fps | (app path wrong) |
 | 2026-12-09 | GitHub runners | [48441729005](https://github.com/materia-technologies-inc/chamterm/actions/runs/48441729005) | euro lost | 26.4 fps; packaged 51.8 fps |
@@ -44,22 +45,21 @@ Every run used WebGL. macOS's frame rates on runners are well below the Electron
 The page paints 349–379 ms after the process starts on Mark's machine, against the 300 ms target. On runners it is
 2–7 s, which says little: runners are slow and vary.
 
-## Defect: Windows loses the euro sign from typed input
+## Fixed: Windows lost the euro sign from typed input
 
-Typing `echo 'héllo € 1'` and nine more like it, the shell often receives `echo 'héllo  1'`: the `€` is gone, the `é`
-arrives. It happens in most runs on Windows, on runners and on Mark's machine, and never on macOS.
+Typing `echo 'héllo € 1'` and nine more like it, the shell often received `echo 'héllo  1'`, on runners and on Mark's
+machine, never on macOS (2026-12-09 to 2026-12-13).
 
-- The text reaches Bun intact: the Bun process logged the right UTF-8 bytes (`e2 82 ac`) for runs that then lost it.
-- Writing bytes to `Bun.Terminal` instead of a string loses it too.
-- Bun alone, the same `Bun.Terminal` writing the same lines to pwsh, never lost it in 70 lines, with Bun 1.4.5 and
-  with Electrobun's bundled 1.4.4.
-- The native host (`spikes/native-poc`), writing the same bytes to Windows' own ConPTY, never lost it.
-- The Electron spike, through node-pty, keeps it on runners but loses it on Mark's machine on the first line of every
-  run (2026-12-09).
-- PowerShell sees code page 437 for input and output in all three hosts, so the code page does not explain it.
-- **Not the Electron spike's cause:** that one was Windows PowerShell 5.1, started in place of a Store-installed PowerShell
-  7 (`spikes/electron-poc/notes.md`). This spike finds that PowerShell 7, since Bun's `existsSync` sees the alias,
-  and Windows PowerShell 5.1 lost nearly every line in a test, not some.
+**The cause (2026-12-13):** the spike was not running PowerShell 7. Electrobun's launcher starts the Bun process with a
+PATH that holds no PowerShell folder, so the spike fell back to Windows PowerShell 5.1, which drops a typed `€` in any
+terminal (`spikes/electron-poc/notes.md`). The `host` line the check prints now names the shell started, and the
+`shell` line its version.
 
-**To reproduce:** on Windows, `pnpm build && pnpm exec electrobun build --env=dev && bun check.ts`; the `unicode` check
-fails with the screen showing the line without its `€`. The cause is not yet isolated.
+**The fix:** `src/bun/index.ts` also looks for `pwsh.exe` in its two usual homes, the Microsoft Store's alias folder
+and `Program Files\PowerShell\7`. Two runs on Mark's machine then passed every check, the `€` kept ten times of ten, at
+59.3 and 59.8 fps.
+
+**The resize check** then failed once: PowerShell 7 repaints the screen after a resize, and the repaint landed on the
+answer. The check now asks for the size on one labeled line, up to three times.
+
+**For ChamTerm:** do not trust the PATH a launcher hands over; find the user's shell where it is installed.
