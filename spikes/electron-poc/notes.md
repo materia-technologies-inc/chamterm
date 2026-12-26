@@ -36,6 +36,8 @@ on screen. `check.ts` runs it in CI with the window brought to the front.
 | 2026-12-09 | Mark's Windows machine | local | 58.6 fps | — |
 | 2026-12-09 | GitHub runners | [48443528888](https://github.com/materia-technologies-inc/chamterm/actions/runs/48443528888) | 62.8 fps | 59.7 fps |
 | 2026-12-09 | GitHub runners, the packaged app | [48443528888](https://github.com/materia-technologies-inc/chamterm/actions/runs/48443528888) | 62.9 fps | 59.5 fps |
+| 2026-12-13 | Simon's Mac (M5 Max), indexing, 6K display at 60 Hz | `spikes/mac-results/` | — | 61.5–62.7 fps |
+| 2026-12-26 | Simon's Mac (M5 Max), quiet, built-in display | `spikes/mac-results/` | — | 121.7–123.0 fps, median 122.6 |
 
 Every run used WebGL. The second run came after the Tauri trial was removed and the meter and benchmark moved into
 this directory, but the code that renders and measures did not change.
@@ -43,7 +45,8 @@ this directory, but the code that renders and measures did not change.
 **macOS fell from 60.4 to 47.7 fps with no change to the code.** The likeliest cause is the GitHub `macos-latest`
 runner: a shared virtual machine with no real GPU, whose speed varies from run to run. A CI virtual machine therefore
 cannot settle the 60 fps target. CI proves the spike works on macOS; the frame rate needs a real Mac. The next run,
-48397332476, was back at 59.4 and 59.9 fps, which fits that explanation.
+48397332476, was back at 59.4 and 59.9 fps, which fits that explanation. On a real Mac the spike keeps pace with the
+display: 62 fps at 60 Hz, 122 fps on the built-in display, which refreshes faster.
 
 ## Fixed: the euro sign lost from typed input on Mark's machine
 

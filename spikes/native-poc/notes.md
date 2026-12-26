@@ -33,12 +33,16 @@ Measured in run [48443528887](https://github.com/materia-technologies-inc/chamte
 
 | Date | Where | Run | Windows | macOS |
 | :--- | :---- | :-- | ------: | ----: |
+| 2026-12-26 | Simon's Mac (M5 Max), quiet, built-in display | `spikes/mac-results/` | — | 57.1–60.2 fps, median 59.7 |
+| 2026-12-13 | Simon's Mac (M5 Max), indexing, 6K display at 60 Hz | `spikes/mac-results/` | — | 42.3–59.0 fps |
 | 2026-12-09 | Mark's Windows machine | local | 53.7–57.6 fps | — |
 | 2026-12-09 | GitHub runners | [48442069789](https://github.com/materia-technologies-inc/chamterm/actions/runs/48442069789) | 62.6 fps | 57.5 fps |
 | 2026-12-09 | GitHub runners | [48443528887](https://github.com/materia-technologies-inc/chamterm/actions/runs/48443528887) | 60.7 fps | 51.2 fps |
 
-Every check passed in every run on both platforms, including the euro sign typed ten times, which Electrobun loses on
-Windows (`spikes/electrobun-poc/notes.md`). Every run used WebGL.
+Every check passed in every run on both platforms, including the euro sign typed ten times. Every run used WebGL.
+
+On a quiet real Mac the frame rate sits at 60 fps while Electron, on the same display, reaches 122: WKWebView likely
+holds a page's animation frames to 60 fps by default. Whether a native host can lift that is untested.
 
 **Launch:** on Mark's machine a warm launch paints the page 413–437 ms after the process starts; the first launch
 after a build takes 2.5–4.3 s while Windows loads the new files. Without ReadyToRun a warm launch took about

@@ -26,12 +26,14 @@ Measured in run [48443529020](https://github.com/materia-technologies-inc/chamte
   Electrobun documents no silent install. The app runs from there.
 - **macOS:** the disk image's `.app` is a launcher and a compressed archive. On its first launch it unpacks itself in
   place, into the full app, and runs. That first launch does not quit when its window closes (still running 15 s
-  later, in every run); a second launch of the unpacked app quits as it should.
+  later, in every run on runners and in one of two on a real Mac); a second launch of the unpacked app quits as it should.
 
 ## Checks and scroll benchmark
 
 | Date | Where | Run | Windows | macOS |
 | :--- | :---- | :-- | :------ | :---- |
+| 2026-12-26 | Simon's Mac (M5 Max), quiet, built-in display | `spikes/mac-results/` | — | 22.6–25.2 fps, median 22.7 |
+| 2026-12-13 | Simon's Mac (M5 Max), indexing, 6K display at 60 Hz | `spikes/mac-results/` | — | 23.6–34.2 fps |
 | 2026-12-13 | Mark's Windows machine, PowerShell 7 | local | 59.3, 59.8 fps | — |
 | 2026-12-09 | Mark's Windows machine | local | 45.0–55.6 fps | — |
 | 2026-12-09 | GitHub runners | [48440674970](https://github.com/materia-technologies-inc/chamterm/actions/runs/48440674970) | 58.9 fps | (app path wrong) |
@@ -40,7 +42,8 @@ Measured in run [48443529020](https://github.com/materia-technologies-inc/chamte
 | 2026-12-09 | GitHub runners | [48443529020](https://github.com/materia-technologies-inc/chamterm/actions/runs/48443529020) | euro lost (dev and installed) | 22.2 fps; packaged 35.6, 15.2 fps |
 
 Every run used WebGL. macOS's frame rates on runners are well below the Electron spike's on the same runners (about
-60 fps), from 15 to 52 fps; only a real Mac can say whether that is WKWebView or the runner.
+60 fps), from 15 to 52 fps. A real Mac says it is Electrobun, not WKWebView: on the same Mac the native client, in WKWebView too,
+scrolls at 57–60 fps, and Electrobun at 23–25.
 
 The page paints 349–379 ms after the process starts on Mark's machine, against the 300 ms target. On runners it is
 2–7 s, which says little: runners are slow and vary.
