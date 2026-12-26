@@ -4,9 +4,9 @@ A fast, open-source (MIT) terminal for Windows and macOS, with Linux to follow. 
 such as Claude Code next to build and test sessions. Terminals are kept in named, colored, numbered tab groups,
 shown either as a tab per terminal or tiled together in one tab.
 
-**Status:** requirements frozen; no product code yet. The first trial, on Tauri and Rust, was removed on
-2026-12-09. The technology is being chosen again, among three proofs of concept in `spikes/`: Electron, Electrobun,
-and two native clients.
+**Status:** requirements frozen; no product code yet. ChamTerm is built on Electron
+([ADR 0001](docs/adr/0001-use-electron.md), 2026-12-26), chosen among three proofs of concept in `spikes/`:
+Electron, Electrobun, and two native clients. The first trial, on Tauri and Rust, was removed on 2026-12-09.
 
 **Next up:** revise the [build, test and deploy plan](docs/product/build-test-deploy-plan.md) for the frozen
 requirements, draft then freeze, as the requirements were (`CLAUDE.md`, section 9). It still describes the Tauri
@@ -63,7 +63,7 @@ New to the repository, as a person or an agent? Read in this order:
 | :--- | :------------ |
 | `docs/product/product-requirements.md` | The requirements: concepts, instances, terminals, tab groups, the nav bar, display modes, keys, options, non-functional requirements and wireframes. Frozen at 1.0 on 2026-12-09. |
 | `docs/product/build-test-deploy-plan.md` | The steps to build, test and release ChamTerm. Stale: written for the Tauri trial. |
-| `docs/adr/` | Decision records, one per decision, never rewritten or deleted. Empty: the first will name the chosen technology. |
+| `docs/adr/` | Decision records, one per decision, never rewritten or deleted. The first, 0001, chooses Electron. |
 | `docs/plans/chameleon-environment.md` | A Materia-wide toolchain standard in its own repository. |
 | `docs/dev/building.md` | How to build and run the spikes on each operating system. |
 | `docs/dev/manual-checks.md` | The checks a person runs on each operating system, against the spikes for now. |

@@ -12,9 +12,9 @@ build and test sessions, with its terminals organized into named, colored tab gr
 - **What to build:** `docs/product/product-requirements.md`
 - **The order to build it in:** `docs/product/build-test-deploy-plan.md`. Work follows its steps, one at a time;
   do not start a step whose predecessor is not done.
-- **The technology is not chosen yet.** The first trial, on Tauri and Rust, was removed on 2026-12-09 (Mark).
-  Three proofs of concept are in `spikes/`: Electron, Electrobun, and two native clients. Until the choice is
-  recorded in `docs/adr/` and the plan is revised, write no product code outside `spikes/`.
+- **The technology is Electron:** [ADR 0001](docs/adr/0001-use-electron.md), 2026-12-26 (Mark, after Simon's
+  review). `spikes/electron-poc` is the starting point; the other spikes stay as evidence. Until the plan is
+  revised for Electron, write no product code outside `spikes/`.
 - **The layout of the tree:** `README.md`.
 
 ## 2. How to work

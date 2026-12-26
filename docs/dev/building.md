@@ -1,8 +1,8 @@
 # Building ChamTerm
 
-ChamTerm's technology is not chosen yet, so there is no product to build. What builds today are the three proofs of
-concept in `spikes/`. This page is rewritten with the [build, test and deploy plan](../product/build-test-deploy-plan.md)
-once the choice is recorded in `docs/adr/`.
+ChamTerm is built on Electron ([ADR 0001](../adr/0001-use-electron.md)), but there is no product to build yet. What
+builds today are the three proofs of concept in `spikes/`. This page is rewritten with the
+[build, test and deploy plan](../product/build-test-deploy-plan.md).
 
 ## 1. The toolchain
 
