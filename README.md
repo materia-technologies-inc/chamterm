@@ -10,7 +10,7 @@ and two native clients.
 
 **Next up:** revise the [build, test and deploy plan](docs/product/build-test-deploy-plan.md) for the frozen
 requirements, draft then freeze, as the requirements were (`CLAUDE.md`, section 9). It still describes the Tauri
-trial, as does `docs/dev/manual-checks.md`.
+trial.
 
 ## Start here
 
@@ -66,7 +66,7 @@ New to the repository, as a person or an agent? Read in this order:
 | `docs/adr/` | Decision records, one per decision, never rewritten or deleted. Empty: the first will name the chosen technology. |
 | `docs/plans/chameleon-environment.md` | A Materia-wide toolchain standard in its own repository. |
 | `docs/dev/building.md` | How to build and run the spikes on each operating system. |
-| `docs/dev/manual-checks.md` | Written for the Tauri trial; to be rewritten with the plan. |
+| `docs/dev/manual-checks.md` | The checks a person runs on each operating system, against the spikes for now. |
 
 Every planning and requirements document carries YAML front matter (`kind`, `status`, `version`, `open-questions`
 and more) and ends with a change log, newest first. `CLAUDE.md` section 9 has the rules.
