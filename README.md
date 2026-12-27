@@ -8,9 +8,8 @@ shown either as a tab per terminal or tiled together in one tab.
 ([ADR 0001](docs/adr/0001-use-electron.md), 2026-12-26), chosen among three proofs of concept in `spikes/`:
 Electron, Electrobun, and two native clients. The first trial, on Tauri and Rust, was removed on 2026-12-09.
 
-**Next up:** revise the [build, test and deploy plan](docs/product/build-test-deploy-plan.md) for the frozen
-requirements, draft then freeze, as the requirements were (`CLAUDE.md`, section 9). It still describes the Tauri
-trial.
+**Next up:** settle and freeze the [build, test and deploy plan](docs/product/build-test-deploy-plan.md), now a
+draft for Electron, as the requirements were (`CLAUDE.md`, section 9); then its step 0.1.
 
 ## Start here
 
@@ -62,7 +61,7 @@ New to the repository, as a person or an agent? Read in this order:
 | Path | What it holds |
 | :--- | :------------ |
 | `docs/product/product-requirements.md` | The requirements: concepts, instances, terminals, tab groups, the nav bar, display modes, keys, options, non-functional requirements and wireframes. Frozen at 1.0 on 2026-12-09. |
-| `docs/product/build-test-deploy-plan.md` | The steps to build, test and release ChamTerm. Stale: written for the Tauri trial. |
+| `docs/product/build-test-deploy-plan.md` | The steps to build, test and release ChamTerm on Electron, from the spike. A draft. |
 | `docs/adr/` | Decision records, one per decision, never rewritten or deleted. The first, 0001, chooses Electron. |
 | `docs/plans/chameleon-environment.md` | A Materia-wide toolchain standard in its own repository. |
 | `docs/dev/building.md` | How to build and run the spikes on each operating system. |
