@@ -3,16 +3,13 @@ kind: plan
 scope: product
 status: draft
 confidence: medium
-version: '1.17'
+version: '1.18'
 created: 2026-11-27
-updated: 2026-12-26
-last-reviewed: 2026-12-26
+updated: 2026-12-27
+last-reviewed: 2026-12-27
 owners:
   - Mark Stega
-open-questions:
-  - Linux in CI from step 0.1, as a job that reports but does not block (Claude's proposal), or only from step 1.16?
-  - How soon after an Electron security release ChamTerm ships it, and who starts that release.
-  - The keys for groups and splits (requirements 3.7), proposed in step 1.8 for Mark to settle.
+open-questions: []
 blocked-on: null
 related:
   - docs/product/product-requirements.md
@@ -39,6 +36,7 @@ code moves into the product a step at a time, and the spike stays as evidence.
 - [Phase 0 — Foundation](#phase-0--foundation)
 - [Phase 1 — MVP](#phase-1--mvp)
 - [Verification](#verification)
+- [After the release: the monthly security check](#after-the-release-the-monthly-security-check)
 - [Risks](#risks)
 - [Change Log](#change-log)
 
@@ -47,7 +45,8 @@ code moves into the product a step at a time, and the spike stays as evidence.
 These hold at the end of every step, and a step is not complete until they are checked again for it.
 
 - [ ] CI is green on Windows and macOS: type check, lint (including the layer rules below), unit tests, the
-  checks in a real window, and a packaged build.
+  checks in a real window, and a packaged build. The same jobs run on Linux and report, but do not block (Tier 2,
+  Mark); a Linux failure is recorded in the step, with an issue.
 - [ ] The step's own tests have been seen to fail: each test that guards a behavior is run once against a broken
   version and goes red.
 - [ ] The step's **Done when** items are checked here, and this plan's change log records it.
@@ -74,7 +73,7 @@ the version.
 | PTY | `node-pty` `1.1.0` | `package.json` |
 | Unit tests | Node's test runner (`node --test`) | `package.json` |
 | Checks in a real window | the spike's `check.ts`, on Bun, driving the app through the Chrome DevTools Protocol | `tests/window/` |
-| CI | GitHub Actions: `windows-latest`, `macos-latest` | `.github/workflows/ci.yml` |
+| CI | GitHub Actions: `windows-latest` and `macos-latest` block; `ubuntu-latest` reports only | `.github/workflows/ci.yml` |
 
 ## The layers
 
@@ -96,7 +95,7 @@ such as `src/shell/profiles.ts` for which shells a platform offers.
 
 - **Build:** a root `package.json` (`chamterm`, private, MIT), `tsconfig.json`, and the three layers above, each
   holding one placeholder module. `.github/workflows/ci.yml` runs the type check, lint, and unit tests on Windows and
-  macOS. The lint rule for the layers is in place from the start. `CLAUDE.md`'s commands table lists the root
+  macOS, and on Linux as a job that reports but does not block. The lint rule for the layers is in place from the start. `CLAUDE.md`'s commands table lists the root
   commands.
 - **Test:** one unit test per layer, and one lint fixture per forbidden import (`src/ui/` importing `electron`,
   `src/shell/` importing `src/ui/`), each seen to fail the lint.
@@ -224,12 +223,12 @@ tab's label. Every key ChamTerm does not bind reaches the program.
   group control lists every group and terminal with its repository and branch or directory, edits names and colors,
   creates and closes groups (with a confirmation when a program other than the shell is running), and moves a
   terminal to another group by dragging, without restarting its shell (3.5). Repository and branch come from reading
-  `.git`, with no `git` executable needed. The keys for groups are proposed here for Mark to settle.
+  `.git`, with no `git` executable needed. The keys for groups and splits are proposed here, and Mark settles them (Mark).
 - **Test:** unit tests for moving terminals and for repository identity (a plain directory, a repository, a linked
   worktree, a detached HEAD, a subdirectory). A check in a real window that a moved terminal keeps its shell.
 - **Done when:**
   - [ ] The group control reaches every terminal in tabbed and tiled groups.
-  - [ ] Mark has settled the group keys.
+  - [ ] Mark has settled the group and split keys.
 
 ### Step 1.9 — Tiled mode
 
@@ -310,10 +309,11 @@ tab's label. Every key ChamTerm does not bind reaches the program.
 - **Done when:**
   - [ ] Zero Bloat (requirements, section 5) is checked on Windows and macOS.
 
-### Step 1.16 — Linux, best effort
+### Step 1.16 — Linux packages, best effort
 
 - **Build:** an AppImage and a `.deb`, the shells in `/etc/shells`, and a stable application ID so instances group.
-- **Test:** CI runs every check on `ubuntu-latest`; it reports, and does not block (Tier 2).
+- **Test:** the Linux CI job, running since step 0.1, packages them and runs every check; it still reports and does
+  not block (Tier 2).
 - **Done when:**
   - [ ] The measurements of step 1.4 are recorded for Linux.
 
@@ -334,6 +334,14 @@ tab's label. Every key ChamTerm does not bind reaches the program.
 The MVP is done when step 1.17's release build passes every **Done when** item above and stays within step 1.4's
 limits, re-checked on that build rather than on a development build.
 
+## After the release: the monthly security check
+
+Once a month ChamTerm is checked for security updates (Mark): the Electron releases since the last ChamTerm
+release (Chromium and Node fixes), and node-pty, xterm.js and Chameleon. When any carries a security fix, the update
+goes through CI like any other change, and Materia starts a ChamTerm release with it; when none does, the check is
+recorded and nothing ships. A scheduled workflow opens an issue on the first of each month, so the check cannot be
+forgotten.
+
 ## Risks
 
 - **Memory and energy:** every instance carries a whole Chromium, and the product invites several instances at
@@ -341,7 +349,7 @@ limits, re-checked on that build rather than on a development build.
 - **Launch in 300 ms** is tight for Electron on Windows, whose window time the spikes did not measure there. Step
   1.4 measures it early enough to change course.
 - **Chromium's security fixes are ChamTerm's to ship,** and the update check never downloads, so users can sit on
-  an old Chromium. An open question asks how soon a security release ships.
+  an old Chromium. The monthly security check bounds how old: about a month, plus the time to release.
 - **node-pty is a native addon,** rebuilt for each Electron version and platform; an Electron update can wait on it.
 - **The shell a launcher hands over can be the wrong one:** both web-view spikes started Windows PowerShell 5.1,
   which loses typed `€`. Step 1.2 finds shells where they are installed and tests the Store's PowerShell 7.
@@ -356,6 +364,7 @@ limits, re-checked on that build rather than on a development build.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
+| 2026-12-27 | 1.18    | Mark Stega & Claude | **A monthly security check** (Mark): Electron and the other dependencies are checked each month, and Materia releases when one carries a security fix; a scheduled workflow opens the issue<br><br>**Linux in CI from step 0.1** (Mark), reporting but not blocking; step 1.16 adds only its packages<br><br>**The group and split keys are proposed in step 1.8** for Mark to settle (Mark). No open questions remain |
 | 2026-12-26 | 1.17    | Mark Stega & Claude | **Rewritten for Electron** (Mark, after ADR 0001): the Tauri steps replaced by Phase 0 (one step) and Phase 1 (seventeen steps) from `spikes/electron-poc`; three layers kept apart by lint, and an early step that measures memory and energy and sets the limits that reopen the choice (Simon); CI on Windows and macOS, Linux best effort; three open questions |
 | 2026-12-10 | 1.16    | Mark Stega & Claude | **The change log is grouped by day** (Mark): one row per day, its entries newest first |
 | 2026-12-09 | 1.15    | Mark Stega & Claude | **The scroll benchmark writes its result on the screen**: Windows' pseudo-console drops the OSC answer it sent as input, found while trying ChamTerm on Electron (spikes/electron-poc). The window must be in front |
