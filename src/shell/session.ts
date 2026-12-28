@@ -1,10 +1,13 @@
 import { Buffer } from 'node:buffer';
 import process from 'node:process';
-import { spawn } from 'node-pty';
+import { type IPty, spawn } from 'node-pty';
 import type { ShellProfile } from './profiles.ts';
 
 /** How long a shell has to end after it is asked to, on macOS and Linux, before it is killed. */
 const GRACE_MS = 2000;
+
+/** How long the last output has to arrive after a shell on Windows has ended. */
+const DRAIN_MS = 200;
 
 export type SessionOptions = {
   shell: Pick<ShellProfile, 'file' | 'args'>;
@@ -17,6 +20,7 @@ export type SessionOptions = {
 
 /** One shell in a pseudoterminal. */
 export type Session = {
+  /** The shell's process id; 0 on Windows until the shell has started, which is before its first output. */
   readonly pid: number;
   write(data: string | Uint8Array): void;
   resize(cols: number, rows: number): void;
@@ -29,6 +33,7 @@ export type Session = {
   end(): Promise<number>;
 };
 
+/** Starts a shell. Throws when its file is missing on Windows; any other failure to start is reported as an exit. */
 export function startSession({ shell, cwd, cols, rows, output }: SessionOptions): Session {
   const pty = spawn(shell.file, shell.args, {
     name: 'xterm-256color',
@@ -43,13 +48,13 @@ export function startSession({ shell, cwd, cols, rows, output }: SessionOptions)
   });
   let running = true;
   pty.onData((data: string | Uint8Array) => output(typeof data === 'string' ? Buffer.from(data, 'utf8') : data));
-  const exited = new Promise<number>((resolve) => pty.onExit(({ exitCode }) => {
+  const exited = shellExit(pty).then((exitCode) => {
     running = false;
-    resolve(exitCode);
-  }));
+    return exitCode;
+  });
 
   return {
-    pid: pty.pid,
+    get pid() { return pty.pid; },
     write: (data) => pty.write(typeof data === 'string' ? data : Buffer.from(data)),
     // node-pty throws when the shell has ended, which it can do while a resize is on its way.
     resize: (columns, lines) => { if (running) pty.resize(columns, lines); },
@@ -65,6 +70,37 @@ export function startSession({ shell, cwd, cols, rows, output }: SessionOptions)
       return exited;
     },
   };
+}
+
+/** The shell's exit code, once it has ended and its output has come. */
+function shellExit(pty: IPty): Promise<number> {
+  const closed = new Promise<number>((resolve) => pty.onExit(({ exitCode }) => resolve(exitCode)));
+  if (process.platform !== 'win32') return closed;
+  // With its own ConPTY, node-pty 1.2.0-beta.19 reports an exit when the console closes. That can be before it knows the
+  // exit code, which it then reports as undefined, and it is not until every program the shell left behind has ended
+  // too. So this takes the exit where node-pty's native code reports it. node-pty also never ends the thread that reads
+  // the console, which would keep one for every closed terminal and the process from ending.
+  const agent = (pty as unknown as { _agent: { _$onProcessExit(exitCode: number): void; _conoutSocketWorker: { dispose(): void } } })._agent;
+  const report = agent._$onProcessExit.bind(agent);
+  return new Promise((resolve) => {
+    // A shell that could not be started has no process to report an exit: node-pty gives Windows' error code here.
+    void closed.then((exitCode: number | undefined) => { if (exitCode !== undefined) resolve(exitCode); });
+    agent._$onProcessExit = (exitCode) => {
+      report(exitCode);
+      const finish = () => {
+        agent._conoutSocketWorker.dispose();
+        resolve(exitCode);
+      };
+      const timer = setTimeout(() => {
+        pty.kill();
+        finish();
+      }, DRAIN_MS);
+      void closed.then(() => {
+        clearTimeout(timer);
+        finish();
+      });
+    };
+  });
 }
 
 /** The environment of a terminal's shell: ChamTerm's own, and what tells programs which terminal they are in. */

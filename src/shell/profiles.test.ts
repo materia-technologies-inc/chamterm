@@ -55,6 +55,10 @@ test('Windows: the newest installed PowerShell comes before the Store\'s, and a 
   expect(await files(machine('win32', { ...present(...WINDOWS_SHELLS, ...installed), [STORE]: 'alias' }))).toEqual([installed[1]!, ...WINDOWS_SHELLS]);
 });
 
+test('Windows: a shell that is missing is not offered, nor is a preview of PowerShell on its own', async () => {
+  expect(await names(machine('win32', present(`${SYSTEM}\\cmd.exe`, 'C:\\Program Files\\PowerShell\\8-preview\\pwsh.exe')))).toEqual(['Command Prompt']);
+});
+
 test('Windows: without PowerShell 7, Windows PowerShell is the default', async () => {
   expect(await names(machine('win32', present(...WINDOWS_SHELLS)))).toEqual(['Windows PowerShell', 'Command Prompt']);
 });

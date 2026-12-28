@@ -10,7 +10,7 @@
     "postinstall": "install-electron && bun scripts/postinstall.ts",
     "check": "tsc --noEmit",
     "lint": "oxlint --deny-warnings --ignore-pattern tests/lint/fixtures src tests scripts",
-    "test": "bun test ./src ./tests",
+    "test": "bun test ./src ./tests && node --test tests/pty/session.check.ts",
     "build": "bun scripts/build.ts",
     "start": "bun scripts/build.ts && electron .",
     "test:window": "bun tests/window/check.ts",
@@ -24,7 +24,7 @@
     "@types/node": "26.6.11",
     "electron": "45.4.1",
     "electron-builder": "26.18.1",
-    "node-pty": "1.1.0",
+    "node-pty": "1.2.0-beta.19",
     "oxlint": "1.99.0",
     "typescript": "7.0.2",
     "vite": "8.0.16"
