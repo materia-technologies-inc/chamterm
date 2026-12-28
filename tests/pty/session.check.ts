@@ -73,8 +73,8 @@ describe('a terminal session', { concurrency: true, timeout: 15_000 }, () => {
 
   test('the shell starts in the directory asked for', async () => {
     const { type, until } = await start();
-    type('echo "at:${PWD}:"');
-    assert.equal((await until(/at:([^$\r\n]+):/))[1], directory);
+    type(WINDOWS ? 'echo ("a" + "t:${PWD}:")' : `echo a''"t:$PWD:"`);
+    assert.equal((await until(/at:([^\r\n]+):/))[1], directory);
   });
 
   test('a resize reaches the program', async () => {
@@ -117,6 +117,16 @@ describe('a terminal session', { concurrency: true, timeout: 15_000 }, () => {
     for (let i = 1; i <= 10; i++) type(WINDOWS ? `echo ('héllo €' + ${i} + ':')` : `echo 'héllo €'${i}':'`);
     for (let i = 1; i <= 10; i++) await until(new RegExp(`héllo €${i}:`));
   });
+
+  // Windows ends a console's programs itself; there is nothing for them to ignore.
+  if (!WINDOWS) {
+    test('a shell that ignores the request to end is killed', async () => {
+      const { session, until } = await start({ file: '/bin/sh', args: ['-c', "trap '' HUP; echo ready; while :; do sleep 0.1; done"] });
+      await until(/ready/);
+      await session.end();
+      assert.ok(!isRunning(session.pid));
+    });
+  }
 
   test('a shell that cannot be started reports an exit', async () => {
     const file = join(directory, 'not-a-program.exe');
