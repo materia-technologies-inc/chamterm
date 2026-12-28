@@ -3,7 +3,7 @@ kind: plan
 scope: product
 status: final
 confidence: medium
-version: '1.5'
+version: '1.6'
 created: 2026-12-28
 updated: 2026-12-28
 last-reviewed: 2026-12-28
@@ -156,9 +156,9 @@ such as `src/shell/profiles.ts` for which shells a platform offers.
   - The manual checks in `docs/dev/manual-checks.md`, steps 1.3 and 1.4, on Windows and macOS.
 - **Deploy:** the CI artifacts.
 - **Done when:**
-  - [ ] The checks in a real window pass on Windows and macOS in CI.
+  - [x] The checks in a real window pass on Windows and macOS in CI. (2026-12-28)
   - [ ] The manual checks pass on Windows (Mark) and macOS (Simon).
-  - [ ] `docs/dev/manual-checks.md` runs against the product, not the spikes.
+  - [x] `docs/dev/manual-checks.md` runs against the product, not the spikes. (2026-12-28)
 
 ### Step 1.4 — Measurements and their limits
 
@@ -371,4 +371,4 @@ forgotten.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2026-12-28 | 1.5     | Mark Stega & Claude | **Step 1.2 done**: the installed shells, and terminal sessions through node-pty, tested on Windows, macOS and Linux<br><br>**node-pty 1.2.0-beta.19 instead of 1.1.0** (Mark): 1.1.0 can crash when several terminals end at once<br><br>**The terminal session tests run on Node** (Mark): node-pty gives no output under Bun on macOS and Linux<br><br>**Step 1.1 done**: CI installs ChamTerm from its own installer and disk image, and the installed app passes the checks in a real window on Windows and macOS; a wrong window title turned both red, then was removed<br><br>**Step 1.1 built**: the window, the preload bridge, a themed `cw-button`, and an installer and a disk image from CI. Chameleon needs `blob:` and WebAssembly in the content security policy, and its grant comes from the Rollup plugin, since the policy blocks the Vite plugin's inline script<br><br>**Step 0.1 done**, and Phase 0 with it: CI green on Windows, macOS and Linux; a deliberately failing test turned all three red, then was removed<br><br>**Step 0.1 built**: `package.json`, the three layers with one module and one unit test each, and `ci.yml`. The lint is Oxlint, with one fixture per forbidden import, each seen to pass with its rule off<br><br>**Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |
+| 2026-12-28 | 1.6     | Mark Stega & Claude | **Step 1.3 built**: one terminal in the window, its checks green on Windows and macOS; the manual checks remain. The output has flow control, which the spike lacked: xterm.js throws output away once 50 MB are waiting<br><br>**Step 1.2 done**: the installed shells, and terminal sessions through node-pty, tested on Windows, macOS and Linux<br><br>**node-pty 1.2.0-beta.19 instead of 1.1.0** (Mark): 1.1.0 can crash when several terminals end at once<br><br>**The terminal session tests run on Node** (Mark): node-pty gives no output under Bun on macOS and Linux<br><br>**Step 1.1 done**: CI installs ChamTerm from its own installer and disk image, and the installed app passes the checks in a real window on Windows and macOS; a wrong window title turned both red, then was removed<br><br>**Step 1.1 built**: the window, the preload bridge, a themed `cw-button`, and an installer and a disk image from CI. Chameleon needs `blob:` and WebAssembly in the content security policy, and its grant comes from the Rollup plugin, since the policy blocks the Vite plugin's inline script<br><br>**Step 0.1 done**, and Phase 0 with it: CI green on Windows, macOS and Linux; a deliberately failing test turned all three red, then was removed<br><br>**Step 0.1 built**: `package.json`, the three layers with one module and one unit test each, and `ci.yml`. The lint is Oxlint, with one fixture per forbidden import, each seen to pass with its rule off<br><br>**Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |
