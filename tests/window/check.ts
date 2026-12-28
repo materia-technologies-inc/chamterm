@@ -58,6 +58,10 @@ try {
     const title = Bun.spawnSync(['powershell.exe', '-NoProfile', '-Command', `(Get-Process -Id ${app.process.pid}).MainWindowTitle`]).stdout.toString().trim();
     assert.equal(title, 'ChamTerm', 'the title Windows shows');
   }
+  if (process.platform === 'darwin') {
+    const asked = Bun.spawnSync(['osascript', '-e', `tell application "System Events" to get name of window 1 of (first process whose unix id is ${app.process.pid})`]);
+    assert.equal(asked.stdout.toString().trim(), 'ChamTerm', `the title macOS shows: ${asked.stderr}`);
+  }
   saw('title', 'ChamTerm');
 
   assert.equal(await app.evaluate('chamterm.platform'), process.platform);
