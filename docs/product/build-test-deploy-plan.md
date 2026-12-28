@@ -3,7 +3,7 @@ kind: plan
 scope: product
 status: final
 confidence: medium
-version: '1.4'
+version: '1.5'
 created: 2026-12-28
 updated: 2026-12-28
 last-reviewed: 2026-12-28
@@ -71,8 +71,9 @@ the version.
 | Interface build | Vite `8` + TypeScript `7` | `package.json` |
 | Terminal | `@xterm/xterm` `6.0.0`, `@xterm/addon-webgl`, `@xterm/addon-fit` | `package.json` |
 | UI components | `@materia-technologies-inc/chameleon-components-web` `27.0.0-preview.2`, the latest public release from npm, and `chameleon-grant`, which licenses the build | `package.json` |
-| PTY | `node-pty` `1.1.0` | `package.json` |
+| PTY | `node-pty` `1.2.0-beta.19`, to become `1.2.0` once released (Mark); `1.1.0` can crash when several terminals end at once | `package.json` |
 | Unit tests | Bun's test runner (`bun test`) | `materia-baseline/toolchain.jsonc` |
+| Terminal session tests | Node's test runner (Mark), since node-pty gives no output under Bun on macOS and Linux ([oven-sh/bun#25822](https://github.com/oven-sh/bun/issues/25822)) | `.node-version` |
 | Lint | Oxlint `1.99.0`, the layer rules in `.oxlintrc.json` | `package.json` |
 | Checks in a real window | the spike's `check.ts`, on Bun, driving the app through the Chrome DevTools Protocol | `tests/window/` |
 | CI | GitHub Actions: `windows-latest` and `macos-latest` block; `ubuntu-latest` reports only | `.github/workflows/ci.yml` |
@@ -137,8 +138,8 @@ such as `src/shell/profiles.ts` for which shells a platform offers.
   exit is reported, ending a session leaves no process behind, and `héllo €` typed ten times comes back intact.
 - **Deploy:** none; no window uses it yet.
 - **Done when:**
-  - [ ] The tests pass on Windows and macOS in CI, each seen to fail with its behavior broken.
-  - [ ] On Mark's machine, the default shell is PowerShell 7 from the Microsoft Store.
+  - [x] The tests pass on Windows and macOS in CI, each seen to fail with its behavior broken. (2026-12-28)
+  - [x] On Mark's machine, the default shell is PowerShell 7 from the Microsoft Store. (2026-12-28)
 
 ### Step 1.3 — One terminal in the window
 
@@ -370,4 +371,4 @@ forgotten.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2026-12-28 | 1.4     | Mark Stega & Claude | **Step 1.1 done**: CI installs ChamTerm from its own installer and disk image, and the installed app passes the checks in a real window on Windows and macOS; a wrong window title turned both red, then was removed<br><br>**Step 1.1 built**: the window, the preload bridge, a themed `cw-button`, and an installer and a disk image from CI. Chameleon needs `blob:` and WebAssembly in the content security policy, and its grant comes from the Rollup plugin, since the policy blocks the Vite plugin's inline script<br><br>**Step 0.1 done**, and Phase 0 with it: CI green on Windows, macOS and Linux; a deliberately failing test turned all three red, then was removed<br><br>**Step 0.1 built**: `package.json`, the three layers with one module and one unit test each, and `ci.yml`. The lint is Oxlint, with one fixture per forbidden import, each seen to pass with its rule off<br><br>**Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |
+| 2026-12-28 | 1.5     | Mark Stega & Claude | **Step 1.2 done**: the installed shells, and terminal sessions through node-pty, tested on Windows, macOS and Linux<br><br>**node-pty 1.2.0-beta.19 instead of 1.1.0** (Mark): 1.1.0 can crash when several terminals end at once<br><br>**The terminal session tests run on Node** (Mark): node-pty gives no output under Bun on macOS and Linux<br><br>**Step 1.1 done**: CI installs ChamTerm from its own installer and disk image, and the installed app passes the checks in a real window on Windows and macOS; a wrong window title turned both red, then was removed<br><br>**Step 1.1 built**: the window, the preload bridge, a themed `cw-button`, and an installer and a disk image from CI. Chameleon needs `blob:` and WebAssembly in the content security policy, and its grant comes from the Rollup plugin, since the policy blocks the Vite plugin's inline script<br><br>**Step 0.1 done**, and Phase 0 with it: CI green on Windows, macOS and Linux; a deliberately failing test turned all three red, then was removed<br><br>**Step 0.1 built**: `package.json`, the three layers with one module and one unit test each, and `ci.yml`. The lint is Oxlint, with one fixture per forbidden import, each seen to pass with its rule off<br><br>**Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |

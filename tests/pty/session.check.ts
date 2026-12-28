@@ -1,5 +1,5 @@
 // Runs the machine's own default shell in a real pseudoterminal. On Node, not Bun: node-pty gives no output under Bun on
-// macOS and Linux. The tests run at the same time, each with a session of its own, because a shell can take seconds to
+// macOS and Linux (https://github.com/oven-sh/bun/issues/25822). The tests run at the same time, each with a session of its own, because a shell can take seconds to
 // start.
 import { strict as assert } from 'node:assert';
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';

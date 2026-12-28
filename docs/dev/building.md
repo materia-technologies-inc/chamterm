@@ -38,7 +38,7 @@ The ones CI runs:
 | :---- | :------ |
 | Types | `pnpm check` |
 | Lint, with the layer rules | `pnpm lint` |
-| Unit tests | `pnpm test` |
+| Unit tests, on Bun, then the terminal session tests in `tests/pty/`, on Node | `pnpm test` |
 | In a real window, on `dist/` | `pnpm test:window` |
 | In a real window, on a packaged app | `bun tests/window/check.ts <executable>` |
 

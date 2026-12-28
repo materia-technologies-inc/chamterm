@@ -52,7 +52,8 @@ Filled in as the plan's steps land. The product's, run at the root:
 | Install | `pnpm install` |
 | Type check | `pnpm check` |
 | Lint, the layer rules included | `pnpm lint` |
-| Unit tests | `pnpm test`; one file: `bun test ./src/ui/window-title.test.ts` |
+| Unit tests, then the terminal session tests | `pnpm test`; one file: `bun test ./src/ui/window-title.test.ts` |
+| Terminal session tests alone | `node --test tests/pty/session.check.ts` |
 | Build and run | `pnpm start` |
 | Checks in a real window | `pnpm build`, then `pnpm test:window` |
 | Package | `pnpm run package`, into `release/` |
@@ -69,6 +70,8 @@ The Electron spike's, run in `spikes/electron-poc/`; each other spike's `notes.m
 ## 6. Testing
 
 - **The PTY is tested on Windows and macOS in CI.** A failure on one is a defect, never "the environment".
+- **The tests in `tests/pty/` run on Node, not Bun** (Mark), the one exception to the common rule: node-pty gives no
+  output under Bun on macOS and Linux ([oven-sh/bun#25822](https://github.com/oven-sh/bun/issues/25822)).
 - Manual checks on Windows skip vim and btm (Mark).
 
 ## 7. Documents

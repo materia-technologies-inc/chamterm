@@ -8,7 +8,7 @@ shown either as a tab per terminal or tiled together in one tab.
 ([ADR 0001](docs/adr/0001-use-electron.md), 2026-12-26), chosen among three proofs of concept in `spikes/`:
 Electron, Electrobun, and two native clients. The first trial, on Tauri and Rust, was removed on 2026-12-09.
 
-**Next up:** step 1.2 of the [build, test and deploy plan](docs/product/build-test-deploy-plan.md); Phase 0 and step 1.1 are done.
+**Next up:** step 1.3 of the [build, test and deploy plan](docs/product/build-test-deploy-plan.md); Phase 0 and steps 1.1 and 1.2 are done.
 
 ## Start here
 
@@ -36,6 +36,7 @@ New to the repository, as a person or an agent? Read in this order:
 │   └── host/               Everything Electron
 ├── tests/
 │   ├── lint/               Proves the layer rules, on one fixture per forbidden import
+│   ├── pty/                The terminal session tests, in real shells; they run on Node
 │   └── window/             The checks in a real window
 ├── scripts/                The build, and the setup this repository adds
 ├── package.json, pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.json, vite.config.ts
