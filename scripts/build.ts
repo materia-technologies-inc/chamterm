@@ -1,0 +1,13 @@
+// Builds ChamTerm into dist/: the page with Vite, and the main process and the preload script with Bun's bundler.
+import { rmSync } from 'node:fs';
+import { build as buildPage } from 'vite';
+
+process.chdir(`${import.meta.dir}/..`);
+rmSync('dist', { recursive: true, force: true });
+
+const host = { outdir: 'dist/host', target: 'node' as const, external: ['electron'] };
+await Promise.all([
+  buildPage({ logLevel: 'warn' }),
+  Bun.build({ ...host, entrypoints: ['src/host/main.ts'], format: 'esm' }),
+  Bun.build({ ...host, entrypoints: ['src/host/preload.ts'], format: 'cjs', naming: '[name].cjs' }),
+]);

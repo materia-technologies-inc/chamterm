@@ -4,7 +4,7 @@ A fast, open-source (MIT) terminal for Windows and macOS, with Linux to follow. 
 such as Claude Code next to build and test sessions. Terminals are kept in named, colored, numbered tab groups,
 shown either as a tab per terminal or tiled together in one tab.
 
-**Status:** requirements and plan frozen; the product is a skeleton of three layers, with no window yet. ChamTerm is built on Electron
+**Status:** requirements and plan frozen; the product opens an empty window. ChamTerm is built on Electron
 ([ADR 0001](docs/adr/0001-use-electron.md), 2026-12-26), chosen among three proofs of concept in `spikes/`:
 Electron, Electrobun, and two native clients. The first trial, on Tauri and Rust, was removed on 2026-12-09.
 
@@ -34,16 +34,18 @@ New to the repository, as a person or an agent? Read in this order:
 │   ├── ui/                 The interface: plain web code
 │   ├── shell/              Shells and terminals: Node only
 │   └── host/               Everything Electron
-├── tests/lint/             Proves the layer rules, on one fixture per forbidden import
-├── scripts/                The setup this repository adds
-├── package.json, pnpm-lock.yaml, tsconfig.json
+├── tests/
+│   ├── lint/               Proves the layer rules, on one fixture per forbidden import
+│   └── window/             The checks in a real window
+├── scripts/                The build, and the setup this repository adds
+├── package.json, pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.json, vite.config.ts
 ├── .oxlintrc.json          The lint, with the layer rules
 ├── .node-version           Node's pin
 ├── .editorconfig, .gitattributes, .gitignore
 ├── .github/
 │   ├── CODEOWNERS          Materia approves every pull request
 │   └── workflows/
-│       ├── ci.yml             The product's type check, lint and unit tests on Windows, macOS and Linux
+│       ├── ci.yml             Checks, packages and installs the product on Windows, macOS and Linux
 │       ├── electron-poc.yml   Builds the Electron spike and runs its checks on Windows and macOS
 │       ├── electrobun-poc.yml The same for the Electrobun spike
 │       ├── native-poc.yml     The same for the native clients spike
@@ -71,7 +73,7 @@ New to the repository, as a person or an agent? Read in this order:
 | `docs/product/product-requirements.md` | The requirements: concepts, instances, terminals, tab groups, the nav bar, display modes, keys, options, non-functional requirements and wireframes. Frozen at 1.0 on 2026-12-09. |
 | `docs/product/build-test-deploy-plan.md` | The steps to build, test and release ChamTerm on Electron, from the spike. Frozen at 1.0 on 2026-12-28. |
 | `docs/adr/` | Decision records, one per decision, never rewritten or deleted. The first, 0001, chooses Electron. |
-| `docs/dev/building.md` | How to build and run the spikes on each operating system. |
+| `docs/dev/building.md` | How to build, run, check and package ChamTerm. |
 | `docs/dev/manual-checks.md` | The checks a person runs on each operating system, against the spikes for now. |
 
 Every planning and requirements document carries YAML front matter (`kind`, `status`, `version`, `open-questions`
@@ -106,5 +108,5 @@ says how to run it and what it found.
 
 ## License
 
-[MIT](LICENSE). Building ChamTerm's interface will need a Chameleon license of your own; see
+[MIT](LICENSE). Building ChamTerm needs a Chameleon license of your own; see
 [`CONTRIBUTING.md`](CONTRIBUTING.md).

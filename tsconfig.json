@@ -2,8 +2,8 @@
   "compilerOptions": {
     "target": "ES2024",
     "module": "ESNext",
-    "lib": ["ES2024", "DOM", "DOM.Iterable"],
-    "types": ["bun"],
+    "lib": ["ES2024", "ESNext.Decorators", "DOM", "DOM.Iterable"],
+    "types": ["bun", "vite/client"],
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
@@ -13,6 +13,6 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tests", "scripts"],
+  "include": ["src", "tests", "scripts", "vite.config.ts"],
   "exclude": ["tests/lint/fixtures"]
 }

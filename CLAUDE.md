@@ -53,6 +53,9 @@ Filled in as the plan's steps land. The product's, run at the root:
 | Type check | `pnpm check` |
 | Lint, the layer rules included | `pnpm lint` |
 | Unit tests | `pnpm test`; one file: `bun test ./src/ui/window-title.test.ts` |
+| Build and run | `pnpm start` |
+| Checks in a real window | `pnpm build`, then `pnpm test:window` |
+| Package | `pnpm run package`, into `release/` |
 
 The Electron spike's, run in `spikes/electron-poc/`; each other spike's `notes.md` gives its own:
 

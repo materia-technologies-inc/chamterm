@@ -5,7 +5,7 @@ ChamTerm is open source under the [MIT license](LICENSE). Contributions are welc
 ## Before you start
 
 - **You need your own Chameleon license.** ChamTerm's interface is built from
-  [Chameleon](https://chameleonui.io)'s web components (`chameleon-components-web` on npm), and building ChamTerm
+  [Chameleon](https://chameleonui.io)'s web components (`@materia-technologies-inc/chameleon-components-web` on npm), and building ChamTerm
   needs a license of your own.
 - **Read the requirements and the plan:** [product requirements](docs/product/product-requirements.md) and
   [build, test and deploy plan](docs/product/build-test-deploy-plan.md). Work follows the plan's steps in order.
@@ -13,8 +13,8 @@ ChamTerm is open source under the [MIT license](LICENSE). Contributions are welc
 
 ## Toolchain
 
-ChamTerm is built on Electron (ADR 0001). The product has no window to build yet (plan, step 1.1); its
-type check, lint and unit tests run at the root with `pnpm check`, `pnpm lint` and `pnpm test`.
+ChamTerm is built on Electron (ADR 0001). [`docs/dev/building.md`](docs/dev/building.md) says how to
+build, run and check it.
 
 | Tool | Version | Pinned in |
 | :--- | :------ | :-------- |

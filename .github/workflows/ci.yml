@@ -1,4 +1,5 @@
-# The product's type check, lint and unit tests. Windows and macOS block; Linux reports only (Tier 2, Mark).
+# Checks, packages and installs the product, then runs the checks in a real window on the installed app. Windows and
+# macOS block; Linux reports only (Tier 2, Mark).
 name: CI
 
 on:
@@ -16,7 +17,7 @@ jobs:
         os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ matrix.os == 'ubuntu-latest' }}
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: ./materia-baseline/actions/setup-tools
@@ -34,3 +35,51 @@ jobs:
       - name: Unit tests
         if: ${{ !cancelled() }}
         run: pnpm test
+
+      - name: Package
+        run: pnpm run package
+        env:
+          # The build exchanges it for the license grant that goes into the page.
+          CHAMELEON_LICENSE_TOKEN: ${{ secrets.CHAMELEON_LICENSE_TOKEN }}
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os != 'Linux'
+        with:
+          name: ChamTerm-${{ runner.os }}
+          path: |
+            release/*.exe
+            release/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Install and check in a real window (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem release -Filter '*Setup*.exe' | Select-Object -First 1
+          Start-Process -Wait $setup.FullName -ArgumentList '/S'
+          bun tests/window/check.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install and check in a real window (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -nobrowse -mountpoint /tmp/chamterm release/*.dmg
+          cp -R /tmp/chamterm/ChamTerm.app /Applications/
+          hdiutil detach /tmp/chamterm
+          test "$(defaults read /Applications/ChamTerm.app/Contents/Info CFBundleIdentifier)" = tech.materia.chamterm
+          bun tests/window/check.ts /Applications/ChamTerm.app/Contents/MacOS/ChamTerm
+
+      # Ubuntu's AppArmor stops Chromium's sandbox in an app that no package installed.
+      - name: Check in a real window (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          xvfb-run bun tests/window/check.ts release/linux-unpacked/chamterm
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: window-check-${{ runner.os }}
+          path: release/window-check/
+          retention-days: 14

@@ -3,7 +3,7 @@ kind: plan
 scope: product
 status: final
 confidence: medium
-version: '1.2'
+version: '1.3'
 created: 2026-12-28
 updated: 2026-12-28
 last-reviewed: 2026-12-28
@@ -70,7 +70,7 @@ the version.
 | Packaging | electron-builder `26.18.1`: NSIS on Windows, a disk image on macOS | `package.json` |
 | Interface build | Vite `8` + TypeScript `7` | `package.json` |
 | Terminal | `@xterm/xterm` `6.0.0`, `@xterm/addon-webgl`, `@xterm/addon-fit` | `package.json` |
-| UI components | `chameleon-components-web`, the latest public release from npm | `package.json` |
+| UI components | `@materia-technologies-inc/chameleon-components-web` `27.0.0-preview.2`, the latest public release from npm, and `chameleon-grant`, which licenses the build | `package.json` |
 | PTY | `node-pty` `1.1.0` | `package.json` |
 | Unit tests | Bun's test runner (`bun test`) | `materia-baseline/toolchain.jsonc` |
 | Lint | Oxlint `1.99.0`, the layer rules in `.oxlintrc.json` | `package.json` |
@@ -120,7 +120,9 @@ such as `src/shell/profiles.ts` for which shells a platform offers.
 - **Done when:**
   - [ ] The window opens titled "ChamTerm" on Windows and macOS, from the CI installer and disk image.
   - [ ] The `cw-*` element renders and is themed in light and dark.
-  - [ ] The size Chameleon adds to the interface bundle is recorded, as a baseline for step 1.4.
+  - [ ] The size Chameleon adds to the interface bundle is recorded, as a baseline for step 1.4: 2.65 MB of
+    JavaScript (665 kB gzipped) and 107 kB of CSS (9 kB), nearly all of it Chameleon, since importing the package
+    registers every element.
   - [ ] `docs/dev/building.md` is rewritten for the product.
 
 ### Step 1.2 — Shells and terminals
@@ -368,4 +370,4 @@ forgotten.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2026-12-28 | 1.2     | Mark Stega & Claude | **Step 0.1 done**, and Phase 0 with it: CI green on Windows, macOS and Linux; a deliberately failing test turned all three red, then was removed<br><br>**Step 0.1 built**: `package.json`, the three layers with one module and one unit test each, and `ci.yml`. The lint is Oxlint, with one fixture per forbidden import, each seen to pass with its rule off<br><br>**Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |
+| 2026-12-28 | 1.3     | Mark Stega & Claude | **Step 1.1 built**: the window, the preload bridge, a themed `cw-button`, and an installer and a disk image from CI. Chameleon needs `blob:` and WebAssembly in the content security policy, and its grant comes from the Rollup plugin, since the policy blocks the Vite plugin's inline script<br><br>**Step 0.1 done**, and Phase 0 with it: CI green on Windows, macOS and Linux; a deliberately failing test turned all three red, then was removed<br><br>**Step 0.1 built**: `package.json`, the three layers with one module and one unit test each, and `ci.yml`. The lint is Oxlint, with one fixture per forbidden import, each seen to pass with its rule off<br><br>**Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |

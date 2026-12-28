@@ -1,6 +1,7 @@
 # Node and the frontend build
 node_modules/
 dist/
+release/
 
 # Logs and local state
 *.log
