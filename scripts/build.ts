@@ -5,7 +5,7 @@ import { build as buildPage } from 'vite';
 process.chdir(`${import.meta.dir}/..`);
 rmSync('dist', { recursive: true, force: true });
 
-const host = { outdir: 'dist/host', target: 'node' as const, external: ['electron'] };
+const host = { outdir: 'dist/host', target: 'node' as const, external: ['electron', 'node-pty'] };
 await Promise.all([
   buildPage({ logLevel: 'warn' }),
   Bun.build({ ...host, entrypoints: ['src/host/main.ts'], format: 'esm' }),

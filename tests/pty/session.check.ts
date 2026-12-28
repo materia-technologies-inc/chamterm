@@ -2,7 +2,7 @@
 // macOS and Linux (https://github.com/oven-sh/bun/issues/25822). The tests run at the same time, each with a session of its own, because a shell can take seconds to
 // start.
 import { strict as assert } from 'node:assert';
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
@@ -89,6 +89,35 @@ describe('a terminal session', { concurrency: true, timeout: 15_000 }, () => {
     type(WINDOWS ? '1..500 | % { "row$_" }; "la" + "st"; exit' : "for i in $(seq 500); do echo row$i; done; echo la''st; exit");
     await session.exited;
     assert.match(seen(), /last\r?\n/);
+  });
+
+  test('a paused session holds its program back, loses nothing, and can be ended', async () => {
+    const { session, seen, type, until } = await start();
+    const program = join(directory, 'flood.mjs');
+    // Counts on the side what it could write, 1 MB at a time.
+    writeFileSync(program, `import { appendFileSync } from 'node:fs';
+      console.log('flood' + '-starts');
+      const block = Buffer.from('x'.repeat(1023) + '\\n').toString().repeat(1024);
+      for (let i = 1; i <= 20; i++) { await new Promise((done) => process.stdout.write(block, done)); appendFileSync(process.argv[2], '.'); }
+      console.log('flood' + '-ends');`);
+    const progress = join(directory, 'flood.txt');
+    writeFileSync(progress, '');
+    type(`${WINDOWS ? '& ' : ''}'${process.execPath}' '${program}' '${progress}'`);
+    await until(/flood-starts/);
+    session.pause();
+    // It comes to a stop once every buffer on the way is full: two looks half a second apart see the same.
+    const written = () => readFileSync(progress, 'utf8').length;
+    for (let before = -1; before !== written();) {
+      before = written();
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    assert.ok(written() < 20, `it wrote ${written()} MB while the session was paused`);
+    session.resume();
+    await until(/flood-ends/);
+    const flood = seen().split('flood-starts')[1]!.split('flood-ends')[0]!;
+    assert.equal(flood.split('x').length - 1, 20 * 1024 * 1023);
+    session.pause();
+    await session.end();
   });
 
   test('the exit code is reported, and a resize or a write after the exit does nothing', async () => {

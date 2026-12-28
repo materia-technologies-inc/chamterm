@@ -41,6 +41,7 @@ The ones CI runs:
 | Unit tests, on Bun, then the terminal session tests in `tests/pty/`, on Node | `pnpm test` |
 | In a real window, on `dist/` | `pnpm test:window` |
 | In a real window, on a packaged app | `bun tests/window/check.ts <executable>` |
+| The scroll benchmark alone, on a real display | `bun tests/window/bench.ts` |
 
 The checks in a real window leave a picture of it in light and in dark in `release/window-check/`. CI installs the app
 from its own installer or disk image and checks that copy; both the installers and the pictures are kept with each run.

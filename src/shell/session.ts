@@ -24,6 +24,9 @@ export type Session = {
   readonly pid: number;
   write(data: string | Uint8Array): void;
   resize(cols: number, rows: number): void;
+  /** Stops reading the output, so that the program waits when it prints more; `resume` goes on where it stopped. */
+  pause(): void;
+  resume(): void;
   /** Resolves with the exit code once the shell has ended and all its output has been passed on. */
   readonly exited: Promise<number>;
   /**
@@ -58,6 +61,8 @@ export function startSession({ shell, cwd, cols, rows, output }: SessionOptions)
     write: (data) => pty.write(typeof data === 'string' ? data : Buffer.from(data)),
     // node-pty throws when the shell has ended, which it can do while a resize is on its way.
     resize: (columns, lines) => { if (running) pty.resize(columns, lines); },
+    pause: () => pty.pause(),
+    resume: () => pty.resume(),
     exited,
     end() {
       if (!running) return exited;

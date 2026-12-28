@@ -2,13 +2,19 @@ html,
 body {
   margin: 0;
   height: 100%;
+  overflow: hidden;
   background: var(--ct-sys-color-surface);
   color: var(--ct-sys-color-on-surface);
   font-family: 'Noto Sans', system-ui, sans-serif;
 }
 
-main {
-  display: grid;
+#terminal-view {
   height: 100%;
-  place-items: center;
+}
+
+/* The padding is the terminal's own: the fit addon leaves room for it there, and not in its parent. */
+#terminal-view .xterm {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 4px;
 }

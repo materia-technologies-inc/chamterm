@@ -69,6 +69,42 @@ export class App {
     return result.value as T;
   }
 
+  /** Types a line into the terminal and presses Enter, through Chromium's own input. */
+  async type(line: string): Promise<void> {
+    await this.send('Input.insertText', { text: line });
+    const enter = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 };
+    await this.send('Input.dispatchKeyEvent', { type: 'keyDown', text: '\r', ...enter });
+    await this.send('Input.dispatchKeyEvent', { type: 'keyUp', ...enter });
+  }
+
+  /** Waits until the terminal's text matches, and gives the match. */
+  async until(what: string, pattern: RegExp, seconds = 15): Promise<string[]> {
+    const text = `(() => { const { active } = terminal.buffer; let text = '';
+      for (let i = 0; i < active.length; i++) { const line = active.getLine(i); text += (i && !line.isWrapped ? '\\n' : '') + line.translateToString(true); }
+      return text; })()`;
+    const matched = this.evaluate<string[]>(`new Promise((resolve) => {
+      const look = () => { const match = ${pattern}.exec(${text}); if (match) { written.dispose(); resolve([...match]); } };
+      const written = terminal.onWriteParsed(look);
+      look();
+    })`);
+    try {
+      return await within(seconds, what, matched);
+    } catch (error) {
+      const lines = (await this.evaluate<string>(text)).trimEnd().split('\n').slice(-8).join('\n');
+      throw new Error(`${(error as Error).message}; the terminal ends:\n${lines}`);
+    }
+  }
+
+  /** Waits until the shell answers. */
+  async shellReady(): Promise<void> {
+    // The page counts as focused although another window may be in front.
+    await this.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    await within(15, 'the terminal', this.evaluate('(async () => { while (!globalThis.terminal) await new Promise(requestAnimationFrame); })()'));
+    await this.until('the shell\'s first output', /\S/, 30);
+    await this.type(process.platform === 'win32' ? 'echo ("shell-" + "ready")' : "echo shell-''ready");
+    await this.until('the shell', /^shell-ready$/m, 30);
+  }
+
   private receive({ id, method, params, result, error }: Message): void {
     if (id !== undefined) {
       const waiting = this.waiting.get(id);

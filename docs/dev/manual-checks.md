@@ -2,14 +2,14 @@
 
 The checks a person runs on each operating system, because no test reaches them. A step of the
 [build, test and deploy plan](../product/build-test-deploy-plan.md) names the checks it needs; later steps repeat
-them. Until the technology is chosen, the checks run against the spikes in `spikes/`. Record a result in the step's
-**Done when**, with who checked, the date, and the build (a CI run, or a spike run locally as
-[`building.md`](building.md) says).
+them. They run against ChamTerm itself: installed from a CI run's `ChamTerm-Windows` or `ChamTerm-macOS` artifact, or
+started with `pnpm start`. Record a result in the step's **Done when**, with who checked, the date, and the build (a CI
+run or a commit).
 
 ## The terminal (step 1.3)
 
-Start a spike from a shell in a directory you recognize (its run command in `building.md`, or its packaged build). On a
-Windows Server or an older Windows 10 machine, where one is available, the prompt appearing at all is the first
+Run `pnpm start` in the repository, or start the installed app from a shell in a directory you recognize. macOS stops an
+unsigned app the first time: allow it in System Settings, under Privacy & Security. On a Windows Server or an older Windows 10 machine, where one is available, the prompt appearing at all is the first
 check: there the pseudo-console waits until xterm.js answers its cursor-position query.
 
 | # | Do | Expect |
@@ -28,17 +28,18 @@ check: there the pseudo-console waits until xterm.js answers its cursor-position
 
 ## Rendering (step 1.4)
 
-Start a spike: its meter that measures the frame rate is always on. Keep the window visible and its size fixed while the benchmark runs; a hidden window draws no frames.
+The benchmark opens ChamTerm, runs in it and closes it. Leave the window in front and its size alone until then: a hidden
+window draws no frames. For an installed app, add its executable to the command.
 
 | # | Do | Expect |
 | :- | :- | :----- |
-| 12 | Open the webview's console (right-click, Inspect) | `ChamTerm renders with webgl`. On a machine without WebGL, `ChamTerm renders with dom` and the reason |
-| 13 | `bun bench-scroll.ts` from the spike's directory, with the window in front | 300,000 lines scroll past, then two lines: the OS and megabytes written, then `bench-scroll: renderer=… fps=…`. Record both; 60 fps or better passes (a display's refresh rate caps it) |
+| 12 | `pnpm build`, then `bun tests/window/bench.ts` in the repository | Text scrolls past for about three seconds, the window closes, and the shell shows the renderer (`webgl`, or `dom` on a machine without WebGL) and the frame rate. Record the line; 60 frames per second or better passes (a display's refresh rate caps it) |
 
 ## Change Log
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
+| 2026-12-28 | 1.7     | Mark Stega & Claude | **The checks run against ChamTerm**, not the spikes. The renderer and the frame rate are one check, since `tests/window/bench.ts` reports both |
 | 2026-12-26 | 1.6     | Mark Stega & Claude | **The checks run against the spikes** (Mark): each spike's own run command replaces `pnpm tauri dev`, and the frame-rate meter is always on |
 | 2026-12-10 | 1.5     | Mark Stega & Claude | **The change log is grouped by day** (Mark): one row per day, its entries newest first |
 | 2026-12-09 | 1.4     | Mark Stega & Claude | **The benchmark's result is on the screen**, and the window must be in front |

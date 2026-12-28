@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { BrowserWindow, nativeTheme } from 'electron';
+import { serveTerminal } from './terminal.ts';
 
 /** Opens the instance window on the built page in dist/. */
 export function openWindow(): BrowserWindow {
@@ -14,11 +15,14 @@ export function openWindow(): BrowserWindow {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      // A terminal behind other windows still takes in its program's output at full speed.
+      backgroundThrottling: false,
     },
   });
   // The page never leaves ChamTerm, and never opens a window of its own.
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  serveTerminal(window.webContents, process.cwd(), () => { if (!window.isDestroyed()) window.close(); });
   void window.loadFile(join(import.meta.dirname, '..', 'ui', 'index.html'));
   return window;
 }

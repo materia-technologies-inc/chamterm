@@ -1,4 +1,4 @@
-// Checks ChamTerm in a real window, and prints what each check saw. Exits non-zero at the first that fails.
+// Checks ChamTerm and its terminal in a real window, and prints what each check saw. Exits non-zero at the first that fails.
 //
 //   bun tests/window/check.ts                 the build in dist/
 //   bun tests/window/check.ts <executable>    a packaged or installed app
@@ -7,8 +7,10 @@
 import { strict as assert } from 'node:assert';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { App, within } from './app.ts';
+import { scroll } from './scroll.ts';
 
 const PICTURES = `${import.meta.dir}/../../release/window-check`;
+const launched = performance.now();
 const app = await App.start(process.argv[2]);
 const saw = (check: string, detail: string) => console.log(`${check.padEnd(9)} ${detail}`);
 
@@ -20,11 +22,15 @@ const brightness = (color: string) => {
 
 type Look = { page: string; button: string; width: number; height: number; font: boolean };
 
+/** The page and a Chameleon button in one color scheme. The page has no component of its own yet, so this adds one. */
 async function look(scheme: 'light' | 'dark'): Promise<Look> {
   await app.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
   const seen = await app.evaluate<Omit<Look, 'button'> & { x: number; y: number }>(`(async () => {
     await customElements.whenDefined('cw-button');
-    const button = document.querySelector('cw-button');
+    document.querySelector('cw-button')?.remove();
+    const button = Object.assign(document.createElement('cw-button'), { variant: 'tonal', textContent: 'ChamTerm' });
+    button.style.cssText = 'position: fixed; top: 50%; left: 50%; z-index: 100';
+    document.body.append(button);
     await button.updateComplete;
     await document.fonts.ready;
     // The theme comes after the elements, once Chameleon has loaded its color code.
@@ -79,13 +85,61 @@ try {
   assert.ok(new Set([light.button, light.page, dark.button, dark.page]).size === 4, `cw-button is ${light.button} in light and ${dark.button} in dark`);
   saw('theme', `light: page ${light.page}, button ${light.button}; dark: page ${dark.page}, button ${dark.button}`);
 
+  await app.evaluate(`document.querySelector('cw-button').remove()`);
+  await app.evaluate(`document.querySelector('.xterm-helper-textarea').focus()`);
+
+  await app.shellReady();
+  saw('prompt', `the shell answered ${Math.round(performance.now() - launched)} ms after launch`);
+
+  const windows = process.platform === 'win32';
+  // What is looked for never stands in the typed line itself, which the shell shows too.
+  for (let i = 1; i <= 10; i++) {
+    await app.type(windows ? `echo ('héllo €' + ' ${i}')` : `echo 'héllo €'' ${i}'`);
+    await app.until(`héllo € ${i}`, new RegExp(`^héllo € ${i}$`, 'mu'));
+  }
+  saw('unicode', 'héllo € came back intact, 10 times of 10');
+
+  const before = await app.evaluate<number>('terminal.cols');
+  await app.send('Emulation.setDeviceMetricsOverride', { width: 700, height: 500, deviceScaleFactor: 0, mobile: false });
+  const [cols, rows] = await within(10, 'the terminal to take the new size', app.evaluate<[number, number]>(`(async () => {
+    while (terminal.cols === ${before}) await new Promise(requestAnimationFrame);
+    return [terminal.cols, terminal.rows]; })()`));
+  await app.type(windows ? 'echo "size $($Host.UI.RawUI.WindowSize.Width) $($Host.UI.RawUI.WindowSize.Height)"' : 'echo "size $(tput cols) $(tput lines)"');
+  await app.until(`the shell to see ${cols} x ${rows}`, new RegExp(`^size ${cols} ${rows}$`, 'm'));
+  await app.send('Emulation.clearDeviceMetricsOverride');
+  saw('resize', `a smaller window made the terminal ${cols} x ${rows}, and the shell sees it`);
+
+  await app.type(windows ? '1..3 | % { "piped line $_" }' : 'printf "1\\n2\\n3\\n" | while read i; do echo "piped line $i"; done');
+  await app.until('the pipeline', /^piped line 1\npiped line 2\npiped line 3$/m);
+  saw('pipeline', 'ran as typed');
+
+  await app.evaluate(`location.assign('https://example.invalid/')`);
+  await app.evaluate(`void window.open('https://example.invalid/')`);
+  await app.type('echo still-here');
+  await app.until('the page to stay', /^still-here$/m);
+  assert.match(await app.evaluate('location.href'), /^file:.*index\.html$/);
+  saw('page', 'cannot leave ChamTerm');
+
+  const { fps, seconds, renderer } = await scroll(app);
+  assert.equal(renderer, 'webgl', 'what draws the terminal');
+  saw('scroll', `${renderer}, ${fps.toFixed(1)} frames per second for ${seconds.toFixed(1)} s`);
+
+  // xterm.js waits three seconds for a lost context to come back.
+  await within(15, 'the DOM renderer to take over', app.evaluate(`(async () => {
+    for (const canvas of document.querySelectorAll('.xterm-screen canvas')) canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context').loseContext();
+    while (!document.querySelector('.xterm-rows')) await new Promise(requestAnimationFrame); })()`));
+  await app.type('echo drawn-again');
+  await within(15, 'text from the DOM renderer', app.evaluate(`(async () => {
+    while (!document.querySelector('.xterm-rows').textContent.includes('drawn-again')) await new Promise(requestAnimationFrame); })()`));
+  saw('fallback', 'the DOM renderer took over when the WebGL context was lost');
+
   // An unlicensed component logs an error, as does anything the content security policy blocks.
   assert.deepEqual(app.errors, [], 'the page logged errors');
   saw('errors', 'none, so the Chameleon license holds');
 
-  await app.evaluate('setTimeout(() => window.close())');
-  assert.equal(await within(15, 'the app to end after its window closed', app.exited), 0, 'the exit code');
-  saw('exit', 'the window closed and the app ended');
+  await app.type('exit');
+  assert.equal(await within(15, 'the app to end after its shell exited', app.exited), 0, 'the exit code');
+  saw('exit', 'the shell exited, the window closed and the app ended');
 } catch (error) {
   console.error(`FAILED: ${error instanceof Error ? error.message : error}`);
   for (const logged of app.errors) console.error(`the page logged: ${logged}`);
