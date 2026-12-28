@@ -124,17 +124,19 @@ try {
   saw('page', 'cannot leave ChamTerm');
 
   const { fps, seconds, renderer } = await scroll(app);
-  assert.equal(renderer, 'webgl', 'what draws the terminal');
+  // GitHub's Linux runner has no WebGL, which the DOM renderer is for. Windows and macOS must have it.
+  const webgl = process.platform !== 'linux' || await app.evaluate<boolean>(`Boolean(document.createElement('canvas').getContext('webgl2'))`);
+  assert.equal(renderer, webgl ? 'webgl' : 'dom', 'what draws the terminal');
   saw('scroll', `${renderer}, ${fps.toFixed(1)} frames per second for ${seconds.toFixed(1)} s`);
 
   // xterm.js waits three seconds for a lost context to come back.
-  await within(15, 'the DOM renderer to take over', app.evaluate(`(async () => {
+  if (webgl) await within(15, 'the DOM renderer to take over', app.evaluate(`(async () => {
     for (const canvas of document.querySelectorAll('.xterm-screen canvas')) canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context').loseContext();
     while (!document.querySelector('.xterm-rows')) await new Promise(requestAnimationFrame); })()`));
   await app.type('echo drawn-again');
   await within(15, 'text from the DOM renderer', app.evaluate(`(async () => {
     while (!document.querySelector('.xterm-rows').textContent.includes('drawn-again')) await new Promise(requestAnimationFrame); })()`));
-  saw('fallback', 'the DOM renderer took over when the WebGL context was lost');
+  saw('fallback', webgl ? 'the DOM renderer took over when the WebGL context was lost' : 'the DOM renderer draws, since there is no WebGL here');
 
   // An unlicensed component logs an error, as does anything the content security policy blocks.
   assert.deepEqual(app.errors, [], 'the page logged errors');
