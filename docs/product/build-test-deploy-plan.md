@@ -1,12 +1,12 @@
 ---
 kind: plan
 scope: product
-status: draft
+status: final
 confidence: medium
-version: '1.19'
-created: 2026-11-27
+version: '1.0'
+created: 2026-12-28
 updated: 2026-12-28
-last-reviewed: 2026-12-27
+last-reviewed: 2026-12-28
 owners:
   - Mark Stega
 open-questions: []
@@ -49,7 +49,8 @@ These hold at the end of every step, and a step is not complete until they are c
   Mark); a Linux failure is recorded in the step, with an issue.
 - [ ] The step's own tests have been seen to fail: each test that guards a behavior is run once against a broken
   version and goes red.
-- [ ] The step's **Done when** items are checked here, and this plan's change log records it.
+- [ ] The step's **Done when** items are checked here, each ending with the date it was checked, as in (2026-12-28)
+  (Mark), and this plan's change log records it.
 - [ ] Anything learned that changes a requirement is written into the requirements, with a change-log entry there.
 - [ ] No step goes over the limits agreed in step 1.4. A step that does stops, and the limit or the step is
   reconsidered with Mark.
@@ -71,7 +72,7 @@ the version.
 | Terminal | `@xterm/xterm` `6.0.0`, `@xterm/addon-webgl`, `@xterm/addon-fit` | `package.json` |
 | UI components | `chameleon-components-web`, the latest public release from npm | `package.json` |
 | PTY | `node-pty` `1.1.0` | `package.json` |
-| Unit tests | Node's test runner (`node --test`) | `package.json` |
+| Unit tests | Bun's test runner (`bun test`) | `materia-baseline/toolchain.jsonc` |
 | Checks in a real window | the spike's `check.ts`, on Bun, driving the app through the Chrome DevTools Protocol | `tests/window/` |
 | CI | GitHub Actions: `windows-latest` and `macos-latest` block; `ubuntu-latest` reports only | `.github/workflows/ci.yml` |
 
@@ -227,7 +228,7 @@ tab's label. Every key ChamTerm does not bind reaches the program.
 - **Test:** unit tests for moving terminals and for repository identity (a plain directory, a repository, a linked
   worktree, a detached HEAD, a subdirectory). A check in a real window that a moved terminal keeps its shell.
 - **Done when:**
-  - [ ] The group control reaches every terminal in tabbed and tiled groups.
+  - [ ] The group control reaches every terminal in tabbed groups.
   - [ ] Mark has settled the group and split keys.
 
 ### Step 1.9 — Tiled mode
@@ -240,17 +241,20 @@ tab's label. Every key ChamTerm does not bind reaches the program.
   window that a resized split resizes its terminals' sessions.
 - **Done when:**
   - [ ] Tabbed and tiled groups sit side by side in the tab bar, and switching keeps every shell.
+  - [ ] The group control reaches every terminal in tiled groups.
 
 ### Step 1.10 — Copy, paste, the right-click menu, and images for Claude Code
 
 - **Build:** paste with `Ctrl+V` (`Cmd+V`), as one bracketed paste; copy with `Ctrl+C` (`Cmd+C`) while text is
   selected. The right-click menu: Copy, Paste, Select All, Split Right, Split Down, Move to Group, Close Terminal
-  (requirements 3.2, 6.8). With an image and no text on the clipboard, `Ctrl+V` passes through to the program, so
+  (requirements 3.2, 6.8). With an image and no text on the clipboard, `Ctrl+V`, `Cmd+V` on macOS and Paste in the
+  right-click menu all send the program the `Ctrl+V` character (`0x16`), since `Cmd+V` has none of its own, so
   Claude Code reads the image from the clipboard itself; this is the approach to try first.
 - **Test:** unit tests for the paste rule (text, an image, both, neither). A check in a real window for bracketed
-  paste. A manual check that Claude Code receives a pasted screenshot on Windows and macOS.
+  paste. A manual check that Claude Code receives a screenshot pasted with the keys and with the menu, on Windows and
+  macOS.
 - **Done when:**
-  - [ ] An image pastes into Claude Code on Windows and macOS.
+  - [ ] An image pastes into Claude Code on Windows and macOS, with the keys and with Paste in the right-click menu.
 
 ### Step 1.11 — Activity, completion and notifications
 
@@ -363,11 +367,4 @@ forgotten.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2026-12-28 | 1.19    | Mark Stega & Claude | **The toolchain comes from materia-baseline** (Mark), an exact copy that CI checks, so its drift risk is gone |
-| 2026-12-27 | 1.18    | Mark Stega & Claude | **A monthly security check** (Mark): Electron and the other dependencies are checked each month, and Materia releases when one carries a security fix; a scheduled workflow opens the issue<br><br>**Linux in CI from step 0.1** (Mark), reporting but not blocking; step 1.16 adds only its packages<br><br>**The group and split keys are proposed in step 1.8** for Mark to settle (Mark). No open questions remain |
-| 2026-12-26 | 1.17    | Mark Stega & Claude | **Rewritten for Electron** (Mark, after ADR 0001): the Tauri steps replaced by Phase 0 (one step) and Phase 1 (seventeen steps) from `spikes/electron-poc`; three layers kept apart by lint, and an early step that measures memory and energy and sets the limits that reopen the choice (Simon); CI on Windows and macOS, Linux best effort; three open questions |
-| 2026-12-10 | 1.16    | Mark Stega & Claude | **The change log is grouped by day** (Mark): one row per day, its entries newest first |
-| 2026-12-09 | 1.15    | Mark Stega & Claude | **The scroll benchmark writes its result on the screen**: Windows' pseudo-console drops the OSC answer it sent as input, found while trying ChamTerm on Electron (spikes/electron-poc). The window must be in front |
-| 2026-11-29 | 1.14    | Mark Stega & Claude | **Step 1.4 built**: WebGL with the DOM renderer as the fallback, since xterm.js 6 has no canvas renderer; the scroll benchmark and its meter; frontend tests on Node's test runner. The frame rate waits to be measured<br><br>**Step 1.3's manual check passes on Windows** (Mark): readable colors in light and dark, and links that open in the browser only on Ctrl+click<br><br>**Links open in the browser on Ctrl+click** (Cmd+click on macOS), after a click on a link broke the terminal; the webview stays on ChamTerm's pages, and input survives Tauri's IPC fallback. vim and `btm` are not checked on Windows (Mark)<br><br>**Step 1.3's first manual check on Windows** (Mark) recorded; ChamTerm's own 16 colors for light and dark, at least 4.5:1, replace xterm.js's, which are made for a dark background |
-| 2026-11-28 | 1.10    | Mark Stega & Claude | **The window closes when its last shell exits** (Mark); the open question is closed. `chamterm-pty` gains an exit watch, tested and seen to fail, and corrects portable-pty 0.9.0's Windows killer, which reports success as failure. A risk added: the resize test fails under heavy load<br><br>**Step 1.3 built**: xterm.js 6.0.0 bound to one PTY session, output as raw bytes on a channel, input in order; the bridge's four tests green on all three operating systems and each seen to fail. The manual check waits; an open question added: what the window does when the shell exits<br><br>**The Materia standard moved** (Mark): Rust `1.100.1`, Node `26.13.1`, pnpm `12.24.0`, from chameleon's new `toolchain.jsonc`, now copied to the repository root until the Chameleon environment serves it. The Rust risk on Tauri becomes a choice; a drift risk added<br><br>**Step 1.2 done**: `chamterm-pty` and six integration tests, green on all three operating systems and each seen to fail with its behavior broken. The tests answer the pseudo-console's cursor-position query, which GitHub's Windows Server runners send and Windows 11 does not; step 1.3's manual check notes it<br><br>**Step 1.1 checked on Windows** (Mark): the window, title, bundled font, theme and `cw-button` render from the CI installer; macOS and Linux wait for a machine<br><br>**Step 1.1 built**: the Tauri host and a Vite + TypeScript 7.0.2 frontend with Chameleon `27.0.0-preview.2`, its license grant, a theme that follows the OS, and bundled fonts. CI green on all three operating systems, with installers kept as artifacts; the bundle size recorded. The window and the themed `cw-button` wait for a manual check on each operating system<br><br>**Tauri 2.11** (crate 2.11.6, api 2.11.1, cli 2.11.5): Rust 1.88 allows no later crate, and 2.13.0, published that day, failed pnpm's minimum release age; a risk added<br><br>**Step 0.2 done**: the Cargo workspace, `chamterm-config`, and `ci.yml` (fmt, clippy, tests) green on Windows, macOS and Linux; a deliberately failing test turned all three red, then was reverted<br><br>**The toolchain is the Materia standard** (Mark): Rust `1.88.0`, Node `24.14.1`, pnpm `12.15.0`, chameleon's pins, until [the Chameleon environment](../plans/chameleon-environment.md) makes one standard for every Materia repository<br><br>**Step 0.1 built**: `.gitattributes` (LF), `.editorconfig`, `.gitignore`, Rust `1.100.1` and Node `26.13.1` pinned, the MIT `LICENSE`, `CONTRIBUTING.md`, `CODEOWNERS` naming `MateriaAdmins`, ADR 0001, and the `docs/` folders. The CRLF check passes, and was seen to fail on the commit before. The `main` ruleset (Mark) requires a code owner's approval, with bypass for pull requests only; its check waits for the first pull request |
-| 2026-11-27 | 1.3     | Mark Stega & Claude | **Taskbar entries follow the user's taskbar** (Mark): one app ID for every process, as VS Code does, so each window is its own entry in Start11 or with "Combine taskbar buttons: Never", and grouped under Windows' default; checked in step 1.7<br><br>**MIT license** (Mark), in step 0.1<br><br>**Contributors need their own Chameleon license; Materia approves every pull request and makes every release** (Mark): `CONTRIBUTING.md`, `CODEOWNERS` and a required approval on `main` in step 0.1; only Materia starts the release workflow in step 1.14<br><br>**`chameleon-components-web` from npm**, the latest public release, `27.0.0-preview.2` today (Mark)<br><br>**One process per window** (Mark), so a crash takes down one window, not every session: step 1.7 rewritten around a lock and a local socket per root, with crash-isolation tests and a WebView2 user data folder per process; a memory risk added<br><br>**GitHub Releases, unsigned** (Mark), in step 1.14; signing and other channels after the MVP<br><br>**An opt-in update check** (Mark), off by default, in step 1.13<br><br>**A new open question**: whether each window gets its own taskbar button on Windows<br><br>**Chameleon `cw-*` components for the UI** (Mark): installed and themed in step 1.1, the tab bar in step 1.8; a new open question about the release and registry; a startup risk<br><br>**A desktop launch opens a directory picker** (Mark), in step 1.5<br><br>**A second launch focuses the directory's window** (Mark), and `--new-window` opens another, in step 1.7<br><br>**Tab keys on Windows and Linux are `Ctrl+Shift`/`Alt`** (Mark), in step 1.8<br><br>**Created**: Phase 0 (two steps) and Phase 1 (fourteen steps) to the MVP, the rules for every step, the toolchain, verification and risks; five open questions |
+| 2026-12-28 | 1.0     | Mark Stega & Claude | **Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |

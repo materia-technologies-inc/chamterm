@@ -8,8 +8,7 @@ shown either as a tab per terminal or tiled together in one tab.
 ([ADR 0001](docs/adr/0001-use-electron.md), 2026-12-26), chosen among three proofs of concept in `spikes/`:
 Electron, Electrobun, and two native clients. The first trial, on Tauri and Rust, was removed on 2026-12-09.
 
-**Next up:** settle and freeze the [build, test and deploy plan](docs/product/build-test-deploy-plan.md), now a
-draft for Electron, as the requirements were (`CLAUDE.md`, section 7); then its step 0.1.
+**Next up:** Phase 0 of the [build, test and deploy plan](docs/product/build-test-deploy-plan.md), frozen on 2026-12-28.
 
 ## Start here
 
@@ -20,7 +19,6 @@ New to the repository, as a person or an agent? Read in this order:
 2. **[Product requirements](docs/product/product-requirements.md):** what ChamTerm does, ending with wireframes
    (section 6).
 3. **[Build, test and deploy plan](docs/product/build-test-deploy-plan.md):** the order the work happens in.
-   *It still describes the removed Tauri trial and is to be revised next.*
 4. **[`CONTRIBUTING.md`](CONTRIBUTING.md):** licensing, toolchain, pull requests and releases.
 
 ## The tree
@@ -63,7 +61,7 @@ New to the repository, as a person or an agent? Read in this order:
 | Path | What it holds |
 | :--- | :------------ |
 | `docs/product/product-requirements.md` | The requirements: concepts, instances, terminals, tab groups, the nav bar, display modes, keys, options, non-functional requirements and wireframes. Frozen at 1.0 on 2026-12-09. |
-| `docs/product/build-test-deploy-plan.md` | The steps to build, test and release ChamTerm on Electron, from the spike. A draft. |
+| `docs/product/build-test-deploy-plan.md` | The steps to build, test and release ChamTerm on Electron, from the spike. Frozen at 1.0 on 2026-12-28. |
 | `docs/adr/` | Decision records, one per decision, never rewritten or deleted. The first, 0001, chooses Electron. |
 | `docs/dev/building.md` | How to build and run the spikes on each operating system. |
 | `docs/dev/manual-checks.md` | The checks a person runs on each operating system, against the spikes for now. |

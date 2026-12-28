@@ -16,8 +16,8 @@ build and test sessions, with its terminals organized into named, colored tab gr
 - **The order to build it in:** `docs/product/build-test-deploy-plan.md`. Work follows its steps, one at a time;
   do not start a step whose predecessor is not done.
 - **The technology is Electron:** [ADR 0001](docs/adr/0001-use-electron.md), 2026-12-26 (Mark, after Simon's
-  review). `spikes/electron-poc` is the starting point; the other spikes stay as evidence. Until the plan is
-  revised for Electron, write no product code outside `spikes/`.
+  review). `spikes/electron-poc` is the starting point; the other spikes stay as evidence. Product code goes
+  in `src/`, in the plan's three layers.
 - **The layout of the tree:** `README.md`.
 
 ## 2. How to work
@@ -81,4 +81,7 @@ session's git user, plus `& Claude` when AI-assisted. A decision records who mad
 **Draft, then freeze.** A requirements or plan document is drafted and changed iteratively, each change a new
 version and change-log row, until Mark says to freeze it. Freezing sets `status: final`, `version: '1.0'`,
 `created` and `updated` to that day, empties `open-questions`, and replaces the change log with a single 1.0 row
-dated that day. The product requirements were frozen on 2026-12-09.
+dated that day. The product requirements were frozen on 2026-12-09, and the build, test and deploy plan on 2026-12-28.
+
+**A finished step is dated.** Each **Done when** item in the plan ends with the date it was checked, as in
+(2026-12-28) (Mark).
