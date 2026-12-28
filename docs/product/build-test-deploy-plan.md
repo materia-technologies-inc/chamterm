@@ -3,7 +3,7 @@ kind: plan
 scope: product
 status: final
 confidence: medium
-version: '1.1'
+version: '1.2'
 created: 2026-12-28
 updated: 2026-12-28
 last-reviewed: 2026-12-28
@@ -103,9 +103,9 @@ such as `src/shell/profiles.ts` for which shells a platform offers.
   `src/shell/` importing `src/ui/`), each seen to fail the lint.
 - **Deploy:** none.
 - **Done when:**
-  - [ ] CI is green on Windows and macOS.
-  - [ ] A deliberately failing test turns CI red, and is then removed.
-  - [ ] Each forbidden import fails the lint.
+  - [x] CI is green on Windows and macOS. (2026-12-28)
+  - [x] A deliberately failing test turns CI red, and is then removed. (2026-12-28)
+  - [x] Each forbidden import fails the lint. (2026-12-28)
 
 ## Phase 1 — MVP
 
@@ -368,4 +368,4 @@ forgotten.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2026-12-28 | 1.1     | Mark Stega & Claude | **Step 0.1 built**: `package.json`, the three layers with one module and one unit test each, and `ci.yml`. The lint is Oxlint, with one fixture per forbidden import, each seen to pass with its rule off<br><br>**Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |
+| 2026-12-28 | 1.2     | Mark Stega & Claude | **Step 0.1 done**, and Phase 0 with it: CI green on Windows, macOS and Linux; a deliberately failing test turned all three red, then was removed<br><br>**Step 0.1 built**: `package.json`, the three layers with one module and one unit test each, and `ci.yml`. The lint is Oxlint, with one fixture per forbidden import, each seen to pass with its rule off<br><br>**Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |

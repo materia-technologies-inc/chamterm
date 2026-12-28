@@ -8,7 +8,7 @@ shown either as a tab per terminal or tiled together in one tab.
 ([ADR 0001](docs/adr/0001-use-electron.md), 2026-12-26), chosen among three proofs of concept in `spikes/`:
 Electron, Electrobun, and two native clients. The first trial, on Tauri and Rust, was removed on 2026-12-09.
 
-**Next up:** Phase 0 of the [build, test and deploy plan](docs/product/build-test-deploy-plan.md), frozen on 2026-12-28.
+**Next up:** step 1.1 of the [build, test and deploy plan](docs/product/build-test-deploy-plan.md); Phase 0 is done.
 
 ## Start here
 
