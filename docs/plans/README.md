@@ -6,4 +6,4 @@ documents in `docs/product/`.
 
 | Plan | About |
 | :--- | :---- |
-| [chameleon-environment.md](chameleon-environment.md) | One Materia-wide toolchain standard in its own repository, used by version |
+| [chameleon-environment.md](chameleon-environment.md) | Replaced by the plan in [materia-baseline](https://github.com/materia-technologies-inc/materia-baseline) |

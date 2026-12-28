@@ -19,13 +19,18 @@ ChamTerm is built on Electron (ADR 0001). Until the plan's first step lands, onl
 | :--- | :------ | :-------- |
 | Node | 26.13.1 | `.node-version` |
 | Package manager | `pnpm` 12.24.0 (not `npm` or `yarn`) | `spikes/electron-poc/package.json` |
-| Bun (scripts; never Deno) | 1.4.5 | `toolchain.jsonc` |
+| Bun (scripts; never Deno) | 1.4.5 | `materia-baseline/toolchain.jsonc` |
+
+**Install those three yourself.** `materia-baseline/` also has a script that sets up a whole machine, but it is meant for
+Materia's own: it changes machine-wide defaults and removes other Rust toolchains.
 
 ## Pull requests
 
 - **Materia reviews and approves every pull request.** `main` cannot be pushed to directly, and a pull request
   merges only with a code owner's approval (`.github/CODEOWNERS`).
 - Pull requests are squash-merged.
+- **Do not edit `materia-baseline/`.** It is an exact copy of
+  [materia-baseline](https://github.com/materia-technologies-inc/materia-baseline), where such a change belongs.
 - CI must be green on Windows and macOS.
 - Every test that guards a behavior must have been seen to fail once, against a broken version.
 - Write in en-US: prose, code, comments and commits.

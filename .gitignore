@@ -11,6 +11,9 @@ dist/
 # Chameleon license grant: written by the build, holds a live grant
 chameleon.grant.js
 
+# Written by materia-baseline's startup script for this checkout
+.prototools
+
 # Operating systems and editors
 .DS_Store
 Thumbs.db

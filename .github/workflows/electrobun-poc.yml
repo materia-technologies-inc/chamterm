@@ -7,6 +7,8 @@ on:
     paths:
       - spikes/electrobun-poc/**
       - .github/workflows/electrobun-poc.yml
+      - materia-baseline/toolchain.jsonc
+      - materia-baseline/actions/**
   workflow_dispatch:
 
 jobs:
@@ -23,15 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: spikes/electrobun-poc/package.json
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .node-version
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.5
+      - uses: ./materia-baseline/actions/setup-tools
 
       - name: Install
         run: pnpm install --frozen-lockfile

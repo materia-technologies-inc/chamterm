@@ -1,0 +1,51 @@
+{
+  // The one set of tool versions every Materia repository uses. They are installed once per machine, so they are not
+  // chosen per repository. A person moves a pin here on purpose, tries it, and releases it.
+  //
+  // startup.ps1 and startup.sh install these; verify-environment.ts checks them. A CI job that needs only some of them
+  // reads their versions from this file.
+
+  // Runs every script and test. Exact, because patch releases change behavior. Installed by Proto.
+  "bun": "1.4.5",
+
+  // .NET SDKs, comma-separated.
+  "dotnet": "10.0.404,11.0.100",
+
+  // GitHub CLI, installed into ~/.materia/tools/gh/<version>.
+  "gh": "2.92.0",
+
+  // jq, installed into ~/.materia/tools/jq/<version>. Each release binary's SHA-256 is pinned here, because the
+  // release's own checksum file comes from the same place as the binary. A new version needs six new hashes.
+  "jq": "1.8.2",
+  "jqSha256LinuxAmd64": "b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+  "jqSha256LinuxArm64": "8b85c817833814ddca00a144c33705546355afccf0cf39b188f3cdb48b852309",
+  "jqSha256MacosAmd64": "e94b266e3c26690550006abe63152b782280f4e14374accdf04cbde844f00bc0",
+  "jqSha256MacosArm64": "2d75340ba57a4b4b4c8708a21c2dc8e958a48aaa8bba13b27f77f6e4c0eca07e",
+  "jqSha256WindowsAmd64": "a6fc67fedaf9128a3309a1e2ebb8b986aeccf70122ee46d2cb4849e423f0c627",
+  "jqSha256WindowsArm64": "083b5377392bc57cf27052b6d20a2d927770683bca844632901ff38b4b7b0ac7",
+
+  // Installed by Proto.
+  "moon": "2.6.0",
+  "node": "26.13.1",
+  "pnpm": "12.24.0",
+
+  // Installs Bun, Moon, Node and PNPM.
+  "proto": "0.64.0",
+
+  // Installed by rustup, as the machine's only toolchain, with the two WebAssembly targets.
+  "rust": "1.100.1",
+  "wasmTarget": "wasm32-unknown-unknown",
+  "wasiTarget": "wasm32-wasip1",
+
+  // TypeScript has two pins. typescriptBuild is the native compiler, which has no JavaScript API yet; typescriptApi is
+  // the older line that tools importing that API need. Packages, not machine installs: a repository's package.json
+  // names them.
+  "typescriptApi": "6.0.3",
+  "typescriptBuild": "7.0.2",
+
+  // MinGW-w64 gcc, used on Windows x64 only: a mingw-builds-binaries release tag, and the SHA-256 of its x86_64
+  // posix-seh-msvcrt archive. Rust there is the x86_64-pc-windows-gnu toolchain, which links and compiles C with this
+  // gcc, so a build needs no Visual Studio.
+  "mingw": "16.2.0-rt_v14-rev1",
+  "mingwSha256": "a3cfb25037981ea1cd2f4e5452fa45c700b20fffc311e5d78de90dedd142b73a"
+}

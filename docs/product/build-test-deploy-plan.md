@@ -3,9 +3,9 @@ kind: plan
 scope: product
 status: draft
 confidence: medium
-version: '1.18'
+version: '1.19'
 created: 2026-11-27
-updated: 2026-12-27
+updated: 2026-12-28
 last-reviewed: 2026-12-27
 owners:
   - Mark Stega
@@ -14,7 +14,7 @@ blocked-on: null
 related:
   - docs/product/product-requirements.md
   - docs/adr/0001-use-electron.md
-  - docs/plans/chameleon-environment.md
+  - materia-baseline/README.md
 tags:
   - plan
   - mvp
@@ -63,8 +63,8 @@ the version.
 | :------ | :----- | :-------- |
 | Node | `26.13.1`, the Materia standard | `.node-version` |
 | Package manager | `pnpm` `12.24.0`, the Materia standard | `package.json` `packageManager` |
-| Scripts | Bun `1.4.5`, the Materia standard; never Deno | `toolchain.jsonc` |
-| The standard itself | chameleon's `toolchain.jsonc`, copied | `toolchain.jsonc` |
+| Scripts | Bun `1.4.5`, the Materia standard; never Deno | `materia-baseline/toolchain.jsonc` |
+| The standard itself | materia-baseline, an exact copy of one release | `materia-baseline/manifest.json` |
 | App framework | Electron `45.4.1` | `package.json` |
 | Packaging | electron-builder `26.18.1`: NSIS on Windows, a disk image on macOS | `package.json` |
 | Interface build | Vite `8` + TypeScript `7` | `package.json` |
@@ -86,7 +86,7 @@ fails the build when one reaches into another the wrong way:
 | `src/shell/` | Shells and terminals: finding the installed shells, starting them through node-pty, sizes, exits | Node only; never Electron, never `src/ui/` |
 | `src/host/` | Everything Electron: the main process, windows, the preload bridge, menus, notifications, the clipboard, instances | Electron, `src/shell/`, and the message types the interface shares |
 
-Each platform difference sits in one module per concern inside the layer that owns it (`CLAUDE.md`, section 6),
+Each platform difference sits in one module per concern inside the layer that owns it (`CLAUDE.md`, section 4),
 such as `src/shell/profiles.ts` for which shells a platform offers.
 
 ## Phase 0 — Foundation
@@ -358,12 +358,12 @@ forgotten.
 - **Chameleon's bundle adds to launch time.** Step 1.1 records its size, and step 1.4 shows whether ChamTerm must load
   only the components it uses.
 - **macOS runners have no real GPU,** so their frame rates prove nothing; frame rates count only from real machines.
-- **The copied `toolchain.jsonc` can drift** from chameleon's until the Chameleon environment serves the standard.
 
 ## Change Log
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
+| 2026-12-28 | 1.19    | Mark Stega & Claude | **The toolchain comes from materia-baseline** (Mark), an exact copy that CI checks, so its drift risk is gone |
 | 2026-12-27 | 1.18    | Mark Stega & Claude | **A monthly security check** (Mark): Electron and the other dependencies are checked each month, and Materia releases when one carries a security fix; a scheduled workflow opens the issue<br><br>**Linux in CI from step 0.1** (Mark), reporting but not blocking; step 1.16 adds only its packages<br><br>**The group and split keys are proposed in step 1.8** for Mark to settle (Mark). No open questions remain |
 | 2026-12-26 | 1.17    | Mark Stega & Claude | **Rewritten for Electron** (Mark, after ADR 0001): the Tauri steps replaced by Phase 0 (one step) and Phase 1 (seventeen steps) from `spikes/electron-poc`; three layers kept apart by lint, and an early step that measures memory and energy and sets the limits that reopen the choice (Simon); CI on Windows and macOS, Linux best effort; three open questions |
 | 2026-12-10 | 1.16    | Mark Stega & Claude | **The change log is grouped by day** (Mark): one row per day, its entries newest first |
