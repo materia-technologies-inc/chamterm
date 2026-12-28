@@ -45,8 +45,16 @@ build and test sessions, with its terminals organized into named, colored tab gr
 
 ## 5. Commands
 
-Filled in as the plan's steps land. Until then, only the spikes have commands. The Electron spike's, run in
-`spikes/electron-poc/`, are below; each other spike's `notes.md` gives its own:
+Filled in as the plan's steps land. The product's, run at the root:
+
+| Task | Command |
+| :--- | :------ |
+| Install | `pnpm install` |
+| Type check | `pnpm check` |
+| Lint, the layer rules included | `pnpm lint` |
+| Unit tests | `pnpm test`; one file: `bun test ./src/ui/window-title.test.ts` |
+
+The Electron spike's, run in `spikes/electron-poc/`; each other spike's `notes.md` gives its own:
 
 | Task | Command |
 | :--- | :------ |

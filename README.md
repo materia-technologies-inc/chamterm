@@ -4,7 +4,7 @@ A fast, open-source (MIT) terminal for Windows and macOS, with Linux to follow. 
 such as Claude Code next to build and test sessions. Terminals are kept in named, colored, numbered tab groups,
 shown either as a tab per terminal or tiled together in one tab.
 
-**Status:** requirements frozen; no product code yet. ChamTerm is built on Electron
+**Status:** requirements and plan frozen; the product is a skeleton of three layers, with no window yet. ChamTerm is built on Electron
 ([ADR 0001](docs/adr/0001-use-electron.md), 2026-12-26), chosen among three proofs of concept in `spikes/`:
 Electron, Electrobun, and two native clients. The first trial, on Tauri and Rust, was removed on 2026-12-09.
 
@@ -30,12 +30,20 @@ New to the repository, as a person or an agent? Read in this order:
 ├── CONTRIBUTING.md         How to contribute; the toolchain pins
 ├── LICENSE                 MIT
 ├── materia-baseline/       What every Materia repository shares: tool versions, setup, guides. An exact copy, never edited
+├── src/                    The product, in three layers that the lint keeps apart
+│   ├── ui/                 The interface: plain web code
+│   ├── shell/              Shells and terminals: Node only
+│   └── host/               Everything Electron
+├── tests/lint/             Proves the layer rules, on one fixture per forbidden import
 ├── scripts/                The setup this repository adds
+├── package.json, pnpm-lock.yaml, tsconfig.json
+├── .oxlintrc.json          The lint, with the layer rules
 ├── .node-version           Node's pin
 ├── .editorconfig, .gitattributes, .gitignore
 ├── .github/
 │   ├── CODEOWNERS          Materia approves every pull request
 │   └── workflows/
+│       ├── ci.yml             The product's type check, lint and unit tests on Windows, macOS and Linux
 │       ├── electron-poc.yml   Builds the Electron spike and runs its checks on Windows and macOS
 │       ├── electrobun-poc.yml The same for the Electrobun spike
 │       ├── native-poc.yml     The same for the native clients spike

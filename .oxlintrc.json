@@ -1,0 +1,45 @@
+{
+  // The layers of docs/product/build-test-deploy-plan.md. tests/lint/layers.test.ts proves each rule on its fixtures.
+  // An override replaces the rule rather than adding to it, so each layer names everything it may not import.
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    // no-restricted-imports sees neither require() nor a Node module named without "node:".
+    "typescript/no-require-imports": "error",
+    "unicorn/prefer-node-protocol": "error"
+  },
+  "overrides": [
+    {
+      "files": ["**/src/ui/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "group": ["electron", "electron/**", "node:*", "node-pty", "node-pty/**"], "message": "src/ui/ is plain web code. It reaches the host through src/ui/host.ts." },
+          { "group": ["**/host/**", "**/shell/**"], "message": "src/ui/ reaches the host only through src/ui/host.ts." },
+          { "group": ["bun", "bun:*", "!bun:test"], "message": "The product runs on Electron, not Bun." }
+        ] }]
+      }
+    },
+    {
+      "files": ["**/src/shell/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          { "group": ["electron", "electron/**"], "message": "src/shell/ is Node only." },
+          { "group": ["**/ui/**", "**/host/**"], "message": "src/shell/ imports no other layer." },
+          { "group": ["bun", "bun:*", "!bun:test"], "message": "The product runs on Electron, not Bun." }
+        ] }]
+      }
+    },
+    {
+      "files": ["**/src/host/**"],
+      "rules": {
+        "no-restricted-imports": ["error", { "patterns": [
+          // Every name but host.*. A negated group would cancel the next pattern, and Oxlint's regexes have no look-ahead.
+          { "regex": "/ui/([^h]|h[^o]|ho[^s]|hos[^t]|host[^.])", "message": "src/host/ imports only the message types in src/ui/host.ts." },
+          { "regex": "/ui/host\\.", "allowTypeImports": true, "message": "src/host/ imports only types from src/ui/host.ts." },
+          { "group": ["bun", "bun:*", "!bun:test"], "message": "The product runs on Electron, not Bun." }
+        ] }]
+      }
+    }
+  ]
+}

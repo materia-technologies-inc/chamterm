@@ -13,13 +13,14 @@ ChamTerm is open source under the [MIT license](LICENSE). Contributions are welc
 
 ## Toolchain
 
-ChamTerm is built on Electron (ADR 0001). Until the plan's first step lands, only the spikes in `spikes/` build.
+ChamTerm is built on Electron (ADR 0001). The product has no window to build yet (plan, step 1.1); its
+type check, lint and unit tests run at the root with `pnpm check`, `pnpm lint` and `pnpm test`.
 
 | Tool | Version | Pinned in |
 | :--- | :------ | :-------- |
 | Node | 26.13.1 | `.node-version` |
-| Package manager | `pnpm` 12.24.0 (not `npm` or `yarn`) | `spikes/electron-poc/package.json` |
-| Bun (scripts; never Deno) | 1.4.5 | `materia-baseline/toolchain.jsonc` |
+| Package manager | `pnpm` 12.24.0 (not `npm` or `yarn`) | `package.json` |
+| Bun (scripts and unit tests; never Deno) | 1.4.5 | `materia-baseline/toolchain.jsonc` |
 
 **Install those three yourself.** `materia-baseline/` also has a script that sets up a whole machine, but it is meant for
 Materia's own: it changes machine-wide defaults and removes other Rust toolchains.

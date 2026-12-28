@@ -3,7 +3,7 @@ kind: plan
 scope: product
 status: final
 confidence: medium
-version: '1.0'
+version: '1.1'
 created: 2026-12-28
 updated: 2026-12-28
 last-reviewed: 2026-12-28
@@ -73,6 +73,7 @@ the version.
 | UI components | `chameleon-components-web`, the latest public release from npm | `package.json` |
 | PTY | `node-pty` `1.1.0` | `package.json` |
 | Unit tests | Bun's test runner (`bun test`) | `materia-baseline/toolchain.jsonc` |
+| Lint | Oxlint `1.99.0`, the layer rules in `.oxlintrc.json` | `package.json` |
 | Checks in a real window | the spike's `check.ts`, on Bun, driving the app through the Chrome DevTools Protocol | `tests/window/` |
 | CI | GitHub Actions: `windows-latest` and `macos-latest` block; `ubuntu-latest` reports only | `.github/workflows/ci.yml` |
 
@@ -367,4 +368,4 @@ forgotten.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2026-12-28 | 1.0     | Mark Stega & Claude | **Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |
+| 2026-12-28 | 1.1     | Mark Stega & Claude | **Step 0.1 built**: `package.json`, the three layers with one module and one unit test each, and `ci.yml`. The lint is Oxlint, with one fixture per forbidden import, each seen to pass with its rule off<br><br>**Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |

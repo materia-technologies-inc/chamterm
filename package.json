@@ -1,0 +1,19 @@
+{
+  "name": "chamterm",
+  "private": true,
+  "version": "0.0.0",
+  "description": "A terminal for running CLI agents next to build and test sessions, organized into tab groups",
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "pnpm@12.24.0",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings --ignore-pattern tests/lint/fixtures src tests scripts",
+    "test": "bun test ./src ./tests"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "oxlint": "1.99.0",
+    "typescript": "7.0.2"
+  }
+}
