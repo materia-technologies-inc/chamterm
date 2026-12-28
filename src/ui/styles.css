@@ -18,3 +18,9 @@ body {
   height: 100%;
   padding: 4px;
 }
+
+/* xterm.js 6 scrolls with an element of its own; this older one behind it is black, with a scroll bar. */
+#terminal-view .xterm-viewport {
+  background: none;
+  overflow: hidden;
+}

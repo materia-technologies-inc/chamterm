@@ -3,7 +3,7 @@
 //   bun tests/window/check.ts                 the build in dist/
 //   bun tests/window/check.ts <executable>    a packaged or installed app
 //
-// Leaves a picture of the window in light and in dark in release/window-check/.
+// Leaves pictures of the window, in light, in dark and with text in the terminal, in release/window-check/.
 import { strict as assert } from 'node:assert';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { App, within } from './app.ts';
@@ -20,12 +20,12 @@ const brightness = (color: string) => {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 };
 
-type Look = { page: string; button: string; width: number; height: number; font: boolean };
+type Look = { page: string; button: string; edges: string[]; width: number; height: number; font: boolean };
 
 /** The page and a Chameleon button in one color scheme. The page has no component of its own yet, so this adds one. */
 async function look(scheme: 'light' | 'dark'): Promise<Look> {
   await app.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });
-  const seen = await app.evaluate<Omit<Look, 'button'> & { x: number; y: number }>(`(async () => {
+  const seen = await app.evaluate<Omit<Look, 'button' | 'edges'> & { x: number; y: number }>(`(async () => {
     await customElements.whenDefined('cw-button');
     document.querySelector('cw-button')?.remove();
     const button = Object.assign(document.createElement('cw-button'), { variant: 'tonal', textContent: 'ChamTerm' });
@@ -48,14 +48,15 @@ async function look(scheme: 'light' | 'dark'): Promise<Look> {
   }
   mkdirSync(PICTURES, { recursive: true });
   writeFileSync(`${PICTURES}/${process.platform}-${scheme}.png`, Buffer.from(picture, 'base64'));
-  const button = await app.evaluate<string>(`(async () => {
+  const [button, ...edges] = await app.evaluate<string[]>(`(async () => {
     const image = await createImageBitmap(new Blob([Uint8Array.from(atob('${picture}'), (c) => c.charCodeAt(0))]));
     const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d');
     canvas.drawImage(image, 0, 0);
     const scale = image.width / innerWidth;
-    return 'rgb(' + [...canvas.getImageData(Math.round(${seen.x} * scale), Math.round(${seen.y} * scale), 1, 1).data].slice(0, 3).join(', ') + ')';
+    const color = (x, y) => 'rgb(' + [...canvas.getImageData(Math.round(x * scale), Math.round(y * scale), 1, 1).data].slice(0, 3).join(', ') + ')';
+    return [color(${seen.x}, ${seen.y}), color(1, 1), color(innerWidth - 2, 1), color(1, innerHeight - 2), color(innerWidth - 2, innerHeight - 2)];
   })()`);
-  return { ...seen, button };
+  return { ...seen, button: button!, edges };
 }
 
 try {
@@ -83,6 +84,7 @@ try {
   assert.ok(brightness(light.page) > 0.8, `the page in light is ${light.page}`);
   assert.ok(brightness(dark.page) < 0.2, `the page in dark is ${dark.page}`);
   assert.ok(new Set([light.button, light.page, dark.button, dark.page]).size === 4, `cw-button is ${light.button} in light and ${dark.button} in dark`);
+  for (const { page, edges } of [light, dark]) assert.deepEqual(edges, [page, page, page, page], 'the corners of the window, against the page');
   saw('theme', `light: page ${light.page}, button ${light.button}; dark: page ${dark.page}, button ${dark.button}`);
 
   await app.evaluate(`document.querySelector('cw-button').remove()`);
@@ -98,6 +100,7 @@ try {
     await app.until(`héllo € ${i}`, new RegExp(`^héllo € ${i}$`, 'mu'));
   }
   saw('unicode', 'héllo € came back intact, 10 times of 10');
+  writeFileSync(`${PICTURES}/${process.platform}-terminal.png`, Buffer.from((await app.send('Page.captureScreenshot')).data, 'base64'));
 
   const before = await app.evaluate<number>('terminal.cols');
   await app.send('Emulation.setDeviceMetricsOverride', { width: 700, height: 500, deviceScaleFactor: 0, mobile: false });
