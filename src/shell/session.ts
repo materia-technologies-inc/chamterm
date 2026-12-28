@@ -64,7 +64,7 @@ export function startSession({ shell, cwd, cols, rows, output }: SessionOptions)
       // Closes the console on Windows, which ends every program in it; elsewhere sends SIGHUP, which a shell passes on.
       pty.kill();
       if (process.platform !== 'win32') {
-        const timer = setTimeout(() => {}, GRACE_MS);
+        const timer = setTimeout(() => pty.kill('SIGKILL'), GRACE_MS);
         void exited.then(() => clearTimeout(timer));
       }
       return exited;
