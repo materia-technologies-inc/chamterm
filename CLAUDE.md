@@ -12,9 +12,9 @@ build and test sessions, with its terminals organized into named, colored tab gr
 - **What to build:** `docs/product/product-requirements.md`
 - **The order to build it in:** `docs/product/build-test-deploy-plan.md`. Work follows its steps, one at a time;
   do not start a step whose predecessor is not done.
-- **The technology is not chosen yet.** The first trial, on Tauri and Rust, was removed on 2026-12-09 (Mark).
-  Electron is being explored in `spikes/electron-poc/`. Until the choice is recorded in `docs/adr/` and the plan
-  is revised, write no product code outside `spikes/`.
+- **The technology is Electron:** [ADR 0001](docs/adr/0001-use-electron.md), 2026-12-26 (Mark, after Simon's
+  review). `spikes/electron-poc` is the starting point; the other spikes stay as evidence. Until the plan is
+  revised for Electron, write no product code outside `spikes/`.
 - **The layout of the tree:** `README.md`.
 
 ## 2. How to work
@@ -67,7 +67,8 @@ build and test sessions, with its terminals organized into named, colored tab gr
 
 ## 7. Commands
 
-Filled in as the plan's steps land. Until then, only the Electron spike has commands, run in `spikes/electron-poc/`:
+Filled in as the plan's steps land. Until then, only the spikes have commands. The Electron spike's, run in
+`spikes/electron-poc/`, are below; each other spike's `notes.md` gives its own:
 
 | Task | Command |
 | :--- | :------ |
@@ -92,8 +93,12 @@ Planning and requirements documents in `docs/` carry YAML front matter (`kind`, 
 ```markdown
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| YYYY-MM-DD | 1.1     | Mark Stega & Claude | **What changed** (who decided it) |
+| YYYY-MM-DD | 1.2     | Mark Stega & Claude | **What changed** (who decided it): detail<br><br>**A second change that day**: detail |
 ```
+
+**One row per day.** Each entry opens with its title or key point in bold. A day's entries share one row, separated by
+`<br><br>`, newest first, so that the log reads ever earlier going down, within a row and across rows; the row
+carries the day's latest version.
 
 Any change to a document updates `updated`, raises `version`, and adds or extends today's row. The author is the
 session's git user, plus `& Claude` when AI-assisted. A decision records who made it, in parentheses.

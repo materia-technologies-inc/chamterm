@@ -1,46 +1,41 @@
 # Building ChamTerm
 
+ChamTerm is built on Electron ([ADR 0001](../adr/0001-use-electron.md)), but there is no product to build yet. What
+builds today are the three proofs of concept in `spikes/`. This page is rewritten with the
+[build, test and deploy plan](../product/build-test-deploy-plan.md).
+
 ## 1. The toolchain
 
-ChamTerm builds with the Materia standard: Rust `1.100.1`, Node `26.13.1`, pnpm `12.24.0`. They are named in
-`rust-toolchain.toml`, `.node-version` and `package.json`'s `packageManager`.
+The spikes build with the Materia standard (`toolchain.jsonc`): Node `26.13.1`, pnpm `12.24.0` and Bun `1.4.5`.
+Node's version is in `.node-version`, pnpm's in each spike's `package.json` `packageManager`. Never Deno.
 
 - **On a Materia machine,** chameleon's startup script has installed them already.
-- **Elsewhere,** install rustup (it reads `rust-toolchain.toml` and fetches the pinned Rust on the first build), Node
-  `26.13.1`, and pnpm through Corepack: `corepack enable`.
+- **Elsewhere,** install Node `26.13.1`, enable pnpm through Corepack (`corepack enable`), and install Bun `1.4.5`.
 
-## 2. Operating system packages
+## 2. What each spike needs besides
 
-| Operating system | Needs |
-| :--------------- | :---- |
-| Windows | Visual Studio Build Tools with "Desktop development with C++", and WebView2 (part of Windows 11) |
-| macOS | Xcode command line tools: `xcode-select --install` |
-| Linux (Debian, Ubuntu) | `sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev` |
-| Linux (Fedora) | `sudo dnf install webkit2gtk4.1-devel openssl-devel curl wget file libappindicator-gtk3-devel librsvg2-devel libxdo-devel` and the "C Development Tools and Libraries" group |
+| Spike | Windows | macOS |
+| :---- | :------ | :---- |
+| `electron-poc` | Nothing more | Nothing more |
+| `electrobun-poc` | WebView2 (part of Windows 11). The first `electrobun` command downloads Hutch, Electrobun's tool, into `~/.hutch` | The same Hutch download |
+| `native-poc` | The .NET SDK named in `spikes/native-poc/global.json`, and WebView2 | Swift: the Xcode command line tools (`xcode-select --install`) |
 
-## 3. The Chameleon license token
+On macOS, the spikes have been built only where at least the command line tools were installed, so the other two
+may need them as well. Linux is not covered by any spike yet.
 
-The frontend build fetches a Chameleon license grant, so it needs your own build token in `CHAMELEON_LICENSE_TOKEN`
-(see `CONTRIBUTING.md`). Without it the build stops with `CHAMELEON0001`. How to create a token and set the variable
-on each operating system: <https://chameleonui.io/get-started/installation#license-your-build>.
+## 3. Build and run
 
-## 4. Build and run
+Each spike is built from its own directory. On Windows, run these in PowerShell, not Git Bash.
 
-```sh
-pnpm install
-pnpm tauri dev      # a development window, reloading as the frontend changes
-pnpm tauri build    # installers under target/release/bundle/
-```
+| Spike | Install | Run | Checks in a real window | Package |
+| :---- | :------ | :-- | :---------------------- | :------ |
+| `electron-poc` | `pnpm install` | `pnpm start` | `bun check.ts` | `pnpm package`, into `release/` |
+| `electrobun-poc` | `pnpm install`, then `pnpm devkit` | `pnpm start` | `pnpm build && pnpm exec electrobun build --env=dev && bun check.ts` | `pnpm package`, into `artifacts/` |
+| `native-poc` | `pnpm install`, then `pnpm build` | Build a host: `dotnet publish windows -c Release -o build/windows` on Windows, `bash macos/bundle.sh` on macOS | `bun check.ts` | The host build above |
 
-On Windows, run these in PowerShell, not Git Bash.
+`pnpm check` type-checks each spike, as CI does. Each spike's `notes.md` says more, and records what it found.
 
-## 5. Checks
+## 4. Measuring on a Mac
 
-The same checks CI runs:
-
-```sh
-pnpm check                                          # TypeScript
-cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-```
+`spikes/measure-mac.ts` builds all three spikes on a Mac and measures them, into `spikes/mac-results/`. From
+`spikes/`: `bun measure-mac.ts`. Leave the Mac alone while it runs, with the screen unlocked.

@@ -13,7 +13,7 @@ ChamTerm is open source under the [MIT license](LICENSE). Contributions are welc
 
 ## Toolchain
 
-The product's technology is not chosen yet; until it is, only the Electron spike in `spikes/electron-poc/` builds.
+ChamTerm is built on Electron (ADR 0001). Until the plan's first step lands, only the spikes in `spikes/` build.
 
 | Tool | Version | Pinned in |
 | :--- | :------ | :-------- |

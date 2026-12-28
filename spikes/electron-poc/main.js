@@ -4,18 +4,29 @@
 // Node access of its own.
 import { app, BrowserWindow, ipcMain, shell } from "electron";
 import pty from "node-pty";
-import { existsSync } from "node:fs";
+import { lstatSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const MAX_MESSAGE = 64 * 1024;
 
+/** Whether a file is there. lstat, because PowerShell 7 from the Microsoft Store is an app execution alias, which
+ * Node's existsSync reports as missing: the spike then started Windows PowerShell 5.1, which loses typed euro signs. */
+function present(file) {
+  try {
+    lstatSync(file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The user's shell: pwsh, else Windows PowerShell, on Windows; the login shell on macOS and Linux. */
 function userShell() {
   if (process.platform === "win32") {
     for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
-      if (dir && existsSync(path.join(dir, "pwsh.exe"))) return { file: path.join(dir, "pwsh.exe"), args: ["-NoLogo"] };
+      if (dir && present(path.join(dir, "pwsh.exe"))) return { file: path.join(dir, "pwsh.exe"), args: ["-NoLogo"] };
     }
     return { file: "powershell.exe", args: ["-NoLogo"] };
   }

@@ -4,12 +4,12 @@ A fast, open-source (MIT) terminal for Windows and macOS, with Linux to follow. 
 such as Claude Code next to build and test sessions. Terminals are kept in named, colored, numbered tab groups,
 shown either as a tab per terminal or tiled together in one tab.
 
-**Status:** requirements frozen; no product code yet. The first trial, on Tauri and Rust, was removed on
-2026-12-09. The technology is being chosen again, and Electron is being explored in `spikes/electron-poc/`.
+**Status:** requirements frozen; no product code yet. ChamTerm is built on Electron
+([ADR 0001](docs/adr/0001-use-electron.md), 2026-12-26), chosen among three proofs of concept in `spikes/`:
+Electron, Electrobun, and two native clients. The first trial, on Tauri and Rust, was removed on 2026-12-09.
 
-**Next up:** revise the [build, test and deploy plan](docs/product/build-test-deploy-plan.md) for the frozen
-requirements, draft then freeze, as the requirements were (`CLAUDE.md`, section 9). It still describes the Tauri
-trial, as do `docs/dev/building.md` and `docs/dev/manual-checks.md`.
+**Next up:** settle and freeze the [build, test and deploy plan](docs/product/build-test-deploy-plan.md), now a
+draft for Electron, as the requirements were (`CLAUDE.md`, section 9); then its step 0.1.
 
 ## Start here
 
@@ -37,7 +37,10 @@ New to the repository, as a person or an agent? Read in this order:
 ├── .github/
 │   ├── CODEOWNERS          Materia approves every pull request
 │   └── workflows/
-│       └── electron-poc.yml   Builds the Electron spike and runs its checks on Windows and macOS
+│       ├── electron-poc.yml   Builds the Electron spike and runs its checks on Windows and macOS
+│       ├── electrobun-poc.yml The same for the Electrobun spike
+│       ├── native-poc.yml     The same for the native clients spike
+│       └── measure-mac.yml    Runs spikes/measure-mac.ts on a macOS runner, to prove the script
 ├── docs/
 │   ├── product/            What to build and in what order
 │   │   ├── product-requirements.md
@@ -47,7 +50,10 @@ New to the repository, as a person or an agent? Read in this order:
 │   ├── plans/              Plans beyond the main one, such as the Materia toolchain standard
 │   └── dev/                Building, manual checks, configuration and installing
 └── spikes/                 Throwaway experiments, never shipped
-    └── electron-poc/       ChamTerm's terminal on Electron, xterm.js and node-pty
+    ├── electron-poc/       ChamTerm's terminal on Electron, xterm.js and node-pty
+    ├── electrobun-poc/     The same terminal on Electrobun: the system web view and Bun's own PTY
+    ├── native-poc/         The same page in two native hosts: C# with WebView2, Swift with WKWebView
+    └── measure-mac.ts      Builds and measures all three on a real Mac, into spikes/mac-results/
 ```
 
 ### `docs/`
@@ -55,10 +61,11 @@ New to the repository, as a person or an agent? Read in this order:
 | Path | What it holds |
 | :--- | :------------ |
 | `docs/product/product-requirements.md` | The requirements: concepts, instances, terminals, tab groups, the nav bar, display modes, keys, options, non-functional requirements and wireframes. Frozen at 1.0 on 2026-12-09. |
-| `docs/product/build-test-deploy-plan.md` | The steps to build, test and release ChamTerm. Stale: written for the Tauri trial. |
-| `docs/adr/` | Decision records, one per decision, never rewritten or deleted. Empty: the first will name the chosen technology. |
+| `docs/product/build-test-deploy-plan.md` | The steps to build, test and release ChamTerm on Electron, from the spike. A draft. |
+| `docs/adr/` | Decision records, one per decision, never rewritten or deleted. The first, 0001, chooses Electron. |
 | `docs/plans/chameleon-environment.md` | A Materia-wide toolchain standard in its own repository. |
-| `docs/dev/building.md`, `docs/dev/manual-checks.md` | Written for the Tauri trial; to be rewritten with the plan. |
+| `docs/dev/building.md` | How to build and run the spikes on each operating system. |
+| `docs/dev/manual-checks.md` | The checks a person runs on each operating system, against the spikes for now. |
 
 Every planning and requirements document carries YAML front matter (`kind`, `status`, `version`, `open-questions`
 and more) and ends with a change log, newest first. `CLAUDE.md` section 9 has the rules.
@@ -82,6 +89,13 @@ and macOS?
 
 Run it from `spikes/electron-poc/`: `pnpm install`, then `pnpm start`; `bun check.ts` runs the checks, and
 `pnpm package` builds the installer in `release/`.
+
+### `spikes/electrobun-poc/` and `spikes/native-poc/`
+
+The same terminal page in other hosts, to compare with Electron: Electrobun 2 (the system web view, with Bun as the
+main process and its PTY), and two native clients (C# with WebView2 and ConPTY on Windows, Swift with WKWebView on
+macOS). Their checks run inside the page, since WKWebView offers no remote debugging. Each directory's `notes.md`
+says how to run it and what it found.
 
 ## License
 

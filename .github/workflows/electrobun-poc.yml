@@ -1,0 +1,122 @@
+# The Electrobun proof of concept (spikes/electrobun-poc): builds it and runs its checks in a real window on Windows
+# and macOS (Mark, 2026-12-09).
+name: Electrobun proof of concept
+
+on:
+  push:
+    paths:
+      - spikes/electrobun-poc/**
+      - .github/workflows/electrobun-poc.yml
+  workflow_dispatch:
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: spikes/electrobun-poc
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: spikes/electrobun-poc/package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Electrobun 2's APIs come from Hutch's devkit, not from node_modules.
+      - name: Prepare the Electrobun devkit
+        run: pnpm devkit
+
+      - name: Type check
+        run: pnpm check
+
+      - name: Build the page and the dev app
+        run: |
+          pnpm build
+          pnpm exec electrobun build --env=dev
+
+      - name: Run the checks in a real window
+        run: bun check.ts
+
+      - name: Show the build on failure
+        if: failure()
+        shell: bash
+        run: find build -maxdepth 5 | head -80
+
+      # Packaging: the sizes people download, and the app as built.
+      - name: Package
+        if: ${{ !cancelled() }}
+        run: pnpm package
+
+      - name: Measure (Windows)
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem artifacts -Filter '*Setup.zip' | Select-Object -First 1
+          bun sizes.ts "download ($($zip.Name))=$($zip.FullName)" "unpacked dev build=build/dev-win-x64/ChamTermPoC-dev"
+
+      - name: Measure (macOS)
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        run: |
+          ls -la artifacts
+          dmg=$(ls artifacts/*.dmg | head -1)
+          bun sizes.ts "disk image ($(basename "$dmg"))=$dmg" "unpacked dev build (the .app)=$(ls -d build/dev-macos-*/*.app | head -1)"
+
+      # Setup unpacks the app into %LOCALAPPDATA%\tech.materia.chamterm.poc\stable\app and stays open, so it is stopped
+      # once the app is in place. Electrobun documents no silent install.
+      - name: Install, measure and check (Windows)
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem artifacts -Filter '*Setup.zip' | Select-Object -First 1
+          Expand-Archive $zip.FullName -DestinationPath setup
+          $exe = Get-ChildItem setup -Filter '*.exe' | Select-Object -First 1
+          $p = Start-Process $exe.FullName -PassThru
+          $app = "$env:LOCALAPPDATA\tech.materia.chamterm.poc\stable\app"
+          $launcher = "$app\bin\launcher.exe"
+          $deadline = (Get-Date).AddMinutes(3)
+          while (-not (Test-Path "$app\Resources\version.json") -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
+          Get-Process | Where-Object { $_.Path -like '*ChamTerm*' -or $_.Path -like '*chamterm*' } | Select-Object Id, Path | Out-String -Width 200
+          taskkill /T /F /PID $p.Id
+          Get-Process | Where-Object { $_.Path -like "$app*" } | Stop-Process -Force
+          bun sizes.ts "download ($($zip.Name))=$($zip.FullName)" "installed (the app folder)=$app"
+          bun check.ts $launcher
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # Exploratory: the disk image's app unpacks itself on first launch; this learns where, and whether the checks
+      # run in it.
+      - name: Check the packaged app (macOS, exploratory)
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          dmg=$(ls artifacts/*.dmg | head -1)
+          hdiutil attach -nobrowse -mountpoint /tmp/chamterm-dmg "$dmg"
+          ls -la /tmp/chamterm-dmg
+          mkdir -p /tmp/chamterm-app && cp -R /tmp/chamterm-dmg/*.app /tmp/chamterm-app/
+          hdiutil detach /tmp/chamterm-dmg
+          app=$(ls -d /tmp/chamterm-app/*.app | head -1)
+          find "$app" -maxdepth 3
+          bun check.ts "$app/Contents/MacOS/launcher" || true
+          ps -axo pid,ppid,command | grep -i "chamterm" | grep -v grep || true
+          find /tmp/chamterm-app -maxdepth 4 | head -40
+          bun sizes.ts "the .app after its first launch=$app"
+          echo "Second launch, of the unpacked app:"
+          bun check.ts "$app/Contents/MacOS/launcher" || true
+          find "$HOME/Library/Application Support/tech.materia.chamterm.poc" -maxdepth 4 2>/dev/null | head -40
+          installed=$(ls -d "$HOME/Library/Application Support/tech.materia.chamterm.poc/stable/app"* 2>/dev/null | head -1)
+          [ -n "$installed" ] && bun sizes.ts "installed (unpacked on first launch)=$installed"

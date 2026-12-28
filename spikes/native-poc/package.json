@@ -1,0 +1,21 @@
+{
+  "name": "chamterm-native-poc",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Proof of concept: ChamTerm as two native clients, C# with WebView2 and Swift with WKWebView, around one page",
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "pnpm@12.24.0",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/addon-webgl": "0.19.0",
+    "@xterm/xterm": "6.0.0",
+    "typescript": "7.0.2",
+    "vite": "8.0.16"
+  }
+}
