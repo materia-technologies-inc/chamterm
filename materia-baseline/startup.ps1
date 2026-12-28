@@ -68,7 +68,8 @@ $pathEntries = @("$tools\gh\$(Get-Pin 'gh')\bin", "$env:ProgramFiles\GitHub CLI"
 $env:PROTO_BUN_VERSION = Get-Pin 'bun'
 $env:PATH = "$shims;$protoBin;$env:PATH"
 
-# A machine set up with a newer baseline than this copy is left alone.
+# A machine set up with a newer baseline than this copy is left alone, but for the .NET SDKs this copy pins: they
+# install side by side, and a repository builds only with its own.
 $scope = 'full'
 if ((Test-Path "$env:USERPROFILE\.materia\baseline-release") -and (Test-Path "$protoBin\proto.exe")) {
     Install-PinnedBun
@@ -76,40 +77,43 @@ if ((Test-Path "$env:USERPROFILE\.materia\baseline-release") -and (Test-Path "$p
     if ($LASTEXITCODE -ne 0) { throw 'Could not compare this copy of the baseline with the one the machine was set up with.' }
 }
 
-if ($scope -eq 'repository-only') {
+$older = $scope -eq 'repository-only'
+if ($older) {
     Write-Host 'This machine was set up with a newer baseline than this repository has, so its shared tools are left alone.' -ForegroundColor Yellow
     Write-Host 'To move this repository to the newest baseline: bun materia-baseline/scripts/baseline.ts update'
 }
-else {
-    $work = @(Get-MachineWideWork $sdks $pathEntries)
-    if ($work.Count -gt 0) {
-        Write-Host 'This machine needs these steps, which take administrator rights:'
-        $work | ForEach-Object { Write-Host "  - $_" }
 
-        $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
-        if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-            Install-MachineWide $sdks $pathEntries
-        }
-        elseif ($NoElevate) {
-            Write-Host 'Run .\materia-baseline\startup.ps1 without -NoElevate, and approve the prompt.'
-            exit 1
-        }
-        else {
-            # A literal for each value, because the elevated process gets one command line.
-            $literal = { param($values) '@(' + ((@($values) | ForEach-Object { "'" + [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($_) + "'" }) -join ',') + ')' }
-            $command = "try { . $(& $literal (Join-Path $scripts 'machine-wide.ps1'))[0]; Install-MachineWide $(& $literal $sdks) $(& $literal $pathEntries); exit 0 } " +
-                "catch { Write-Host (`$_ | Out-String) -ForegroundColor Red; [void](Read-Host 'Press Enter to close this window'); exit 1 }"
-            $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
-            $process = Start-Process -FilePath (Get-Process -Id $PID).Path -Verb RunAs -Wait -PassThru `
-                -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $encoded)
-            if ($process.ExitCode -ne 0) { throw 'The machine-wide steps failed.' }
-        }
+$work = @(Get-MachineWideWork $sdks $pathEntries -DotnetOnly:$older)
+if ($work.Count -gt 0) {
+    Write-Host 'This machine needs these steps, which take administrator rights:'
+    $work | ForEach-Object { Write-Host "  - $_" }
+
+    $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+    if ($principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        Install-MachineWide $sdks $pathEntries -DotnetOnly:$older
     }
+    elseif ($NoElevate) {
+        Write-Host 'Run .\materia-baseline\startup.ps1 without -NoElevate, and approve the prompt.'
+        exit 1
+    }
+    else {
+        # A literal for each value, because the elevated process gets one command line. It works in this directory too,
+        # whose global.json decides which SDK the workload belongs to.
+        $literal = { param($values) '@(' + ((@($values) | ForEach-Object { "'" + [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($_) + "'" }) -join ',') + ')' }
+        $command = "try { . $(& $literal (Join-Path $scripts 'machine-wide.ps1'))[0]; Set-Location -LiteralPath ($(& $literal $repository)[0]); Install-MachineWide $(& $literal $sdks) $(& $literal $pathEntries) -DotnetOnly:`$$older; exit 0 } " +
+            "catch { Write-Host (`$_ | Out-String) -ForegroundColor Red; [void](Read-Host 'Press Enter to close this window'); exit 1 }"
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
+        $process = Start-Process -FilePath (Get-Process -Id $PID).Path -Verb RunAs -Wait -PassThru `
+            -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $encoded)
+        if ($process.ExitCode -ne 0) { throw 'The machine-wide steps failed.' }
+    }
+}
 
-    $env:DOTNET_ROOT = Find-DotnetRoot $sdks
-    if (-not $env:DOTNET_ROOT) { throw "No .NET root has all of $($sdks -join ', ')." }
-    $env:PATH = "$env:DOTNET_ROOT;$env:PATH"
+$env:DOTNET_ROOT = Find-DotnetRoot $sdks
+if (-not $env:DOTNET_ROOT) { throw "No .NET root has all of $($sdks -join ', ')." }
+$env:PATH = "$env:DOTNET_ROOT;$env:PATH"
 
+if (-not $older) {
     if ((Get-InstalledVersion "$protoBin\proto.exe") -ne $proto) {
         Write-Host ''
         Write-Host "=== Installing Proto $proto ===" -ForegroundColor Cyan

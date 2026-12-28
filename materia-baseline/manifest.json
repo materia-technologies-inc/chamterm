@@ -1,9 +1,9 @@
 {
   "source": "https://github.com/materia-technologies-inc/materia-baseline.git",
-  "release": "1.0.0-preview.2",
+  "release": "1.0.0-preview.4",
   "files": {
-    "README.md": "f676fa92bc2a0eff9f8a7b223553cd9581a59828e1366c1f70679029c00ea1b9",
-    "actions/setup-tools/action.yml": "51fd13562abb58a4eac8c7b02da2a9288af6694133b92ed4fde7c9aff694dcd8",
+    "README.md": "37cfab6c1b0f0165ddef57bc94f857b418ef3e318bb094548d7cb2c9a5ba92e9",
+    "actions/setup-tools/action.yml": "590b64f884753fb8c356aeb3221f738c9ba499c414047a1725e72f8048f03f79",
     "guide/30-style-guide.md": "a33ec76db3f32b14f5fa6e6c522fe76dc5d716dfa20d87940d1f87c8109cb77a",
     "guide/31-tone-and-voice.md": "36dc017ba5ca4571169a5f174366729d53d38c22c5772174753c14c88a6e724c",
     "guide/32-grammar-and-punctuation.md": "5ff40b6f57d2027826c1c7cb0c12807652999110b239cead4ba460edf15b8448",
@@ -12,16 +12,17 @@
     "guide/35-formatting.md": "42316b8635c4e19593774c2425e7bc4317df47492673587d69caf49c8db4bde5",
     "guide/36-common-mistakes.md": "5edecb9643e08324aabb022e3fae85f64048fab9a9d0dd2220d1367210f1f077",
     "rules/agents.md": "99b610a609be36dd50c11ba708cd68f78d025dc6cfa69327fe7f22eb9e14a818",
-    "scripts/baseline.ts": "c63e244d85036a043fb4c500e05fcccfbd1739922db773a80c6574ab7aa53920",
-    "scripts/bootstrap-environment/bootstrap-environment.ts": "8bcd622786208f1b53b13da795fc56866a296077685fddf1cbb0f36ed92ad9a0",
+    "scripts/baseline.ts": "16b0d717808604063804c7866c76bf3a66a0b15676c9dc225f0762a4594046d4",
+    "scripts/bootstrap-environment/bootstrap-environment.ts": "3f7802eeffee217477dfc8de629d4f2ed43e00a7ceda3c1b15849bb5560c3a8f",
     "scripts/bootstrap-environment/environment-utilities.ts": "0e94612a70379ab825490899b992ebb858dee4e81d81be98a33fa2de69147e28",
-    "scripts/bootstrap-environment/machine-release.ts": "05d59e01c2abb3663de41a60288cf317bc19a4be7a78f5bd69f343348a86dde9",
-    "scripts/bootstrap-environment/machine-wide.ps1": "e320aa8209a55fcbcedb565f0a094207d5cd7bd5ba222383196193f438f17bba",
-    "scripts/bootstrap-environment/verify-environment.ts": "c2ef4181889bf21798f89bbe7f95f5f7cf9b6be4c6c42857f2f8697809e640e5",
+    "scripts/bootstrap-environment/machine-release.ts": "12ba321cb6e60f41d170aa359597eb546a381c964ae514d95b48c00cd4b66db7",
+    "scripts/bootstrap-environment/machine-wide.ps1": "a143beb472d7d46e07a552a8f5843eb8c3251bbbd4f6ee096229631c9b458977",
+    "scripts/bootstrap-environment/prune-superseded-toolchains.ts": "31cdd42fd84fc3de3219c849cfedf96813d95aaef7d4e84928bb2fd18dc03442",
+    "scripts/bootstrap-environment/verify-environment.ts": "74ed16ba0f684c9f96f1e088c3afa543b8e9b6e3ee89bc5ce5c54c8a53fbd244",
     "scripts/releases.ts": "36b3e7ae81e81e290a52fc4d6f1cfb3c3a0a122de9f06be0b0770ba11713d060",
-    "scripts/verify-pins.ts": "31f9889c6ada89c3c21fc63b3fc2a2862bbf066c09a20fc2a15841692576f3c0",
-    "startup.ps1": "06519b866f6d5940c1de5b65efbc28c2d9ef991b624fd3f18ba49f7fca080f39",
-    "startup.sh": "a8f9ab2472691a87412cb81fa431b72b8f6c91abba08c992b6991708081d9f89",
+    "scripts/verify-pins.ts": "aeafaa8c1913df73658ec79495f16479fb6fe102ca61feaa9a8c35fc2c692e90",
+    "startup.ps1": "40b36f67f5cfbca9c43c8cc896ad70ed8cc3874eed5c0bb5c372c9f0936a120e",
+    "startup.sh": "33a9a3f3100b1ce5b7db235c936e9225d810e846dd678b3c98a1f89c37b218d9",
     "toolchain.jsonc": "50f34e1fa638de41c71b8e2990db944a47da32920dd66aa8fa797a6c6c609d2d"
   }
 }

@@ -7,17 +7,32 @@
  * @fileoverview Checks that every file that names a tool's version for someone without the bootstrap, such as an
  * outside contributor or a hosted service, names the version toolchain.jsonc pins.
  *
- * Run from the root of a repository: bun materia-baseline/scripts/verify-pins.ts
+ * Run from the root of a repository:
+ *
+ *   bun materia-baseline/scripts/verify-pins.ts            names each version that is not the pin
+ *   bun materia-baseline/scripts/verify-pins.ts --apply    writes the pins into those files, after a baseline update
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import process from 'node:process';
 
-import { loadToolchainConfig, type ToolchainConfig } from './bootstrap-environment/environment-utilities.ts';
+import { loadToolchainConfig, requiredDotnetSdks, type ToolchainConfig } from './bootstrap-environment/environment-utilities.ts';
 
-type Pins = Pick<ToolchainConfig, 'bun' | 'node' | 'pnpm' | 'rust'>;
+type Pins = Pick<ToolchainConfig, 'bun' | 'dotnet' | 'node' | 'pnpm' | 'rust'>;
+
+const PINNED_FILE = /(?:^|\/)(?:\.node-version|\.nvmrc|rust-toolchain\.toml|package\.json|global\.json)$/;
+
+/** The `sdk.version` of a global.json, and what comes before it. Another `version` in the file is not the SDK's. */
+const SDK_VERSION = /("sdk"\s*:\s*\{[^{}]*?"version"\s*:\s*")([^"]*)/;
+
+/** The pin for a .NET SDK: itself when it is pinned, else the last one pinned of its major, or null when none is. */
+function pinnedSdk(sdk: string, pins: Pins): string | null {
+  const pinned = requiredDotnetSdks(pins.dotnet);
+  if (pinned.includes(sdk)) return sdk;
+  return pinned.filter((pin) => pin.split('.')[0] === sdk.split('.')[0]).at(-1) ?? null;
+}
 
 /** The versions one file names that are not the pins, as sentences. A file of another kind names none. */
 export function pinProblems(path: string, text: string, pins: Pins): string[] {
@@ -28,6 +43,11 @@ export function pinProblems(path: string, text: string, pins: Pins): string[] {
       return expect('Node', text.trim().replace(/^v/, ''), pins.node);
     case 'rust-toolchain.toml':
       return expect('Rust', /^\s*channel\s*=\s*"([^"]*)"/m.exec(text)?.[1], pins.rust);
+    case 'global.json': {
+      const sdk = SDK_VERSION.exec(text)?.[2];
+      if (sdk === undefined) return [`${path}: it names no .NET SDK version, so any SDK is used. Name one of ${pins.dotnet}`];
+      return expect('the .NET SDK', sdk, pinnedSdk(sdk, pins) ?? `one of ${pins.dotnet}`);
+    }
     case 'package.json': {
       const json = JSON.parse(text.replace(/^\uFEFF/, '')) as { packageManager?: string } & Record<string, Record<string, string> | undefined>;
       const bunTypes = ['dependencies', 'devDependencies'].map((block) => json[block]?.['@types/bun']).find((version) => version);
@@ -39,6 +59,24 @@ export function pinProblems(path: string, text: string, pins: Pins): string[] {
   }
 }
 
+/** The file with the pins in place of the versions it names. A .NET SDK of a major nobody pins is left for a person. */
+export function withPins(path: string, text: string, pins: Pins): string {
+  switch (basename(path)) {
+    case '.node-version':
+    case '.nvmrc':
+      return text.replace(/\S+/, pins.node);
+    case 'rust-toolchain.toml':
+      return text.replace(/^(\s*channel\s*=\s*")[^"]*/m, (_, before: string) => before + pins.rust);
+    case 'global.json':
+      return text.replace(SDK_VERSION, (_, before: string, sdk: string) => before + (pinnedSdk(sdk, pins) ?? sdk));
+    case 'package.json':
+      return text.replace(/("packageManager"\s*:\s*")([^"]*)/, (whole, before: string, manager: string) => manager.split('+')[0] === `pnpm@${pins.pnpm}` ? whole : `${before}pnpm@${pins.pnpm}`)
+        .replace(/("@types\/bun"\s*:\s*")[^"]*/g, (_, before: string) => before + pins.bun);
+    default:
+      return text;
+  }
+}
+
 if (import.meta.main) {
   const listing = spawnSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 1 << 28 });
   if (listing.status !== 0) {
@@ -46,8 +84,17 @@ if (import.meta.main) {
     process.exit(1);
   }
   const pins = loadToolchainConfig();
-  const problems = listing.stdout.split('\0').filter((path) => /(?:^|\/)(?:\.node-version|\.nvmrc|rust-toolchain\.toml|package\.json)$/.test(path) && existsSync(path))
-    .flatMap((path) => pinProblems(path, readFileSync(path, 'utf8'), pins));
+  const files = listing.stdout.split('\0').filter((path) => PINNED_FILE.test(path) && existsSync(path));
+  if (process.argv.includes('--apply')) {
+    for (const path of files) {
+      const text = readFileSync(path, 'utf8');
+      const pinned = pinProblems(path, text, pins).length > 0 ? withPins(path, text, pins) : text;
+      if (pinned === text) continue;
+      writeFileSync(path, pinned);
+      console.log(`Wrote the pins into ${path}. Update its lockfile if it has one.`);
+    }
+  }
+  const problems = files.flatMap((path) => pinProblems(path, readFileSync(path, 'utf8'), pins));
   if (problems.length > 0) {
     console.error(problems.join('\n'));
     process.exit(1);

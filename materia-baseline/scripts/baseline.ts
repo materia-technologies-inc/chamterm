@@ -9,7 +9,7 @@
  * Run from the root of the repository that uses the baseline:
  *
  *   bun materia-baseline/scripts/baseline.ts check             every file is as the manifest records it (offline)
- *   bun materia-baseline/scripts/baseline.ts check --release   and the manifest is the release's own (needs the network)
+ *   bun materia-baseline/scripts/baseline.ts check --release   and as materia-baseline released it (needs the network)
  *   bun materia-baseline/scripts/baseline.ts update [tag]      move to a release; the newest when no tag is given
  *
  * The first time, run `update` from a clone of materia-baseline: bun <clone>/baseline/scripts/baseline.ts update
@@ -21,7 +21,7 @@
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import process from 'node:process';
 
 import { compareReleases, isRelease } from './releases.ts';
@@ -94,11 +94,15 @@ function newestRelease(source: string, current: string | undefined): string {
   return newest;
 }
 
-/** Clones one release into a temporary directory, hands its files to `use`, and removes it again. */
+/** Fetches one release into a temporary directory, hands its files to `use`, and removes it again. */
 function withRelease<T>(source: string, release: string, use: (directory: string) => T): T {
   const temporary = mkdtempSync(join(tmpdir(), 'materia-baseline-'));
   try {
-    git('-c', 'core.autocrlf=false', '-c', 'advice.detachedHead=false', 'clone', '--quiet', '--depth', '1', '--branch', release, source, temporary);
+    git('init', '--quiet', temporary);
+    // Not `clone --branch`, which takes a branch with a release's name before its tag; `fetch` takes the tag.
+    const from = existsSync(source) ? resolve(source) : source;
+    git('-C', temporary, 'fetch', '--quiet', '--depth', '1', from, release);
+    git('-C', temporary, '-c', 'core.autocrlf=false', '-c', 'advice.detachedHead=false', 'checkout', '--quiet', 'FETCH_HEAD');
     const directory = join(temporary, ORIGINAL);
     if (!existsSync(directory)) throw new Error(`${release} of ${source} has no ${ORIGINAL}/ directory.`);
     return use(directory);
@@ -107,11 +111,15 @@ function withRelease<T>(source: string, release: string, use: (directory: string
   }
 }
 
-function check(againstRelease: boolean): void {
+/** `releasedAt` is the repository to compare with, or null to compare with the manifest alone. */
+function check(releasedAt: string | null): void {
   const manifest = readManifest();
   if (!manifest) throw new Error(`There is no ${COPY}/${MANIFEST} here. Run this from the root of a repository that uses the baseline.`);
   const actual = hashAll(COPY);
-  const expected = againstRelease ? withRelease(manifest.source, manifest.release, hashAll) : manifest.files;
+  // The manifest is part of the copy, so what it says about its own origin is not taken as true.
+  if (releasedAt !== null && manifest.source !== releasedAt) throw new Error(`${COPY}/ was copied from ${manifest.source}, not from ${releasedAt}. Take a release from there.`);
+  if (releasedAt !== null && !isRelease(manifest.release)) throw new Error(`${COPY}/ is a copy of '${manifest.release}', which is not a release. Take one with: update`);
+  const expected = releasedAt !== null ? withRelease(releasedAt, manifest.release, hashAll) : manifest.files;
   const problems = differences(expected, actual);
   if (problems.length > 0) {
     throw new Error(
@@ -119,7 +127,7 @@ function check(againstRelease: boolean): void {
         `Undo the change, and make it in materia-baseline or in this repository's own files instead.`
     );
   }
-  console.log(`${COPY}/ is an exact copy of ${manifest.release}${againstRelease ? ', compared with the release itself' : ''}.`);
+  console.log(`${COPY}/ is an exact copy of ${manifest.release}${releasedAt !== null ? ', compared with the release itself' : ''}.`);
 }
 
 function update(tag: string | undefined, from: string | undefined): void {
@@ -147,14 +155,15 @@ function update(tag: string | undefined, from: string | undefined): void {
 
 function main(args: string[]): void {
   const [command, ...rest] = args;
-  if (command === 'check' && rest.every((argument) => argument === '--release')) return check(rest.length > 0);
-  if (command === 'update') {
-    // --from names another source, such as a local clone, to try a baseline before it is published.
-    const at = rest.indexOf('--from');
-    const from = at === -1 ? undefined : rest.splice(at, 2)[1];
-    if (rest.length <= 1 && !rest[0]?.startsWith('-') && (at === -1 || from)) return update(rest[0], from);
+  // --from names another source, such as a local clone, to try a baseline before it is published.
+  const at = rest.indexOf('--from');
+  const from = at === -1 ? undefined : rest.splice(at, 2)[1];
+  if (at === -1 || from) {
+    if (command === 'check' && rest.length === 0 && !from) return check(null);
+    if (command === 'check' && rest.length === 1 && rest[0] === '--release') return check(from ?? DEFAULT_SOURCE);
+    if (command === 'update' && rest.length <= 1 && !rest[0]?.startsWith('-')) return update(rest[0], from);
   }
-  throw new Error('Usage: baseline.ts check [--release] | update [tag] [--from <source>]');
+  throw new Error('Usage: baseline.ts check [--release [--from <source>]] | update [tag] [--from <source>]');
 }
 
 try {

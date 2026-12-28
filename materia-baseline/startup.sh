@@ -7,11 +7,20 @@
 # lockfile moved; on a machine that is ready it installs nothing.
 #
 #   bash materia-baseline/startup.sh
+#   bash materia-baseline/startup.sh --ci   for a CI runner: installs exactly the versions pinned here, whatever the
+#                                           runner had, and leaves shell profiles and setup-repository.ts out
 #
 # It does not install .NET, because which directory .NET belongs in is the machine owner's choice. It names what is
 # missing and prints the commands.
 
 set -euo pipefail
+
+FOR_CI=()
+case "${1:-}" in
+  '') ;;
+  --ci) FOR_CI=(--ci) ;;
+  *) echo "Unknown argument: $1 (there is only --ci)" >&2; exit 2 ;;
+esac
 
 case "$(uname -s)" in
   Linux) MACHINE_DOTNET=/usr/share/dotnet ;;
@@ -70,7 +79,7 @@ dotnet_on_path() {
 }
 
 require_dotnet() {
-  local root
+  local root target as_root sdk
   while IFS= read -r root; do
     if [ -n "$root" ] && [ -x "$root/dotnet" ] && [ -z "$(missing_sdks "$root")" ]; then
       export DOTNET_ROOT="$root"
@@ -82,14 +91,23 @@ require_dotnet() {
 
   if [ -z "$root" ]; then
     {
+      # Beside the SDKs that are here already, because a terminal uses one directory.
+      target="$HOME/.dotnet"
+      for root in "$MACHINE_DOTNET" "$HOME/.dotnet" "${DOTNET_ROOT:-}"; do
+        if [ -n "$root" ] && [ -x "$root/dotnet" ] && [ -d "$root/sdk" ]; then target="$root"; fi
+      done
+      as_root=""
+      if [ -d "$target" ] && [ ! -w "$target" ]; then as_root="sudo "; fi
       echo "No directory has all the .NET SDKs this needs: $SDKS"
-      echo "Install every one of them into one directory, then run this again. Without administrator rights:"
+      echo "Install the missing ones, then run this again:"
       echo
       echo "  curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh"
-      for sdk in $SDKS; do echo "  bash /tmp/dotnet-install.sh --version $sdk --install-dir \"\$HOME/.dotnet\""; done
-      echo "  \"\$HOME/.dotnet/dotnet\" workload install wasm-tools --skip-sign-check --skip-manifest-update"
-      echo
-      echo "To share them between accounts, run the same as root with $MACHINE_DOTNET instead."
+      for sdk in $(missing_sdks "$target"); do echo "  ${as_root}bash /tmp/dotnet-install.sh --version $sdk --install-dir \"$target\""; done
+      echo "  ${as_root}\"$target/dotnet\" workload install wasm-tools --skip-sign-check --skip-manifest-update"
+      if [ ! -d "$target" ]; then
+        echo
+        echo "To share them between accounts, run the same as root with $MACHINE_DOTNET instead."
+      fi
     } >&2
     exit 1
   fi
@@ -104,9 +122,10 @@ require_dotnet() {
 
 # --- The machine --------------------------------------------------------------------------------------------------
 
-# A machine set up with a newer baseline than this copy is left alone.
+# A machine set up with a newer baseline than this copy is left alone, but for the .NET SDKs this copy pins: they
+# install side by side, and a repository builds only with its own.
 SCOPE=full
-if [ -f "$HOME/.materia/baseline-release" ] && [ -x "$PROTO_DIR/bin/proto" ]; then
+if [ ${#FOR_CI[@]} -eq 0 ] && [ -f "$HOME/.materia/baseline-release" ] && [ -x "$PROTO_DIR/bin/proto" ]; then
   install_pinned_bun
   SCOPE="$("$PROTO_DIR/shims/bun" run --no-install "$SCRIPTS/machine-release.ts" | tail -n 1)"
 fi
@@ -114,8 +133,10 @@ fi
 if [ "$SCOPE" = repository-only ]; then
   echo "This machine was set up with a newer baseline than this repository has, so its shared tools are left alone."
   echo "To move this repository to the newest baseline: bun materia-baseline/scripts/baseline.ts update"
-else
-  require_dotnet
+fi
+require_dotnet
+
+if [ "$SCOPE" = full ]; then
   if [ "$(proto_version)" != "$PROTO_VERSION" ]; then
     echo "=== Installing Proto $PROTO_VERSION ==="
     curl -fsSL --retry 3 --retry-delay 5 https://moonrepo.dev/install/proto.sh | bash -s -- "$PROTO_VERSION" --yes
@@ -124,8 +145,21 @@ else
   install_pinned_bun
 fi
 
-"$PROTO_DIR/shims/bun" run --no-install "$SCRIPTS/bootstrap-environment.ts"
-"$PROTO_DIR/shims/bun" run --no-install "$SCRIPTS/verify-environment.ts"
+"$PROTO_DIR/shims/bun" run --no-install "$SCRIPTS/bootstrap-environment.ts" ${FOR_CI[@]+"${FOR_CI[@]}"}
+"$PROTO_DIR/shims/bun" run --no-install "$SCRIPTS/verify-environment.ts" ${FOR_CI[@]+"${FOR_CI[@]}"}
+
+if [ "$SCOPE" = full ]; then
+  echo
+  echo "=== Looking for superseded .NET SDKs and browsers ==="
+  # It never stops the setup: a runner that repeats this at every start would never start again.
+  "$PROTO_DIR/shims/bun" run --no-install "$SCRIPTS/prune-superseded-toolchains.ts" < /dev/null ||
+    echo "That did not finish; the setup goes on without it." >&2
+fi
+
+if [ ${#FOR_CI[@]} -gt 0 ]; then
+  echo "The tools this repository pins are installed."
+  exit 0
+fi
 
 # --- Shell profiles -----------------------------------------------------------------------------------------------
 

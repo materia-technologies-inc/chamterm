@@ -57,17 +57,19 @@ function Test-LongPaths {
     return ($null -ne $property) -and ($property.LongPathsEnabled -eq 1)
 }
 
-# What Install-MachineWide would do, one line each; nothing when the machine is ready.
-function Get-MachineWideWork([string[]]$Sdks, [string[]]$PathEntries) {
+# What Install-MachineWide would do, one line each; nothing when the machine is ready. -DotnetOnly is for a copy older
+# than the baseline the machine was set up with: it adds its .NET SDKs and leaves the rest.
+function Get-MachineWideWork([string[]]$Sdks, [string[]]$PathEntries, [switch]$DotnetOnly) {
     $root = Find-DotnetRoot $Sdks
     if (-not $root) { "install the .NET SDKs $($Sdks -join ', ')" }
     if (-not $root -or -not (Test-WasmTools $root)) { 'install the .NET wasm-tools workload' }
+    if ($DotnetOnly) { return }
     if (-not (Test-LongPaths)) { 'enable Windows long paths' }
     $path = Get-StoredPath $MachineEnvironmentKey
     if ((Get-OrderedPath $path $PathEntries) -ne $path) { 'put the pinned tools first on the machine PATH' }
 }
 
-function Install-MachineWide([string[]]$Sdks, [string[]]$PathEntries) {
+function Install-MachineWide([string[]]$Sdks, [string[]]$PathEntries, [switch]$DotnetOnly) {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
 
@@ -96,6 +98,7 @@ function Install-MachineWide([string[]]$Sdks, [string[]]$PathEntries) {
         & "$root\dotnet.exe" workload install wasm-tools --skip-sign-check --skip-manifest-update
         if ($LASTEXITCODE -ne 0 -or -not (Test-WasmTools $root)) { throw 'The .NET wasm-tools workload did not install.' }
     }
+    if ($DotnetOnly) { return }
 
     if (-not (Test-LongPaths)) {
         # Bun and pnpm meet paths longer than 260 characters. Programs started from now on honor this.

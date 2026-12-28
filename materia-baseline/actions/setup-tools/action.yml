@@ -24,6 +24,8 @@ runs:
     - uses: actions/setup-node@v5
       with:
         node-version: ${{ steps.pins.outputs.node }}
+        # Otherwise it caches PNPM's store by itself, and fails a job that installs no packages, which has no store to save.
+        package-manager-cache: false
     - uses: oven-sh/setup-bun@v2
       with:
         bun-version: ${{ steps.pins.outputs.bun }}

@@ -10,12 +10,16 @@
  * bootstrap therefore records the release it set the machine up with, in ~/.materia/baseline-release, and a copy older
  * than that leaves the machine alone.
  *
+ * A CI runner is different: it serves branches that hold different releases, and each needs exactly the versions it
+ * pins. With --ci the bootstrap always sets the machine up, and records nothing.
+ *
  * Run directly, it prints `full` or `repository-only`, for startup.ps1 and startup.sh.
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import { compareReleases, isRelease } from '../releases.ts';
@@ -41,6 +45,14 @@ export function bootstrapScope(copy: string | null, machine: string | null): Boo
   return compareReleases(copy, machine) < 0 ? 'repository-only' : 'full';
 }
 
+/** Whether this run is for a CI runner. */
+export const FOR_CI = process.argv.includes('--ci');
+
+/** What this run of the bootstrap may change. */
+export function currentScope(): BootstrapScope {
+  return FOR_CI ? 'full' : bootstrapScope(copiedRelease(), machineRelease());
+}
+
 /** Records the release the machine is being set up with. */
 export function recordMachineRelease(copy: string | null, file = MACHINE_RELEASE_FILE): void {
   if (copy === null) return;
@@ -48,4 +60,4 @@ export function recordMachineRelease(copy: string | null, file = MACHINE_RELEASE
   writeFileSync(file, `${copy}\n`);
 }
 
-if (import.meta.main) console.log(bootstrapScope(copiedRelease(), machineRelease()));
+if (import.meta.main) console.log(currentScope());
