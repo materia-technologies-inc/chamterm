@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/materia-technologies-inc/materia-baseline.git",
-  "release": "1.0.0-preview.1",
+  "release": "1.0.0-preview.2",
   "files": {
     "README.md": "f676fa92bc2a0eff9f8a7b223553cd9581a59828e1366c1f70679029c00ea1b9",
     "actions/setup-tools/action.yml": "51fd13562abb58a4eac8c7b02da2a9288af6694133b92ed4fde7c9aff694dcd8",
@@ -16,7 +16,7 @@
     "scripts/bootstrap-environment/bootstrap-environment.ts": "8bcd622786208f1b53b13da795fc56866a296077685fddf1cbb0f36ed92ad9a0",
     "scripts/bootstrap-environment/environment-utilities.ts": "0e94612a70379ab825490899b992ebb858dee4e81d81be98a33fa2de69147e28",
     "scripts/bootstrap-environment/machine-release.ts": "05d59e01c2abb3663de41a60288cf317bc19a4be7a78f5bd69f343348a86dde9",
-    "scripts/bootstrap-environment/machine-wide.ps1": "126daf301c790d67d8a2d0cf57f9f667b46952d69620a379232e1cfe6315c78c",
+    "scripts/bootstrap-environment/machine-wide.ps1": "e320aa8209a55fcbcedb565f0a094207d5cd7bd5ba222383196193f438f17bba",
     "scripts/bootstrap-environment/verify-environment.ts": "c2ef4181889bf21798f89bbe7f95f5f7cf9b6be4c6c42857f2f8697809e640e5",
     "scripts/releases.ts": "36b3e7ae81e81e290a52fc4d6f1cfb3c3a0a122de9f06be0b0770ba11713d060",
     "scripts/verify-pins.ts": "31f9889c6ada89c3c21fc63b3fc2a2862bbf066c09a20fc2a15841692576f3c0",
