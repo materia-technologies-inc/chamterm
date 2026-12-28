@@ -5,6 +5,7 @@ import { strict as assert } from 'node:assert';
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
 import { after, describe, test } from 'node:test';
 import { shellProfiles } from '../../src/shell/profiles.ts';
 import { type Session, startSession } from '../../src/shell/session.ts';
@@ -29,21 +30,25 @@ after(async () => {
 /** A session in the default shell, and a way to wait for its output. Wide, so that no line wraps. */
 async function start(shell?: { file: string; args: string[] }) {
   shell ??= (await shellProfiles())[0]!;
-  let bytes = Buffer.alloc(0);
+  const decoder = new StringDecoder('utf8');
+  // The latest output only, and a count of the carets in all of it: a flood comes in thousands of small pieces.
+  let recent = '';
+  let carets = 0;
   let wake = () => {};
-  let asked = 0;
   const session = startSession({
     shell, cwd: directory, cols: 300, rows: 50,
     output: (more) => {
-      bytes = Buffer.concat([bytes, more]);
-      // ConPTY asks the terminal where the cursor is, and waits for the answer.
-      const questions = bytes.toString().split('\x1b[6n').length - 1;
-      for (; asked < questions; asked++) session.write('\x1b[1;1R');
+      const text = decoder.write(Buffer.from(more));
+      // ConPTY asks the terminal where the cursor is, and waits for the answer. The question can be split in two.
+      const questions = (recent.slice(-3) + text).split('\x1b[6n').length - 1;
+      for (let i = 0; i < questions; i++) session.write('\x1b[1;1R');
+      carets += text.split('^').length - 1;
+      recent = (recent + text).slice(-20_000);
       wake();
     },
   });
   started.push(session);
-  const seen = () => bytes.toString();
+  const seen = () => recent;
   /** Waits until the output matches; the test's own time limit ends a wait that never does. */
   const until = async (pattern: RegExp) => {
     for (;;) {
@@ -52,7 +57,7 @@ async function start(shell?: { file: string; args: string[] }) {
       await new Promise<void>((resolve) => { wake = resolve; });
     }
   };
-  return { session, seen, until, type: (line: string) => session.write(`${line}\r`) };
+  return { session, seen, carets: () => carets, until, type: (line: string) => session.write(`${line}\r`) };
 }
 
 const isRunning = (pid: number) => {
@@ -92,12 +97,12 @@ describe('a terminal session', { concurrency: true, timeout: 15_000 }, () => {
   });
 
   test('a paused session holds its program back, loses nothing, and can be ended', async () => {
-    const { session, seen, type, until } = await start();
+    const { session, carets, type, until } = await start();
     const program = join(directory, 'flood.mjs');
     // Counts on the side what it could write, 1 MB at a time.
     writeFileSync(program, `import { appendFileSync } from 'node:fs';
       console.log('flood' + '-starts');
-      const block = Buffer.from('x'.repeat(1023) + '\\n').toString().repeat(1024);
+      const block = Buffer.from('^'.repeat(1023) + '\\n').toString().repeat(1024);
       for (let i = 1; i <= 20; i++) { await new Promise((done) => process.stdout.write(block, done)); appendFileSync(process.argv[2], '.'); }
       console.log('flood' + '-ends');`);
     const progress = join(directory, 'flood.txt');
@@ -114,8 +119,7 @@ describe('a terminal session', { concurrency: true, timeout: 15_000 }, () => {
     assert.ok(written() < 20, `it wrote ${written()} MB while the session was paused`);
     session.resume();
     await until(/flood-ends/);
-    const flood = seen().split('flood-starts')[1]!.split('flood-ends')[0]!;
-    assert.equal(flood.split('x').length - 1, 20 * 1024 * 1023);
+    assert.equal(carets(), 20 * 1024 * 1023);
     session.pause();
     await session.end();
   });
