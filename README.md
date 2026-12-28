@@ -9,7 +9,7 @@ shown either as a tab per terminal or tiled together in one tab.
 Electron, Electrobun, and two native clients. The first trial, on Tauri and Rust, was removed on 2026-12-09.
 
 **Next up:** settle and freeze the [build, test and deploy plan](docs/product/build-test-deploy-plan.md), now a
-draft for Electron, as the requirements were (`CLAUDE.md`, section 9); then its step 0.1.
+draft for Electron, as the requirements were (`CLAUDE.md`, section 7); then its step 0.1.
 
 ## Start here
 
@@ -31,7 +31,8 @@ New to the repository, as a person or an agent? Read in this order:
 ├── CLAUDE.md               The agent rulebook
 ├── CONTRIBUTING.md         How to contribute; the toolchain pins
 ├── LICENSE                 MIT
-├── toolchain.jsonc         The Materia toolchain standard (Node, pnpm, Bun; never Deno)
+├── materia-baseline/       What every Materia repository shares: tool versions, setup, guides. An exact copy, never edited
+├── scripts/                The setup this repository adds
 ├── .node-version           Node's pin
 ├── .editorconfig, .gitattributes, .gitignore
 ├── .github/
@@ -40,6 +41,7 @@ New to the repository, as a person or an agent? Read in this order:
 │       ├── electron-poc.yml   Builds the Electron spike and runs its checks on Windows and macOS
 │       ├── electrobun-poc.yml The same for the Electrobun spike
 │       ├── native-poc.yml     The same for the native clients spike
+│       ├── baseline.yml       Checks the copy of the baseline and the tool versions
 │       └── measure-mac.yml    Runs spikes/measure-mac.ts on a macOS runner, to prove the script
 ├── docs/
 │   ├── product/            What to build and in what order
@@ -47,7 +49,7 @@ New to the repository, as a person or an agent? Read in this order:
 │   │   └── build-test-deploy-plan.md
 │   ├── adr/                Architecture decision records, one per decision, never rewritten
 │   ├── design/             User-interface specifications and mockups (empty so far)
-│   ├── plans/              Plans beyond the main one, such as the Materia toolchain standard
+│   ├── plans/              Plans beyond the main one
 │   └── dev/                Building, manual checks, configuration and installing
 └── spikes/                 Throwaway experiments, never shipped
     ├── electron-poc/       ChamTerm's terminal on Electron, xterm.js and node-pty
@@ -63,12 +65,11 @@ New to the repository, as a person or an agent? Read in this order:
 | `docs/product/product-requirements.md` | The requirements: concepts, instances, terminals, tab groups, the nav bar, display modes, keys, options, non-functional requirements and wireframes. Frozen at 1.0 on 2026-12-09. |
 | `docs/product/build-test-deploy-plan.md` | The steps to build, test and release ChamTerm on Electron, from the spike. A draft. |
 | `docs/adr/` | Decision records, one per decision, never rewritten or deleted. The first, 0001, chooses Electron. |
-| `docs/plans/chameleon-environment.md` | A Materia-wide toolchain standard in its own repository. |
 | `docs/dev/building.md` | How to build and run the spikes on each operating system. |
 | `docs/dev/manual-checks.md` | The checks a person runs on each operating system, against the spikes for now. |
 
 Every planning and requirements document carries YAML front matter (`kind`, `status`, `version`, `open-questions`
-and more) and ends with a change log, newest first. `CLAUDE.md` section 9 has the rules.
+and more) and ends with a change log, newest first. `CLAUDE.md` section 7 has the rules.
 
 ### `spikes/electron-poc/`
 

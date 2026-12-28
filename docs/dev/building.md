@@ -6,10 +6,11 @@ builds today are the three proofs of concept in `spikes/`. This page is rewritte
 
 ## 1. The toolchain
 
-The spikes build with the Materia standard (`toolchain.jsonc`): Node `26.13.1`, pnpm `12.24.0` and Bun `1.4.5`.
+The spikes build with the Materia standard (`materia-baseline/toolchain.jsonc`): Node `26.13.1`, pnpm `12.24.0` and Bun `1.4.5`.
 Node's version is in `.node-version`, pnpm's in each spike's `package.json` `packageManager`. Never Deno.
 
-- **On a Materia machine,** chameleon's startup script has installed them already.
+- **On a Materia machine,** run `.\materia-baseline\startup.ps1` in PowerShell, or `bash materia-baseline/startup.sh`
+  on macOS. It installs the tools and the Electron spike's packages.
 - **Elsewhere,** install Node `26.13.1`, enable pnpm through Corepack (`corepack enable`), and install Bun `1.4.5`.
 
 ## 2. What each spike needs besides

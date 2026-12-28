@@ -1,0 +1,19 @@
+# Checks that materia-baseline/ is an exact copy of its release, and that every tool version named here is the pinned one.
+name: Baseline
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./materia-baseline/actions/setup-tools
+      - run: bun materia-baseline/scripts/baseline.ts check --release
+      - run: bun materia-baseline/scripts/verify-pins.ts

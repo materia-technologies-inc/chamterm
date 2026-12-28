@@ -1,0 +1,29 @@
+# Installs Bun, Node and PNPM on a CI runner, in the versions toolchain.jsonc pins, for a job that needs no more than
+# those. From a workflow, after actions/checkout:
+#
+#   - uses: ./materia-baseline/actions/setup-tools
+name: Set up the pinned tools
+description: Installs the Bun, Node and PNPM that the baseline's toolchain.jsonc pins
+
+runs:
+  using: composite
+  steps:
+    - id: pins
+      shell: bash
+      env:
+        ACTION: ${{ github.action_path }}
+      run: |
+        for tool in bun node pnpm; do
+          version="$(sed -n "s/^[[:space:]]*\"$tool\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" "$ACTION/../../toolchain.jsonc")"
+          [ -n "$version" ] || { echo "toolchain.jsonc has no '$tool' pin." >&2; exit 1; }
+          echo "$tool=$version" >> "$GITHUB_OUTPUT"
+        done
+    - uses: pnpm/action-setup@v4
+      with:
+        version: ${{ steps.pins.outputs.pnpm }}
+    - uses: actions/setup-node@v5
+      with:
+        node-version: ${{ steps.pins.outputs.node }}
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: ${{ steps.pins.outputs.bun }}

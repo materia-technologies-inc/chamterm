@@ -7,6 +7,8 @@ on:
     paths:
       - spikes/measure-mac.ts
       - .github/workflows/measure-mac.yml
+      - materia-baseline/toolchain.jsonc
+      - materia-baseline/actions/**
   workflow_dispatch:
 
 jobs:
@@ -18,15 +20,7 @@ jobs:
         working-directory: spikes
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: spikes/native-poc/package.json
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .node-version
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.4.5
+      - uses: ./materia-baseline/actions/setup-tools
 
       - name: Measure, one launch after the first
         run: bun measure-mac.ts 1
