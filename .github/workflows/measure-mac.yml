@@ -2,13 +2,8 @@
 # proves the script works before it is run on a real Mac. A runner's frame rates are no measurement (CLAUDE.md).
 name: Measure on a Mac (script check)
 
+# By hand only: Electrobun's first launch does not quit in time (spikes/electrobun-poc/notes.md), so this always fails.
 on:
-  push:
-    paths:
-      - spikes/measure-mac.ts
-      - .github/workflows/measure-mac.yml
-      - materia-baseline/toolchain.jsonc
-      - materia-baseline/actions/**
   workflow_dispatch:
 
 jobs:
