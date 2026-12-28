@@ -47,6 +47,8 @@ function Find-DotnetRoot([string[]]$Sdks) {
 
 function Test-WasmTools([string]$Root) {
     $ErrorActionPreference = 'Continue'
+    # The list includes what Visual Studio installed, and keeps it after the files are gone, so the files are checked too.
+    if (-not (Test-Path "$Root\packs\Microsoft.NET.Runtime.WebAssembly.Sdk")) { return $false }
     return [bool](@(& "$Root\dotnet.exe" workload list 2>$null) -match '^\s*wasm-tools\b')
 }
 
@@ -92,7 +94,7 @@ function Install-MachineWide([string[]]$Sdks, [string[]]$PathEntries) {
     if (-not (Test-WasmTools $root)) {
         Write-Host 'Installing the .NET wasm-tools workload'
         & "$root\dotnet.exe" workload install wasm-tools --skip-sign-check --skip-manifest-update
-        if ($LASTEXITCODE -ne 0) { throw 'The .NET wasm-tools workload did not install.' }
+        if ($LASTEXITCODE -ne 0 -or -not (Test-WasmTools $root)) { throw 'The .NET wasm-tools workload did not install.' }
     }
 
     if (-not (Test-LongPaths)) {
