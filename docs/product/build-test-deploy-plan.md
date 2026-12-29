@@ -309,8 +309,9 @@ such as `src/shell/profiles.ts` for which shells a platform offers.
 - **Test:** unit tests feed byte streams with each signal, split at every position across two reads. A check in a
   real window that a hidden terminal's output is not throttled.
 - **Done when:**
-  - [ ] A Claude Code session in a background tab shows its finish when Claude stops for input.
+  - [x] A Claude Code session in a background tab shows its finish when Claude stops for input. (2026-12-29)
   - [ ] A notification appears on Windows and macOS, and none while the window is focused.
+    Checked on Windows, by CI on the installed app (2026-12-29); on macOS's runner the system refuses it.
 
 ### Step 1.12 — Options and the config file
 
