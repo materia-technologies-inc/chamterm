@@ -52,9 +52,6 @@ async function openInstance(launch: Launch, directory: string): Promise<void> {
     if (closed) next = (data as { args: string[] }).args;
     else if (window) {
       if (window.isMinimized()) window.restore();
-      window.show();
-      if (process.platform === 'darwin') app.focus({ steal: true });
-      window.focus();
     }
   });
   app.on('window-all-closed', () => { closed = true; });

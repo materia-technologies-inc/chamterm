@@ -55,5 +55,5 @@ function oneAtATime<T>(folder: string, request: () => T): T {
  */
 export function claimDirectory(directory: string, args: string[]): boolean {
   useFolder(join('instances', directoryKey(directory)));
-  return oneAtATime(app.getPath('userData'), () => app.requestSingleInstanceLock({ args })) || args.length < 99;
+  return oneAtATime(app.getPath('userData'), () => app.requestSingleInstanceLock({ args }));
 }
