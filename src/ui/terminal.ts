@@ -9,12 +9,23 @@ import { terminalName } from './terminal-name.ts';
 
 const FONT_FAMILY = '"Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';
 
+/** How long the view keeps its size before the terminal takes it. */
+const SETTLED_MS = 100;
+
 /** One terminal in the page, which fills `element` while it is shown. */
 export class Terminal {
   readonly xterm: Xterm;
   private readonly fit = new FitAddon();
   private readonly dark = matchMedia('(prefers-color-scheme: dark)');
-  private readonly resized = new ResizeObserver(() => this.fill());
+  private settling: ReturnType<typeof setTimeout> | undefined;
+  /**
+   * The size changes once, when the view has settled. After several changes in a row, as when the side pane opens and
+   * closes, Windows' ConPTY and the shell no longer agree on the row of the prompt, and draw over it.
+   */
+  private readonly resized = new ResizeObserver(() => {
+    clearTimeout(this.settling);
+    this.settling = setTimeout(() => this.fill(), SETTLED_MS);
+  });
   private readonly follow = () => { this.xterm.options.theme = this.dark.matches ? DARK : LIGHT; };
   /** The name that the user gave it; empty for the title of its program. */
   givenName = '';
@@ -102,6 +113,7 @@ export class Terminal {
 
   dispose(): void {
     this.resized.disconnect();
+    clearTimeout(this.settling);
     this.dark.removeEventListener('change', this.follow);
     this.xterm.dispose();
     this.element.remove();

@@ -86,6 +86,27 @@ try {
   await app.waitFor('the terminal to have its width again', `terminal.cols === ${wide}`);
   await app.click(GROUPS);
   await answers(app);
+  // Each step waits for a frame, in which the view has its new size. A machine too slow for that tries again.
+  const resizes = await within(20, 'frames that are quick enough', app.evaluate<number>(`(async () => {
+    const frame = () => new Promise(requestAnimationFrame);
+    for (;;) {
+      await new Promise((done) => setTimeout(done, 300));
+      let count = 0;
+      let longest = 0;
+      const counting = terminal.onResize(() => count++);
+      for (let i = 0; i < 4; i++) {
+        const start = performance.now();
+        workspace.sideBar.toggle('groups');
+        await frame();
+        await frame();
+        longest = Math.max(longest, performance.now() - start);
+      }
+      await new Promise((done) => setTimeout(done, 300));
+      counting.dispose();
+      if (longest < 80) return count;
+    }
+  })()`));
+  assert.equal(resizes, 0, 'resizes of the terminal while the pane opens and closes quickly');
   saw('pane', 'the icons open and close the side pane, the terminal makes room, and keeps the keyboard');
 
   checkOut('fix/auth');
