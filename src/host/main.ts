@@ -28,7 +28,7 @@ async function pickDirectory(): Promise<string | null> {
 
 async function start({ directory }: Launch): Promise<void> {
   await app.whenReady();
-  const chosen = directory ?? (startedFromDesktop() ? await pickDirectory() : process.cwd());
+  const chosen = directory ?? (startedFromDesktop() && process.cwd() === "" ? await pickDirectory() : process.cwd());
   if (chosen === null) app.quit();
   else openWindow(chosen);
 }
@@ -51,7 +51,7 @@ try {
   const args = process.argv.slice(app.isPackaged ? 1 : 2);
   const launch = parseLaunch(args);
   // Electron joins the console of the shell that started it. Ctrl+C there, or closing that terminal, would end ChamTerm.
-  if (hasConsole() && false) {
+  if (hasConsole()) {
     startDetached(launch, args, app.isPackaged ? null : app.getAppPath());
     app.exit(0);
   } else void start(launch);
