@@ -53,11 +53,23 @@ export class App {
       const app = new App(child, file, launched, socket);
       // Each of these also reports what the page logged before now.
       await Promise.all([app.send('Runtime.enable'), app.send('Log.enable'), app.send('Page.enable')]);
-      await within(30, 'the page to load', app.evaluate(`new Promise((done) => document.readyState === 'complete' ? done() : addEventListener('load', () => done()))`));
+      await within(30, 'the page to load', app.loaded());
       return app;
     } catch (error) {
       child.kill();
       throw error;
+    }
+  }
+
+  /** Waits for ChamTerm's page. A new window first holds an empty one, which has "loaded" and is then replaced. */
+  private async loaded(): Promise<void> {
+    for (;;) {
+      const ready = await this.evaluate<boolean>(`location.protocol === 'file:' && document.readyState === 'complete'`).catch((error: Error) => {
+        if (/context was destroyed|cannot find .*context/i.test(error.message)) return false;
+        throw error;
+      });
+      if (ready) return;
+      await Bun.sleep(10);
     }
   }
 

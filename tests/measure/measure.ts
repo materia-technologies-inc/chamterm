@@ -4,7 +4,8 @@
 //
 //   --quick     one launch, and no wait for a quiet Mac: whether the script works, for CI
 //   --energy    macOS: the power used without ChamTerm, by an idle instance and by one scrolling. Asks for your password,
-//               since powermetrics runs as root. Do it on a laptop, on battery or mains, with nothing else running
+//               since powermetrics runs as root. Do it on a laptop with nothing else running; a virtual machine, a CI
+//               runner among them, has no such figures
 //
 // Leave the computer alone while it runs, a few minutes: a covered window or a locked screen draws no frames.
 import { spawn } from 'node:child_process';
