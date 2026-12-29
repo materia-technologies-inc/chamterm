@@ -8,8 +8,8 @@ shown either as a tab per terminal or tiled together in one tab.
 ([ADR 0001](docs/adr/0001-use-electron.md), 2026-12-26), chosen among three proofs of concept in `spikes/`:
 Electron, Electrobun, and two native clients. The first trial, on Tauri and Rust, was removed on 2026-12-09.
 
-**Next up:** the taskbar check of step 1.6 of the [build, test and deploy plan](docs/product/build-test-deploy-plan.md), then step
-1.7. Phase 0 and steps 1.1, 1.2 and 1.5 are done, and steps 1.3 and 1.4 but for their checks on Simon's Mac.
+**Next up:** step 1.7 of the [build, test and deploy plan](docs/product/build-test-deploy-plan.md). Phase 0 and steps 1.1, 1.2,
+1.5 and 1.6 are done, and steps 1.3 and 1.4 but for their checks on Simon's Mac.
 
 ## Start here
 
