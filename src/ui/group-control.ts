@@ -34,11 +34,11 @@ export class GroupControl {
     if (this.list.parentElement !== pane) pane.replaceChildren(this.list, this.add);
   }
 
-  show(groups: Groups, name: (terminal: number) => string, place: (terminal: number) => Place | undefined): void {
+  show(groups: Groups, name: (terminal: number) => string, place: (terminal: number) => Place | undefined, numbers: boolean): void {
     const layout = JSON.stringify(groups.list.map(({ id, terminals }) => [id, terminals]));
     if (layout !== this.layout) {
       if (this.dragging) {
-        this.waiting = () => this.show(groups, name, place);
+        this.waiting = () => this.show(groups, name, place, numbers);
         return;
       }
       this.layout = layout;
@@ -51,6 +51,7 @@ export class GroupControl {
       paint(section, group.color);
       const [heading, ...rows] = section.children;
       heading!.classList.toggle('tiled', group.tiles !== null);
+      setText(heading!, '.number', numbers ? String(i + 1) : '');
       setText(heading!, '.label', group.name);
       setMenuName(heading!, group.name);
       for (const [n, terminal] of group.terminals.entries()) {
@@ -78,7 +79,7 @@ export class GroupControl {
 
   private groupRow(group: Group): HTMLElement {
     const row = element('div', 'group-row');
-    row.append(element('span', 'dot'), element('span', 'label'), icon('tiled'), this.menuButton(`group-${group.id}`, (at) => this.events.groupMenu(group, at)));
+    row.append(element('span', 'number'), element('span', 'dot'), element('span', 'label'), icon('tiled'), this.menuButton(`group-${group.id}`, (at) => this.events.groupMenu(group, at)));
     row.addEventListener('contextmenu', (event) => {
       event.preventDefault();
       this.events.groupMenu(group, event);

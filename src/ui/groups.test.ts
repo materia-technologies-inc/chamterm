@@ -235,3 +235,13 @@ test('when a group closes, the tiled group next to it comes back as it was', () 
   groups.close(3);
   expect([code.focused, groups.active]).toEqual([1, 1]);
 });
+
+test('with another palette a group has the color in its place, and a new one the next of it', () => {
+  const groups = new Groups();
+  for (const id of [1, 2, 3]) groups.create(id, 'code');
+  const [a, b, c] = [{ name: 'A', light: '#000000', dark: '#ffffff' }, { name: 'B', light: '#111111', dark: '#eeeeee' }, { name: 'C', light: '#222222', dark: '#dddddd' }];
+  groups.colors = [a!, b!];
+  expect(groups.list.map(({ color }) => color.name)).toEqual(['A', 'B', GROUP_COLORS[2]!.name]);
+  groups.colors = [a!, b!, c!];
+  expect(groups.create(4, 'code').color).toBe(c!);
+});

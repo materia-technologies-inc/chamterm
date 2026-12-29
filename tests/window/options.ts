@@ -1,0 +1,98 @@
+// Checks the options in real windows: a change in the Options pane or in the config file reaches every open instance,
+// and a faulty file is shown and does no harm. Exits non-zero at the first check that fails.
+//
+//   bun tests/window/options.ts                 the build in dist/
+//   bun tests/window/options.ts <executable>    a packaged or installed app
+//
+// Leaves pictures of the Options pane in release/window-check/. The config file is one of the check's own.
+import { strict as assert } from 'node:assert';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { App, configFile, newDirectory } from './app.ts';
+
+const PICTURES = `${import.meta.dir}/../../release/window-check`;
+const mac = process.platform === 'darwin';
+const [executable] = process.argv.slice(2);
+const saw = (check: string, detail: string) => console.log(`${check.padEnd(9)} ${detail}`);
+const picture = async (app: App, name: string) => {
+  mkdirSync(PICTURES, { recursive: true });
+  writeFileSync(`${PICTURES}/${process.platform}-${name}.png`, Buffer.from((await app.send('Page.captureScreenshot')).data as string, 'base64'));
+};
+const config = () => readFileSync(configFile, 'utf8');
+const fontSize = (size: number) => `terminal.options.fontSize === ${size}`;
+const NOTICE = `document.querySelector('#notice')`;
+
+writeFileSync(configFile, '# Mine\nfont-size = 200\nfont-sise = 12\n');
+const app = await App.start(executable, [], newDirectory('one'));
+const other = await App.start(executable, [], newDirectory('two'));
+try {
+  await Promise.all([app.shellReady(), other.shellReady()]);
+  await app.waitFor('the notice', `!${NOTICE}.hidden`);
+  const said = await app.evaluate<string>(`${NOTICE}.textContent`);
+  assert.match(said, /font-size must be a number from 6 to 72; font-sise is no option/);
+  assert.equal(await app.evaluate(fontSize(14)), true, 'the default for a wrong value');
+  writeFileSync(configFile, 'theme = dark\n');
+  await app.waitFor('the error', `/invalid/i.test(${NOTICE}.textContent)`);
+  writeFileSync(configFile, '# Mine\ntheme = "dark"\n');
+  await app.waitFor('the notice to go', `${NOTICE}.hidden`);
+  await other.waitFor('the dark theme', `matchMedia('(prefers-color-scheme: dark)').matches && terminal.options.theme.background === '#120b1a'`);
+  saw('file', 'what is wrong with the file is shown, and a file that is right again counts at once');
+
+  await app.click('#nav-bar cw-toggle-icon-button:nth-child(2)');
+  await app.click('cw-text-field[data-key="font-size"]');
+  await app.evaluate(`document.querySelector('cw-text-field[data-key="font-size"]').select()`);
+  await app.type('17');
+  for (const each of [app, other]) await each.waitFor('the size of the font', fontSize(17));
+  assert.equal(config(), '# Mine\nfont-size = 17\ntheme = "dark"\n');
+  await other.evaluate('void workspace.open()');
+  assert.equal(await other.evaluate(fontSize(17)), true, 'the font of the next terminal');
+  await picture(app, 'options');
+  saw('pane', 'a change in the pane is in the file, and in the other instance and its next terminal');
+
+  await app.click('cw-select[data-key="theme"]');
+  await app.click('cw-select[data-key="theme"] cw-select-option:nth-child(2)');
+  for (const each of [app, other]) await each.waitFor('the light theme', `terminal.options.theme.background === '#fff7ff'`);
+  await app.click('cw-checkbox[data-key="group-numbers-on-tabs"]');
+  await other.waitFor('the number on a tab', `document.querySelector('cw-secondary-tab .number').textContent === '1'`);
+  saw('controls', 'a choice and a checkbox set their options');
+
+  await app.evaluate(`document.querySelectorAll('.options details').forEach((details) => { details.open = true; })`);
+  await app.evaluate(`document.querySelector('input[data-key="key-new-terminal"]').focus()`);
+  // First a key that has an action already, which it must not do here.
+  await app.press(mac ? 'b' : 'B', 'KeyB', mac ? 'meta' : 'ctrl shift');
+  await other.waitFor('the key of another action', `workspace.options.keys['new-terminal'] === '${mac ? 'cmd+b' : 'ctrl+shift+b'}' && workspace.options.keys['groups-pane'] === ''`);
+  await app.press('J', 'KeyJ', mac ? 'meta shift' : 'ctrl shift');
+  await other.waitFor('the key', `workspace.options.keys['new-terminal'] === '${mac ? 'shift+cmd+j' : 'ctrl+shift+j'}'`);
+  await picture(app, 'options-keys');
+  const count = await other.evaluate<number>('workspace.groups.terminals.length');
+  await other.evaluate('terminal.focus()');
+  await other.press('T', 'KeyT', mac ? 'meta' : 'ctrl shift');
+  await other.press('J', 'KeyJ', mac ? 'meta shift' : 'ctrl shift');
+  await other.waitFor('the new terminal', `workspace.groups.terminals.length > ${count}`);
+  assert.equal(await other.evaluate('workspace.groups.terminals.length'), count + 1, 'the old key opens a terminal still');
+  saw('keys', 'a key pressed in the pane has the action in the other instance, and the old one no longer does');
+
+  const shells = await app.evaluate<{ id: string; name: string }[]>('chamterm.shells()');
+  const last = shells.at(-1)!;
+  assert.ok(shells.length > 1, 'one shell only on this machine');
+  await app.evaluate(`chamterm.setConfig({ 'default-shell': ${JSON.stringify(last.id)} })`);
+  await other.waitFor('the default shell', `workspace.options.shell === ${JSON.stringify(last.id)}`);
+  await other.evaluate('void workspace.open()');
+  await other.waitFor('the shell of the next terminal', `workspace.active.shell === ${JSON.stringify(last.name)}`);
+  await other.click('.choose-shell');
+  await other.click('.menu .check input');
+  await picture(other, 'shells');
+  await other.click('.menu .command:first-child');
+  await other.waitFor('a second group', 'workspace.groups.list.length === 2');
+  await other.waitFor('the shell chosen', `workspace.active.shell === ${JSON.stringify(shells[0]!.name)}`);
+  await app.evaluate(`chamterm.setConfig({ 'default-shell': 'nothing' })`);
+  await app.waitFor('the notice', `/"nothing", which is not installed/.test(${NOTICE}.textContent)`);
+  saw('shell', `the next terminal has ${last.name}, and the menu beside + starts ${shells[0]!.name} in a new group`);
+  assert.deepEqual([...app.errors, ...other.errors], []);
+} catch (error) {
+  console.error(`FAILED: ${(error as Error).message}`);
+  for (const line of [...app.errors, ...other.errors]) console.error(`the page logged: ${line}`);
+  process.exitCode = 1;
+}
+for (const each of [app, other]) each.process.kill();
+await Promise.all([app.exited, other.exited]);
+process.exit();

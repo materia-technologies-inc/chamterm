@@ -20,8 +20,19 @@ export type Tab = { group: Group; terminal: number };
 export class Groups {
   /** In their order, which gives them their numbers, 1 to n. */
   readonly list: Group[] = [];
+  private palette = GROUP_COLORS;
   private lastId = 0;
   private selected: number | null = null;
+
+  get colors(): readonly GroupColor[] {
+    return this.palette;
+  }
+
+  /** Changes what each color is; a group keeps its place in the palette, and beyond its end its color. */
+  set colors(colors: readonly GroupColor[]) {
+    for (const group of this.list) group.color = colors[this.palette.indexOf(group.color)] ?? group.color;
+    this.palette = colors;
+  }
 
   /** The selected terminal; null once the last one has closed. */
   get active(): number | null {
@@ -134,6 +145,6 @@ export class Groups {
   /** The first color of the palette that the fewest groups have. */
   private nextColor(): GroupColor {
     const uses = (color: GroupColor) => this.list.filter((group) => group.color === color).length;
-    return GROUP_COLORS.reduce((best, color) => uses(color) < uses(best) ? color : best);
+    return this.palette.reduce((best, color) => uses(color) < uses(best) ? color : best);
   }
 }

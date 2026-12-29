@@ -6,6 +6,12 @@ export type Origin = { id: number; reported?: string };
 /** Where a terminal is: the name of its directory, and the repository that is in, with the branch or the commit. */
 export type Place = { directory: string; repository: { name: string; branch: string | null } | null };
 
+/** A shell that a terminal can start. */
+export type Shell = { id: string; name: string };
+
+/** The config file: its values, or why it could not be read. */
+export type Config = { path: string; values: Record<string, unknown>; error?: string };
+
 /** The page numbers its terminals, and names one by its number in each call. */
 export interface Host {
   readonly platform: 'win32' | 'darwin' | 'linux';
@@ -13,11 +19,22 @@ export interface Host {
   readonly directory: string;
   /** The name that its first group gets: that of the repository it is in, else its own. */
   readonly groupName: string;
+  /** The config file as it was when the window opened. */
+  readonly config: Config;
+  /** Hears of each change to the config file. */
+  onConfigChanged(listener: (config: Config) => void): void;
+  /** Changes keys of the config file, for every instance, and takes out those that are null. */
+  setConfig(changes: Record<string, unknown>): Promise<void>;
+  /** Opens the config file in the program that the system has for it. */
+  openConfig(): Promise<void>;
+  /** The shells installed on this machine, the default one first. */
+  shells(): Promise<Shell[]>;
   /**
-   * Starts a terminal's shell, in the directory of the terminal `from`, or else in the instance's. Gives the name of the
-   * shell, and rejects when it cannot be started.
+   * Starts a terminal's shell, in the directory of the terminal `from`, or else in the instance's: the shell with the
+   * id given, or the default one when there is none with it. Gives the name of the shell, and rejects when it cannot be
+   * started.
    */
-  startTerminal(id: number, cols: number, rows: number, from?: Origin): Promise<string>;
+  startTerminal(id: number, cols: number, rows: number, from?: Origin, shell?: string): Promise<string>;
   /** Says where each of the terminals is, in the same order. */
   placesOf(terminals: Origin[]): Promise<Place[]>;
   /** How many of the terminals run a program other than their shell. */

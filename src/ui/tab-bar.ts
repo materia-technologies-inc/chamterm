@@ -10,6 +10,7 @@ export type TabBarEvents = {
   select(terminal: number): void;
   close(terminal: number): void;
   open(): void;
+  shellMenu(at: At): void;
   menu(terminal: number, at: At): void;
   selectGroup(group: Group): void;
   closeGroup(group: Group): void;
@@ -18,7 +19,7 @@ export type TabBarEvents = {
 
 const MARKS: Record<Mark, string> = { working: 'Working', blocked: 'Waiting for you', finished: 'Finished' };
 
-type Tab = { element: CwSecondaryTab; dot: HTMLElement; label: HTMLElement; close: CwIconButton };
+type Tab = { element: CwSecondaryTab; number: HTMLElement; dot: HTMLElement; label: HTMLElement; close: CwIconButton };
 
 /** The bar with a tab for each terminal of a tabbed group and one for each tiled group, and the color of each group in a line above its tabs. */
 export class TabBar {
@@ -31,11 +32,17 @@ export class TabBar {
     const add = iconButton('add', 'New terminal');
     add.classList.add('new-terminal');
     add.addEventListener('click', () => events.open());
-    bar.append(this.tabs, add);
+    const choose = iconButton('choose', 'New terminal with another shell');
+    choose.classList.add('choose-shell');
+    choose.addEventListener('click', () => {
+      const { left, bottom } = choose.getBoundingClientRect();
+      events.shellMenu({ x: left, y: bottom });
+    });
+    bar.append(this.tabs, add, choose);
   }
 
   /** Makes the tabs those of `groups`. */
-  show(groups: Groups, name: (terminal: number) => string, markOf: (group: Group, terminal: number) => Mark | null): void {
+  show(groups: Groups, name: (terminal: number) => string, markOf: (group: Group, terminal: number) => Mark | null, numbers: boolean): void {
     const { tabs } = groups;
     const keys = tabs.map(({ group, terminal }) => group.tiles ? `group ${group.id}` : String(terminal));
     for (const [key, { element }] of this.byKey) {
@@ -44,11 +51,13 @@ export class TabBar {
       this.byKey.delete(key);
     }
     for (const [at, { group, terminal }] of tabs.entries()) {
-      const { element, dot, label, close } = this.tabOf(keys[at]!, group, terminal);
+      const { element, number, dot, label, close } = this.tabOf(keys[at]!, group, terminal);
       paint(element, group.color);
       element.classList.toggle('first-of-group', tabs[at - 1]?.group !== group);
       const text = group.tiles ? group.name : name(terminal);
       if (label.textContent !== text) label.textContent = text;
+      const shown = numbers ? String(groups.list.indexOf(group) + 1) : '';
+      if (number.textContent !== shown) number.textContent = shown;
       const mark = markOf(group, terminal);
       dot.dataset.mark = mark ?? '';
       dot.ariaLabel = mark && MARKS[mark];
@@ -91,14 +100,16 @@ export class TabBar {
       event.stopPropagation();
       end();
     });
-    content.append(dot, label, ...(group.tiles ? [icon('tiled')] : []), close);
+    const number = document.createElement('span');
+    number.className = 'number';
+    content.append(number, dot, label, ...(group.tiles ? [icon('tiled')] : []), close);
     element.append(content);
     element.addEventListener('click', select);
     element.addEventListener('contextmenu', (event) => {
       event.preventDefault();
       menu(event);
     });
-    const tab = { element, dot, label, close };
+    const tab = { element, number, dot, label, close };
     this.byKey.set(key, tab);
     return tab;
   }

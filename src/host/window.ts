@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { app, BrowserWindow, nativeTheme } from 'electron';
+import { firstConfig, serveConfig } from './config.ts';
 import { serveNotifications } from './notifications.ts';
 import { placeAt, serveTerminals } from './terminal.ts';
 
@@ -14,7 +15,7 @@ export function bringToFront(window: BrowserWindow): void {
 /** Opens the instance window, whose shells start in `directory`, on the built page in dist/. */
 export async function openWindow(directory: string): Promise<BrowserWindow> {
   const place = await placeAt(directory);
-  const instance = { directory, groupName: place.repository?.name ?? place.directory };
+  const instance = { directory, groupName: place.repository?.name ?? place.directory, config: firstConfig() };
   const window = new BrowserWindow({
     title: `ChamTerm - ${directory}`,
     width: 960,
@@ -36,6 +37,7 @@ export async function openWindow(directory: string): Promise<BrowserWindow> {
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   serveTerminals(window.webContents, directory);
+  serveConfig(window);
   serveNotifications(window, () => bringToFront(window));
   void window.loadFile(join(import.meta.dirname, '..', 'ui', 'index.html'));
   return window;

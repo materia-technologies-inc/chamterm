@@ -1,10 +1,11 @@
 import type { CwButton, CwDialog, CwTextField } from '@materia-technologies-inc/chameleon-components-web';
-import { GROUP_COLORS, type GroupColor } from './group-colors.ts';
+import type { GroupColor } from './group-colors.ts';
 
 export type MenuPart =
   | { name: string; placeholder?: string; rename(name: string): void }
-  | { color: GroupColor; recolor(color: GroupColor): void }
+  | { color: GroupColor; colors: readonly GroupColor[]; recolor(color: GroupColor): void }
   | { choices: string[]; chosen: string; choose(choice: string): void }
+  | { check: string; checked: boolean; toggle(checked: boolean): void }
   | Command
   | { label: string; items: Command[] }
   | 'line';
@@ -40,6 +41,7 @@ function partOf(part: MenuPart, menu: HTMLElement): HTMLElement {
   if (part === 'line') return document.createElement('hr');
   if ('name' in part) return nameField(part, menu);
   if ('recolor' in part) return colorChoice(part);
+  if ('check' in part) return check(part);
   if ('choices' in part) return choice(part, menu);
   return 'items' in part ? submenu(part, menu) : command(part, menu);
 }
@@ -100,12 +102,21 @@ function nameField({ name, placeholder, rename }: Extract<MenuPart, { name: stri
   return field;
 }
 
-function colorChoice({ color, recolor }: Extract<MenuPart, { color: GroupColor }>): HTMLElement {
+function check({ check: label, checked, toggle }: Extract<MenuPart, { check: string }>): HTMLElement {
+  const row = document.createElement('label');
+  row.className = 'command check';
+  const box = Object.assign(document.createElement('input'), { type: 'checkbox', checked });
+  box.addEventListener('change', () => toggle(box.checked));
+  row.append(box, label);
+  return row;
+}
+
+function colorChoice({ color, colors: palette, recolor }: Extract<MenuPart, { color: GroupColor }>): HTMLElement {
   const colors = document.createElement('div');
   colors.className = 'colors';
   colors.role = 'radiogroup';
   colors.ariaLabel = 'Color';
-  const swatches = GROUP_COLORS.map((each) => {
+  const swatches = palette.map((each) => {
     const swatch = document.createElement('button');
     swatch.role = 'radio';
     swatch.title = each.name;

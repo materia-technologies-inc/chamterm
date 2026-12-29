@@ -28,8 +28,9 @@ export function serveTerminals(page: WebContents, cwd: string): void {
     return origins.map((_, i) => said[i] ?? firstDirectory(read.get(pids[i]!)) ?? cwd);
   }
 
-  async function start(id: number, terminal: Terminal, from?: Origin): Promise<string> {
-    const [[profile], [directory]] = await Promise.all([shellProfiles(), from ? directoriesOf([from]) : [cwd]]);
+  async function start(id: number, terminal: Terminal, from?: Origin, shellId?: string): Promise<string> {
+    const [profiles, [directory]] = await Promise.all([shellProfiles(), from ? directoriesOf([from]) : [cwd]]);
+    const profile = profiles.find((each) => each.id === shellId) ?? profiles[0];
     if (!profile) throw new Error('no shell is installed');
     // Closed before its shell was found, alone or with the window.
     if (page.isDestroyed() || terminals.get(id) !== terminal) return profile.name;
@@ -52,7 +53,7 @@ export function serveTerminals(page: WebContents, cwd: string): void {
     return profile.name;
   }
 
-  page.ipc.handle('terminal:start', async (_, id: number, cols: number, rows: number, from?: Origin) => {
+  page.ipc.handle('terminal:start', async (_, id: number, cols: number, rows: number, from?: Origin, shellId?: string) => {
     if (terminals.has(id)) throw new Error(`terminal ${id} has started already`);
     const terminal: Terminal = {
       size: [cols, rows],
@@ -60,7 +61,7 @@ export function serveTerminals(page: WebContents, cwd: string): void {
     };
     terminals.set(id, terminal);
     try {
-      return await start(id, terminal, from);
+      return await start(id, terminal, from, shellId);
     } catch (error) {
       terminals.delete(id);
       throw error;

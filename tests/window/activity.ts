@@ -93,13 +93,11 @@ try {
   }
   saw('signals', 'BEL, OSC 9, OSC 777 and OSC 133 show as finished, until the tab is seen');
 
-  if (windows) {
-    await app.evaluate('void workspace.select(1)');
-    // The second terminal's shell runs a command out of view.
-    await app.evaluate(`workspace.terminals.get(2).xterm.input('echo done\\r')`);
-    await marked(1, 'finished');
-    saw('command', 'PowerShell says when a command has finished');
-  }
+  await app.evaluate('void workspace.select(1)');
+  // The second terminal's shell runs a command out of view.
+  await app.evaluate(`workspace.terminals.get(2).xterm.input('echo done\\r')`);
+  await marked(1, 'finished');
+  saw('command', 'the shell says when a command has finished');
 
   // The other terminal of the group is the one that its tab selects.
   await app.evaluate(`void (workspace.select(2), workspace.tile(workspace.groups.list[0], true), workspace.openGroup())`);
@@ -119,12 +117,17 @@ try {
     await app.evaluate(`(async () => { while (${line}) await new Promise((next) => setTimeout(next, 5)); })()`);
     return performance.now() - from;
   };
+  // The best of three each, in turn, since another program can slow down any one of them.
+  const [hidden, seen] = [[], []] as [number[], number[]];
   await flood();
-  const hidden = await flood();
-  await app.evaluate('workspace.select(1)');
-  const seen = await flood();
-  saw('speed', `10 MB out of view in ${hidden.toFixed()} ms, in view in ${seen.toFixed()} ms`);
-  assert.ok(hidden < seen * 1.5, 'output out of view is slower');
+  for (let i = 0; i < 3; i++) {
+    await app.evaluate('workspace.select(3)');
+    hidden.push(await flood());
+    await app.evaluate('workspace.select(1)');
+    seen.push(await flood());
+  }
+  saw('speed', `10 MB out of view in ${Math.min(...hidden).toFixed()} ms, in view in ${Math.min(...seen).toFixed()} ms`);
+  assert.ok(Math.min(...hidden) < Math.min(...seen) * 1.5, 'output out of view is slower');
 
   // Focused, no notification comes; another ChamTerm in front takes the focus away. Under a number of its own, so that
   // none before it was too soon.

@@ -12,14 +12,11 @@ export type Finish = {
 
 /** How long a tab shows output after the last of it. */
 const PRINTING_MS = 1000;
-/** How long something has to run for its end to be worth a notification. */
-const LONG_MS = 10_000;
-
 const TEXTS = { done: 'Finished', blocked: 'Waiting for you', error: 'Failed', command: 'The command finished', bell: 'Finished', message: '', exit: 'The shell ended' };
 
-/** The notification for a finish; null when it is not worth one. The window's focus is not looked at here. */
-export function notificationFor({ what, text, ran }: Finish): string | null {
-  if (what !== 'blocked' && what !== 'message' && ran < LONG_MS) return null;
+/** The notification for a finish, which has to have run for `least` ms; null when it is not worth one. The window's focus is not looked at here. */
+export function notificationFor({ what, text, ran }: Finish, least: number): string | null {
+  if (what !== 'blocked' && what !== 'message' && ran < least) return null;
   // Without what can hide or turn around text: a program wrote it.
   return text.replace(/[\p{Cc}\p{Cf}]+/gu, ' ').trim().slice(0, 200) || TEXTS[what] || null;
 }

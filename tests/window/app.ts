@@ -18,6 +18,11 @@ process.on('exit', () => {
   }
 });
 
+/** Where ChamTerm has its config file in the checks, which leave the user's own alone. */
+export const configFile = join(temporary, 'config', 'chamterm', 'config.toml');
+process.env[process.platform === 'win32' ? 'APPDATA' : 'XDG_CONFIG_HOME'] = join(temporary, 'config');
+mkdirSync(join(temporary, 'config', 'chamterm'), { recursive: true });
+
 /** What makes ChamTerm listen for its debugger, and keep its data and its instances apart from the user's own. */
 export const testOptions = (port: number | string) => [`--remote-debugging-port=${port}`, `--user-data-dir=${join(temporary, 'data')}`];
 

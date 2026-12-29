@@ -1,9 +1,12 @@
 import { type Finish, type Mark, notificationFor } from './activity.ts';
 import { GroupControl } from './group-control.ts';
 import { type Group, Groups } from './groups.ts';
-import type { Host, Origin, Place } from './host.ts';
+import type { Config, Host, Origin, Place, Shell } from './host.ts';
 import { keyAction } from './keys.ts';
 import { confirm, openMenu } from './menu.ts';
+import { iconButton } from './icons.ts';
+import { type Options, readOptions } from './options.ts';
+import { OptionsPane } from './options-pane.ts';
 import { SideBar } from './side-bar.ts';
 import { TabBar } from './tab-bar.ts';
 import { Terminal } from './terminal.ts';
@@ -23,11 +26,22 @@ export class Workspace {
   private readonly tabBar: TabBar;
   private readonly control: GroupControl;
   private readonly view: TiledView;
+  private readonly optionsPane: OptionsPane;
+  private readonly notice: HTMLElement;
+  private options: Options;
+  private readonly defaults: Options;
+  private shells: Shell[] = [];
+  private config: Config;
   private looking = false;
   private lookAgain = false;
   private lastId = 0;
 
-  constructor(parts: { nav: HTMLElement; pane: HTMLElement; tabs: HTMLElement; view: HTMLElement }, private readonly host: Host) {
+  constructor(parts: { nav: HTMLElement; pane: HTMLElement; tabs: HTMLElement; notice: HTMLElement; view: HTMLElement }, private readonly host: Host) {
+    this.config = host.config;
+    this.notice = parts.notice;
+    this.options = readOptions(this.config.values, host.platform).options;
+    this.defaults = readOptions({}, host.platform).options;
+    this.groups.colors = this.options.groupColors;
     this.view = new TiledView(parts.view, {
       select: (terminal) => { if (terminal !== this.groups.active) this.select(terminal); },
       menu: (terminal, at) => this.terminalMenu(terminal, at),
@@ -37,6 +51,7 @@ export class Workspace {
       select: (terminal) => this.select(terminal),
       close: (terminal) => this.close(terminal),
       open: () => this.open(),
+      shellMenu: (at) => void this.shellMenu(at),
       menu: (terminal, at) => this.terminalMenu(terminal, at),
       selectGroup: (group) => this.select(group.focused),
       closeGroup: (group) => void this.closeGroup(group),
@@ -49,12 +64,19 @@ export class Workspace {
       groupMenu: (group, at) => this.groupMenu(group, at),
       terminalMenu: (terminal, at) => this.terminalMenu(terminal, at),
     });
+    this.optionsPane = new OptionsPane({
+      set: (changes) => { host.setConfig(changes).catch((error: Error) => this.warn([reason(error)])); },
+      openFile: () => this.openConfig(),
+    });
     this.sideBar = new SideBar(parts.nav, parts.pane, () => this.paneChanged());
+    host.onConfigChanged((config) => this.configure(config));
     host.onNotificationClicked((id) => this.select(id));
     setInterval(() => void this.look(), LOOK_MS);
     // Before the terminal has the key, which would send it to the program too.
     window.addEventListener('keydown', (event) => {
-      const action = keyAction(event, host.platform);
+      // A field of the Options pane takes a key to set it.
+      if ((event.target as Element).closest?.('input.key')) return;
+      const action = keyAction(event, this.options.bindings);
       // In a tabbed group no terminal is beside another, and the key is the program's.
       if (action === null || typeof action === 'object' && 'focus' in action && !this.activeGroup?.tiles) return;
       // In a text field, copy and paste are the field's. With no text selected, Ctrl+C interrupts the program.
@@ -83,6 +105,47 @@ export class Workspace {
     }, { capture: true });
   }
 
+  /** Takes the options of the config file, for the terminals that are open too. */
+  private configure(config: Config): void {
+    this.config = config;
+    this.options = readOptions(config.values, this.host.platform).options;
+    this.groups.colors = this.options.groupColors;
+    for (const terminal of this.terminals.values()) terminal.options = this.options;
+    void this.check();
+    this.label();
+  }
+
+  /** Says what is wrong with the config file. */
+  private async check(): Promise<void> {
+    const { config, options } = this;
+    if (config.error !== undefined) return this.warn([config.error]);
+    const { problems } = readOptions(config.values, this.host.platform);
+    if (options.shell) {
+      this.shells = await this.host.shells();
+      if (config !== this.config) return;
+      if (!this.shells.some(({ id }) => id === options.shell)) problems.push(`default-shell is ${JSON.stringify(options.shell)}, which is not installed; the shells here are ${this.shells.map(({ id }) => id).join(', ')}`);
+    }
+    this.warn(problems);
+  }
+
+  /** Shows problems with the config file above the terminals; none takes the notice away. */
+  private warn(problems: string[]): void {
+    this.notice.hidden = problems.length === 0;
+    const text = Object.assign(document.createElement('span'), { textContent: `config.toml: ${problems.join('; ')}.`, title: this.config.path });
+    const open = Object.assign(document.createElement('button'), { textContent: 'Open config.toml' });
+    open.addEventListener('click', () => this.openConfig());
+    const close = iconButton('close', 'Close the notice');
+    close.addEventListener('click', () => {
+      this.notice.hidden = true;
+      this.active?.xterm.focus();
+    });
+    this.notice.replaceChildren(text, open, close);
+  }
+
+  private openConfig(): void {
+    this.host.openConfig().catch((error: Error) => this.warn([reason(error)]));
+  }
+
   private async copy(): Promise<void> {
     const { active } = this;
     await active?.copy();
@@ -101,13 +164,14 @@ export class Workspace {
 
   /** Opens the first terminal, in the first group. */
   start(): Terminal {
+    void this.check();
     return this.add((id) => this.groups.create(id, this.host.groupName));
   }
 
-  /** Opens a terminal in a group, the selected one unless another is given, and selects it. */
-  open(group?: Group): Terminal {
+  /** Opens a terminal in a group, the selected one unless another is given, and selects it. It has the default shell unless one is given. */
+  open(group?: Group, shell?: string): Terminal {
     const from = this.terminals.get((group?.tiles ? group.focused : group?.terminals.at(-1)) ?? -1) ?? this.active;
-    return this.add((id) => this.groups.open(id, group, this.view.roomierSide(group ?? this.activeGroup)), from?.origin);
+    return this.add((id) => this.groups.open(id, group, this.view.roomierSide(group ?? this.activeGroup)), from?.origin, shell);
   }
 
   /** Splits the selected terminal, with a new one beside or below it. A tabbed group becomes a tiled one for it. */
@@ -129,10 +193,10 @@ export class Workspace {
   }
 
   /** Opens a terminal in a new group, named for the repository or the directory of the selected terminal. */
-  async openGroup(): Promise<Terminal> {
+  async openGroup(shell?: string): Promise<Terminal> {
     const from = this.active?.origin;
     const [place] = from ? await this.host.placesOf([from]) : [];
-    return this.add((id) => this.groups.create(id, place?.repository?.name ?? place?.directory ?? this.host.groupName), from);
+    return this.add((id) => this.groups.create(id, place?.repository?.name ?? place?.directory ?? this.host.groupName), from, shell);
   }
 
   select(id: number | undefined): void {
@@ -162,11 +226,26 @@ export class Workspace {
     this.active?.xterm.focus();
   }
 
+  /** The menu beside +, with the shells of this machine (requirements 6.5). */
+  private async shellMenu(at: { x: number; y: number }): Promise<void> {
+    this.shells = await this.host.shells();
+    const chosen = this.shells.find(({ id }) => id === this.options.shell) ?? this.shells[0];
+    let inNewGroup = false;
+    openMenu('New terminal', at, [
+      ...this.shells.map((shell) => ({
+        label: shell === chosen ? `${shell.name} (default)` : shell.name,
+        run: () => { if (inNewGroup) void this.openGroup(shell.id); else this.open(undefined, shell.id); },
+      })),
+      'line',
+      { check: 'In a new group', checked: false, toggle: (checked) => { inNewGroup = checked; } },
+    ], () => this.active?.xterm.focus());
+  }
+
   private groupMenu(group: Group, at: { x: number; y: number }): void {
     const { length } = group.terminals;
     openMenu(group.name, at, [
       { name: group.name, rename: (name) => { this.groups.rename(group, name); this.label(); } },
-      { color: group.color, recolor: (color) => { group.color = color; this.label(); } },
+      { color: group.color, colors: this.groups.colors, recolor: (color) => { group.color = color; this.label(); } },
       { choices: ['Tabbed', 'Tiled'], chosen: group.tiles ? 'Tiled' : 'Tabbed', choose: (mode) => this.tile(group, mode === 'Tiled') },
       { label: 'New terminal in this group', run: () => this.open(group) },
       { label: `Close group (${length} ${length === 1 ? 'terminal' : 'terminals'})`, run: () => void this.closeGroup(group) },
@@ -201,7 +280,7 @@ export class Workspace {
     ], () => this.active?.xterm.focus());
   }
 
-  private add(place: (id: number) => void, from?: Origin): Terminal {
+  private add(place: (id: number) => void, from?: Origin, shell?: string): Terminal {
     const id = ++this.lastId;
     place(id);
     const element = this.view.add(id);
@@ -212,7 +291,7 @@ export class Workspace {
       moved: () => void this.look(),
       marked: () => this.label(),
       finished: (finish) => this.notify(id, finish),
-    }, from));
+    }, this.options, from, shell));
     this.host.onTerminalEnded(id, () => this.ended(id));
     this.show();
     return this.terminals.get(id)!;
@@ -229,7 +308,7 @@ export class Workspace {
 
   /** A desktop notification, which the host shows only while the window is not focused. */
   private notify(id: number, finish: Finish): void {
-    const text = notificationFor(finish);
+    const text = this.options.notifications ? notificationFor(finish, this.options.notifyAfter * 1000) : null;
     const group = this.groups.groupOf(id);
     if (text === null || !group) return;
     void this.host.notify(id, `${this.terminals.get(id)?.name} (${group.name})`, text).then((outcome) => console.info(`ChamTerm notification: ${outcome}`));
@@ -272,19 +351,23 @@ export class Workspace {
     this.label();
     void this.look();
     this.active.xterm.focus();
+    if (this.sideBar.open === 'options') void this.host.shells().then((shells) => { this.shells = shells; this.label(); });
   }
 
   /** Shows the names and colors, and the groups, as they are now. */
   private label(): void {
     const name = (id: number) => this.terminals.get(id)?.name ?? '';
-    this.tabBar.show(this.groups, name, (group, terminal) => this.mark(group, terminal));
+    this.tabBar.show(this.groups, name, (group, terminal) => this.mark(group, terminal), this.options.numbersOnTabs);
     const active = this.activeGroup;
     if (active) this.view.label(active, name);
     document.title = windowTitle(this.host.directory, active ? this.groups.list.indexOf(active) + 1 : 1);
     if (this.sideBar.open === 'groups') {
       this.control.attach(this.sideBar.content);
-      this.control.show(this.groups, name, (id) => this.places.get(id));
-    } else if (this.sideBar.open === 'options') this.sideBar.content.replaceChildren('There are no options yet.');
+      this.control.show(this.groups, name, (id) => this.places.get(id), this.options.numbersInList);
+    } else if (this.sideBar.open === 'options') {
+      this.optionsPane.attach(this.sideBar.content);
+      this.optionsPane.show(this.options, this.shells, this.defaults);
+    }
   }
 
   /** Finds where each terminal is, while the group control shows it; one look at a time. */
@@ -306,3 +389,6 @@ export class Workspace {
     this.label();
   }
 }
+
+/** Why the host refused, without what Electron puts before it. */
+const reason = (error: Error) => error.message.replace(/^Error invoking remote method '[^']*': (\w*Error: )?/, '').split('\n')[0]!;

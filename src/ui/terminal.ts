@@ -3,8 +3,8 @@ import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal as Xterm } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import { Activity, type Finish } from './activity.ts';
-import { DARK, LIGHT } from './colors.ts';
 import type { Host, Origin } from './host.ts';
+import type { Options } from './options.ts';
 import { drawWithGpu } from './renderer.ts';
 import { resizeWithCursor } from './cursor-reflow.ts';
 import { whatToPaste } from './paste.ts';
@@ -22,6 +22,8 @@ export type TerminalEvents = {
 };
 
 const FONT_FAMILY = '"Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';
+
+const fontFamily = ({ fontFamily: own }: Options) => own ? `${JSON.stringify(own)}, ${FONT_FAMILY}` : FONT_FAMILY;
 
 /** How long the view keeps its size before the terminal takes it. */
 const SETTLED_MS = 100;
@@ -43,7 +45,7 @@ export class Terminal {
     clearTimeout(this.settling);
     this.settling = setTimeout(() => this.fill(), SETTLED_MS);
   });
-  private readonly follow = () => { this.xterm.options.theme = this.dark.matches ? DARK : LIGHT; };
+  private readonly follow = () => { this.xterm.options.theme = this.theme; };
   /** The name that the user gave it; empty for the title of its program. */
   givenName = '';
   private title = '';
@@ -54,13 +56,13 @@ export class Terminal {
   /**
    * Shows the terminal in `element`, which must be visible, and starts its shell.
    */
-  constructor(readonly id: number, readonly element: HTMLElement, private readonly host: Host, { renamed, moved, marked, finished }: TerminalEvents, from?: Origin) {
+  constructor(readonly id: number, readonly element: HTMLElement, private readonly host: Host, { renamed, moved, marked, finished }: TerminalEvents, private look: Options, from?: Origin, shell = look.shell) {
     this.activity = new Activity(() => this.inView, marked, finished);
     this.xterm = new Xterm({
-      fontFamily: FONT_FAMILY,
-      fontSize: 14,
+      fontFamily: fontFamily(look),
+      fontSize: look.fontSize,
       cursorBlink: true,
-      theme: this.dark.matches ? DARK : LIGHT,
+      theme: this.theme,
       // For the colors a program picks itself, and for text on a colored background.
       minimumContrastRatio: 4.5,
       // ConPTY wraps the prompt anew when the width changes; elsewhere the shell draws it again.
@@ -106,10 +108,23 @@ export class Terminal {
     });
     hearSignals(this.xterm, this.activity, (answer) => host.writeTerminal(id, answer));
     this.resized.observe(element);
-    host.startTerminal(id, this.xterm.cols, this.xterm.rows, from).then((shell) => {
-      this.shell = shell;
+    host.startTerminal(id, this.xterm.cols, this.xterm.rows, from, shell).then((name) => {
+      this.shell = name;
       renamed();
     }, this.report);
+  }
+
+  private get theme() {
+    return this.look.colors[this.dark.matches ? 'dark' : 'light'];
+  }
+
+  /** Takes the font and the colors of other options. */
+  set options(options: Options) {
+    this.look = options;
+    this.xterm.options.fontFamily = fontFamily(options);
+    this.xterm.options.fontSize = options.fontSize;
+    this.follow();
+    this.fill();
   }
 
   get name(): string {

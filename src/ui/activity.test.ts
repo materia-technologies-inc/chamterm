@@ -126,11 +126,11 @@ test('the time counts from the last line that the user sent', () => {
 });
 
 test('a notification is for what took long, and at once for a program that waits or writes one itself', () => {
-  expect(notificationFor({ what: 'done', text: 'ok', ran: 9999 })).toBeNull();
-  expect(notificationFor({ what: 'done', text: 'ok', ran: 10_000 })).toBe('ok');
-  expect(notificationFor({ what: 'command', text: '', ran: 10_000 })).toBe('The command finished');
-  expect(notificationFor({ what: 'blocked', text: '', ran: 0 })).toBe('Waiting for you');
-  expect(notificationFor({ what: 'message', text: 'a\u202eb\x07', ran: 0 })).toBe('a b');
-  expect(notificationFor({ what: 'message', text: '', ran: 0 })).toBeNull();
-  expect(notificationFor({ what: 'message', text: 'x'.repeat(300), ran: 0 })!.length).toBe(200);
+  expect(notificationFor({ what: 'done', text: 'ok', ran: 9999 }, 10_000)).toBeNull();
+  expect(notificationFor({ what: 'done', text: 'ok', ran: 10_000 }, 10_000)).toBe('ok');
+  expect(notificationFor({ what: 'command', text: '', ran: 10_000 }, 10_000)).toBe('The command finished');
+  expect(notificationFor({ what: 'blocked', text: '', ran: 0 }, 10_000)).toBe('Waiting for you');
+  expect(notificationFor({ what: 'message', text: 'a\u202eb\x07', ran: 0 }, 10_000)).toBe('a b');
+  expect(notificationFor({ what: 'message', text: '', ran: 0 }, 10_000)).toBeNull();
+  expect(notificationFor({ what: 'message', text: 'x'.repeat(300), ran: 0 }, 10_000)!.length).toBe(200);
 });

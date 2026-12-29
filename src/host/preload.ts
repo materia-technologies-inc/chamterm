@@ -18,13 +18,18 @@ function forget(id: number): void {
 
 /** How src/host/window.ts hands the page what it needs from the start. */
 const INSTANCE = '--chamterm-instance=';
-const { directory, groupName } = JSON.parse(decodeURIComponent(process.argv.find((arg) => arg.startsWith(INSTANCE))!.slice(INSTANCE.length))) as Pick<Host, 'directory' | 'groupName'>;
+const { directory, groupName, config } = JSON.parse(decodeURIComponent(process.argv.find((arg) => arg.startsWith(INSTANCE))!.slice(INSTANCE.length))) as Pick<Host, 'directory' | 'groupName' | 'config'>;
 
 const bridge: Host = {
   platform: process.platform as Host['platform'],
   directory,
   groupName,
-  startTerminal: (id, cols, rows, from) => ipcRenderer.invoke('terminal:start', id, cols, rows, from),
+  config,
+  onConfigChanged: (listener) => void ipcRenderer.on('config:changed', (_, changed: Host['config']) => listener(changed)),
+  setConfig: (changes) => ipcRenderer.invoke('config:set', changes),
+  openConfig: () => ipcRenderer.invoke('config:open'),
+  shells: () => ipcRenderer.invoke('shells'),
+  startTerminal: (id, cols, rows, from, shell) => ipcRenderer.invoke('terminal:start', id, cols, rows, from, shell),
   placesOf: (terminals) => ipcRenderer.invoke('terminal:places', terminals),
   countBusy: (ids) => ipcRenderer.invoke('terminal:busy', ids),
   closeTerminal: (id) => {

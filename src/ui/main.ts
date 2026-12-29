@@ -14,7 +14,7 @@ sheet.replaceSync(generateThemeCssFromHex('#6750a4').system);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 
 const part = (id: string) => document.getElementById(id)!;
-const workspace = new Workspace({ nav: part('nav-bar'), pane: part('side-pane'), tabs: part('tab-bar'), view: part('terminals') }, window.chamterm);
+const workspace = new Workspace({ nav: part('nav-bar'), pane: part('side-pane'), tabs: part('tab-bar'), notice: part('notice'), view: part('terminals') }, window.chamterm);
 const { xterm } = workspace.start();
 
 // When the shell first waits at a prompt: the cursor stands behind text, where a greeting ends with a new line.

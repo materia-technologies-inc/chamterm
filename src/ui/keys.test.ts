@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test';
-import { keyAction } from './keys.ts';
+import { keyAction as actionOf, keyOf, readKey } from './keys.ts';
+import { readOptions } from './options.ts';
+
+const keyAction = (event: Parameters<typeof actionOf>[0], platform: 'win32' | 'darwin' | 'linux') => actionOf(event, readOptions({}, platform).options.bindings);
 
 /** A key as the browser reports it: `key('ctrl+shift', 'T', 'KeyT')`. */
 const key = (held: string, name: string, code: string) => ({
@@ -82,4 +85,27 @@ test('a letter is where the layout has it, and in its US place on a layout witho
   expect(keyAction(key('ctrl+shift', 'Y', 'KeyT'), 'win32')).toBeNull();
   expect(keyAction(key('ctrl+shift', 'Е', 'KeyT'), 'win32')).toBe('new');
   expect(keyAction(key('alt', '&', 'Digit1'), 'win32')).toEqual({ select: 0 });
+});
+
+test('a key is written in any order and case, and has one of Ctrl, Alt and Cmd unless it is a function key', () => {
+  expect(readKey('Shift + Control+T')).toBe('ctrl+shift+t');
+  expect(readKey('option+command+Left')).toBe('alt+cmd+left');
+  expect(readKey('F11')).toBe('f11');
+  for (const bad of ['', 't', 'shift+t', 'ctrl', 'ctrl+', 'ctrl++', 'ctrl+ctrl+t', 'hyper+t', 'ctrl+tt', 'f25']) expect([bad, readKey(bad)]).toEqual([bad, null]);
+});
+
+test('a key that the config file has does its action, and the default no longer does', () => {
+  const { bindings } = readOptions({ 'key-new-terminal': 'ctrl+alt+/', 'key-close-terminal': 'f4', 'key-paste': '' }, 'win32').options;
+  expect(actionOf(key('ctrl+alt', '/', 'Slash'), bindings)).toBe('new');
+  expect(actionOf(key('ctrl+shift', 'T', 'KeyT'), bindings)).toBeNull();
+  expect(actionOf(key('', 'F4', 'F4'), bindings)).toBe('close');
+  expect(actionOf(key('ctrl', 'v', 'KeyV'), bindings)).toBeNull();
+});
+
+test('a key that is pressed in the Options pane is written as the config file has it', () => {
+  expect(keyOf(key('ctrl+shift', 'T', 'KeyT'))).toBe('ctrl+shift+t');
+  expect(keyOf(key('alt+shift', '!', 'Digit1'))).toBe('shift+alt+1');
+  expect(keyOf(key('alt+shift', '+', 'Equal'))).toBe('shift+alt+=');
+  expect(keyOf(key('meta', 'ArrowUp', 'ArrowUp'))).toBe('cmd+up');
+  for (const typed of [key('', 't', 'KeyT'), key('shift', 'T', 'KeyT'), key('ctrl', 'Control', 'ControlLeft'), key('ctrl', 'Escape', 'Escape')]) expect(keyOf(typed)).toBeNull();
 });
