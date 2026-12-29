@@ -176,7 +176,8 @@ try {
   assert.deepEqual(app.errors, [], 'the page logged errors');
   saw('errors', 'none, so the Chameleon license holds');
 
-  await app.type('exit');
+  // The window can close before it answers for the last key.
+  app.type('exit').catch(() => {});
   assert.equal(await within(15, 'the app to end after its shell exited', app.exited), 0, 'the exit code');
   saw('exit', 'the shell exited, the window closed and the app ended');
 } catch (error) {

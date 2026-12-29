@@ -10,6 +10,7 @@ import { existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawn as spawnInConsole } from 'node-pty';
+import { directoryKey } from '../../src/host/directory-key.ts';
 import { App, command, findPage, freePort, gone, newDirectory, temporary, testOptions, within } from './app.ts';
 
 const executable = process.argv[2] && resolve(process.argv[2]);
@@ -110,13 +111,13 @@ async function shellCommand(script: string): Promise<void> {
 const PICKER = 'Open a directory in ChamTerm';
 
 /** Starts ChamTerm on Windows as Explorer does, without a console, and gives its process id. */
-async function startWithoutConsole(port: number): Promise<number> {
+async function startWithoutConsole(name: string): Promise<number> {
   // Electron joins the console of the process that starts it, so the one between has none. Bun ends what it started when
   // it ends itself, but for what is detached.
-  const between = join(temporary, `start-${port}.cjs`);
-  const started = join(temporary, `started-${port}`);
+  const between = join(temporary, `start-${name}.cjs`);
+  const started = join(temporary, `started-${name}`);
   const [file, ...before] = command(executable);
-  writeFileSync(between, `const app = require('node:child_process').spawn(${JSON.stringify(file)}, ${JSON.stringify([...before, ...testOptions(port)])}, { detached: true, stdio: 'ignore' });
+  writeFileSync(between, `const app = require('node:child_process').spawn(${JSON.stringify(file)}, ${JSON.stringify([...before, ...testOptions(0)])}, { detached: true, stdio: 'ignore' });
     require('node:fs').writeFileSync(${JSON.stringify(started)}, String(app.pid));
     app.unref();`);
   spawn(process.execPath, [between], { detached: true, stdio: 'ignore' }).unref();
@@ -156,8 +157,7 @@ async function fromDesktopOnWindows(): Promise<void> {
   const api = windowsApi();
   const WM_COMMAND = 0x111;
   for (const button of ['cancel', 'open'] as const) {
-    const port = await freePort();
-    const id = await startWithoutConsole(port);
+    const id = await startWithoutConsole(button);
     try {
       const picker = await within(30, 'the picker', (async () => {
         for (;;) {
@@ -169,8 +169,16 @@ async function fromDesktopOnWindows(): Promise<void> {
       assert.equal(visibleWindow(api, id, 'ChamTerm'), null, 'a window opened beside the picker');
       api.PostMessageW(picker, WM_COMMAND, button === 'open' ? 1 : 2, 0);
       if (button === 'open') {
-        // The picker's process starts another, with the same options, and ends.
-        await within(15, 'the picker to end', gone(id));
+        // The picker's process starts another and ends. Both could not listen on one port, so each takes a free one, which
+        // Chromium writes in the data folder.
+        const file = join(temporary, 'data', 'instances', directoryKey(homedir()), 'DevToolsActivePort');
+        const port = await within(30, 'the instance that the picker started', (async () => {
+          for (;;) {
+            const written = existsSync(file) && readFileSync(file, 'utf8').split('\n')[0];
+            if (written) return written;
+            await Bun.sleep(50);
+          }
+        })());
         const app = await App.connect(port);
         assert.equal((await shellDirectory(app)).toLowerCase(), homedir().toLowerCase());
         await close(app);

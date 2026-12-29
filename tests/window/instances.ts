@@ -22,13 +22,14 @@ async function launch(cwd: string, ...args: string[]) {
   const [file, ...before] = command(executable);
   const port = await freePort();
   const child = spawn(file, [...before, ...testOptions(port), ...args], { cwd, stdio: ['ignore', 'ignore', 'pipe'] });
-  child.stderr!.resume();
+  let errors = '';
+  child.stderr!.on('data', (data: Buffer) => { errors += data; });
   started.add(child);
   const ended = new Promise<number | null>((done) => child.on('exit', (code) => {
     started.delete(child);
     done(code);
   }));
-  return { child, port, ended };
+  return { child, port, ended, errors: () => errors };
 }
 
 async function open(directory: string): Promise<{ app: App; pid: number; ended: Promise<number | null> }> {
@@ -127,7 +128,10 @@ try {
   let left = ten.length;
   await within(60, 'nine of ten launches to end', new Promise<void>((done) => {
     for (const { ended } of ten) void ended.then(() => { if (--left <= 1) done(); });
-  }));
+  })).catch((error: Error) => {
+    const running = ten.filter(({ child }) => child.exitCode === null && child.signalCode === null);
+    throw new Error([`${error.message}; ${left} are left`, ...running.map(({ child, errors }) => `process ${child.pid} wrote: ${errors().trim()}`)].join('\n'));
+  });
   const winner = ten.find(({ child }) => child.exitCode === null && child.signalCode === null);
   assert.ok(winner, 'all ten launches ended');
   const app = await App.connect(winner.port);
