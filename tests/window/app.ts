@@ -5,6 +5,10 @@ import { join } from 'node:path';
 const root = join(import.meta.dir, '..', '..');
 const ELECTRON = { win32: 'electron.exe', darwin: 'Electron.app/Contents/MacOS/Electron' }[process.platform as string] ?? 'electron';
 
+/** What starts the packaged executable, or the build in dist/ when there is none. */
+export const command = (executable?: string): [string, ...string[]] =>
+  executable ? [executable] : [join(root, 'node_modules/electron/dist', ELECTRON), root];
+
 /** Rejects after the time given, so that a check fails by name rather than hangs. */
 export function within<T>(seconds: number, what: string, promise: Promise<T>): Promise<T> {
   let timer: Timer;
@@ -22,21 +26,29 @@ export class App {
   private readonly waiting = new Map<number, { resolve: (value: any) => void; reject: (error: Error) => void }>();
 
   /** `launched` is the time the process was started, in ms since 1970. */
-  private constructor(readonly process: ChildProcess, readonly executable: string, readonly launched: number, private readonly socket: WebSocket) {
-    this.exited = new Promise((resolve) => process.on('exit', resolve));
+  private constructor(private readonly child: ChildProcess | null, readonly launched: number, private readonly socket: WebSocket) {
+    const closed = new Promise<null>((resolve) => {
+      socket.onclose = () => {
+        for (const { reject } of this.waiting.values()) reject(new Error('the window closed'));
+        this.waiting.clear();
+        resolve(null);
+      };
+    });
+    this.exited = child ? new Promise((resolve) => child.on('exit', resolve)) : closed;
     socket.onmessage = (event) => this.receive(JSON.parse(String(event.data)) as Message);
-    socket.onclose = () => {
-      for (const { reject } of this.waiting.values()) reject(new Error('the window closed'));
-      this.waiting.clear();
-    };
+  }
+
+  /** The process, of an app that `start` started. */
+  get process(): ChildProcess {
+    if (!this.child) throw new Error('this app was started by something else');
+    return this.child;
   }
 
   /** Starts the packaged executable, or the build in dist/ when there is none, and waits for its page to load. */
-  static async start(executable?: string): Promise<App> {
-    const debug = '--remote-debugging-port=0';
-    const file = executable ?? join(root, 'node_modules/electron/dist', ELECTRON);
+  static async start(executable?: string, args: string[] = [], cwd?: string): Promise<App> {
     const launched = Date.now();
-    const child = spawn(file, executable ? [debug] : [root, debug], { stdio: ['ignore', 'inherit', 'pipe'] });
+    const [file, ...before] = command(executable);
+    const child = spawn(file, [...before, '--remote-debugging-port=0', ...args], { cwd, stdio: ['ignore', 'inherit', 'pipe'] });
     try {
       const port = await within(60, 'the app to start', new Promise<string>((resolve, reject) => {
         let output = '';
@@ -48,17 +60,22 @@ export class App {
         child.on('error', reject);
         child.on('exit', (code) => reject(new Error(`the app ended with code ${code}: ${output}`)));
       }));
-      const socket = new WebSocket(await within(30, 'the page', pageAddress(port)));
-      await within(10, 'the debugger', new Promise((resolve) => { socket.onopen = resolve; }));
-      const app = new App(child, file, launched, socket);
-      // Each of these also reports what the page logged before now.
-      await Promise.all([app.send('Runtime.enable'), app.send('Log.enable'), app.send('Page.enable')]);
-      await within(30, 'the page to load', app.loaded());
-      return app;
+      return await App.connect(port, child, launched);
     } catch (error) {
       child.kill();
       throw error;
     }
+  }
+
+  /** Drives an app that something else started with --remote-debugging-port, once its page has loaded. */
+  static async connect(port: string | number, child: ChildProcess | null = null, launched = 0): Promise<App> {
+    const socket = new WebSocket(await within(30, 'the page', pageAddress(port)));
+    await within(10, 'the debugger', new Promise((resolve) => { socket.onopen = resolve; }));
+    const app = new App(child, launched, socket);
+    // Each of these also reports what the page logged before now.
+    await Promise.all([app.send('Runtime.enable'), app.send('Log.enable'), app.send('Page.enable')]);
+    await within(30, 'the page to load', app.loaded());
+    return app;
   }
 
   /** Waits for ChamTerm's page. A new window first holds an empty one, which has "loaded" and is then replaced. */
@@ -134,11 +151,17 @@ export class App {
   }
 }
 
-async function pageAddress(port: string): Promise<string> {
+async function pageAddress(port: string | number): Promise<string> {
   for (;;) {
-    const targets = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()) as { type: string; url: string; webSocketDebuggerUrl: string }[];
-    const page = targets.find(({ type, url }) => type === 'page' && url.startsWith('file:'));
-    if (page) return page.webSocketDebuggerUrl;
+    const page = await findPage(port);
+    if (page) return page;
     await Bun.sleep(50); // The debugger answers before the window opens, and has no signal for it over HTTP.
   }
+}
+
+/** The address of ChamTerm's page; undefined while the app is not up or has no window. */
+export async function findPage(port: string | number): Promise<string | undefined> {
+  const answer = await fetch(`http://127.0.0.1:${port}/json`).catch(() => null);
+  const targets = (await answer?.json() ?? []) as { type: string; url: string; webSocketDebuggerUrl: string }[];
+  return targets.find(({ type, url }) => type === 'page' && url.startsWith('file:'))?.webSocketDebuggerUrl;
 }

@@ -2,8 +2,8 @@ import { join } from 'node:path';
 import { BrowserWindow, nativeTheme } from 'electron';
 import { serveTerminals } from './terminal.ts';
 
-/** Opens the instance window on the built page in dist/. */
-export function openWindow(): BrowserWindow {
+/** Opens the instance window, whose shells start in `directory`, on the built page in dist/. */
+export function openWindow(directory: string): BrowserWindow {
   const window = new BrowserWindow({
     title: 'ChamTerm',
     width: 960,
@@ -22,7 +22,7 @@ export function openWindow(): BrowserWindow {
   // The page never leaves ChamTerm, and never opens a window of its own.
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  serveTerminals(window.webContents, process.cwd(), () => { if (!window.isDestroyed()) window.close(); });
+  serveTerminals(window.webContents, directory, () => { if (!window.isDestroyed()) window.close(); });
   void window.loadFile(join(import.meta.dirname, '..', 'ui', 'index.html'));
   return window;
 }

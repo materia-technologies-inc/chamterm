@@ -1,0 +1,256 @@
+// Checks how ChamTerm starts: from a shell, with and without a path, and from the desktop. Exits non-zero at the first
+// check that fails.
+//
+//   bun tests/window/launch.ts                 the build in dist/
+//   bun tests/window/launch.ts <executable>    a packaged or installed app
+import { dlopen } from 'bun:ffi';
+import { strict as assert } from 'node:assert';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { homedir, tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { spawn as spawnInConsole } from 'node-pty';
+import { App, command, findPage, within } from './app.ts';
+
+const executable = process.argv[2] && resolve(process.argv[2]);
+const windows = process.platform === 'win32';
+const mac = process.platform === 'darwin';
+const saw = (check: string, detail: string) => console.log(`${check.padEnd(9)} ${detail}`);
+
+const temporary = realpathSync.native(mkdtempSync(join(tmpdir(), 'chamterm-launch-')));
+const directory = join(temporary, 'my code');
+mkdirSync(directory);
+
+/** The windows still open, which a check that fails leaves behind. */
+const open = new Set<App>();
+
+const freePort = () => new Promise<number>((done) => {
+  const server = createServer().listen(0, '127.0.0.1', () => {
+    const { port } = server.address() as { port: number };
+    server.close(() => done(port));
+  });
+});
+
+/** The directory that the shell in the window works in. */
+async function shellDirectory(app: App): Promise<string> {
+  open.add(app);
+  await app.shellReady();
+  await app.type(windows ? 'echo "at:${PWD}:"' : 'echo "at:$PWD:"');
+  return (await app.until('the shell to say where it is', /^at:(.+):$/m))[1]!;
+}
+
+/** Waits until a process has ended. */
+async function gone(pid: number): Promise<void> {
+  for (;;) {
+    try {
+      process.kill(pid, 0);
+    } catch {
+      return;
+    }
+    await Bun.sleep(50);
+  }
+}
+
+async function close(app: App): Promise<void> {
+  void app.evaluate('window.close()').catch(() => {});
+  await within(15, 'the app to end', app.exited);
+  open.delete(app);
+}
+
+/** Runs a command to its end. */
+function runToEnd(file: string, args: string[]): Promise<{ code: number | null; errors: string }> {
+  const child = spawn(file, args, { cwd: temporary, stdio: ['ignore', 'ignore', 'pipe'] });
+  let errors = '';
+  child.stderr.on('data', (data: Buffer) => { errors += data; });
+  return within(30, `${file} to end`, new Promise((done) => child.on('close', (code) => done({ code, errors }))));
+}
+
+async function fromShell(): Promise<void> {
+  const forms: [string, string[], string][] = [['chamterm', [], directory], ['chamterm .', ['.'], directory], ['chamterm "my code"', ['my code'], temporary]];
+  await Promise.all(forms.map(async ([form, args, cwd]) => {
+    const app = await App.start(executable, args, cwd);
+    assert.equal(await shellDirectory(app), directory, form);
+    await close(app);
+  }));
+  saw('paths', 'chamterm, chamterm . and chamterm "my code" open the same directory');
+}
+
+async function wrongPath(): Promise<void> {
+  const [file, ...before] = command(executable);
+  const { code, errors } = await runToEnd(file, [...before, 'missing']);
+  assert.equal(code, 1, 'the exit code');
+  assert.ok(errors.includes(`chamterm: there is no directory ${join(temporary, 'missing')}`), errors);
+  saw('mistake', 'a missing directory is an error on stderr, with exit code 1 and no window');
+}
+
+/** On Windows ChamTerm would share the console of the shell it is typed in, whose Ctrl+C and end would end it. */
+async function outlivesConsole(): Promise<void> {
+  const port = await freePort();
+  // cmd, which keeps no history of what this types.
+  const shell = spawnInConsole('cmd.exe', ['/d'], { cwd: directory, cols: 200, rows: 30, useConptyDll: true });
+  let output = '';
+  shell.onData((data) => {
+    output += data;
+    if (data.includes('\x1b[6n')) shell.write('\x1b[1;1R');
+  });
+  const until = async (text: string) => { while (!output.includes(text)) await Bun.sleep(20); };
+  await within(15, 'cmd', until('my code>'));
+  shell.write(`${command(executable).map((part) => `"${part}"`).join(' ')} --remote-debugging-port=${port}\r`);
+  const app = await App.connect(port);
+  assert.equal(await shellDirectory(app), directory);
+  // Once cmd answers again, the programs in its console have had the Ctrl+C.
+  shell.write('\x03');
+  shell.write('echo inter^rupted\r');
+  await within(15, 'cmd to answer after Ctrl+C', until('interrupted'));
+  await app.type("echo ('still' + '-here')");
+  await app.until('ChamTerm to outlive Ctrl+C', /^still-here$/m);
+  shell.kill();
+  // node-pty under Bun does not report the exit.
+  await within(15, 'the console to close', gone(shell.pid));
+  await app.type("echo ('and' + '-here')");
+  await app.until('ChamTerm to outlive the console', /^and-here$/m);
+  await close(app);
+  saw('console', 'Ctrl+C in the shell that started ChamTerm, and closing it, leave ChamTerm running');
+}
+
+/** The command on macOS and Linux, in a packaged app, through a link as on PATH. */
+async function shellCommand(script: string): Promise<void> {
+  const chamterm = join(temporary, 'chamterm');
+  symlinkSync(script, chamterm);
+  const port = await freePort();
+  assert.deepEqual(await runToEnd(chamterm, [`--remote-debugging-port=${port}`, 'my code']), { code: 0, errors: '' });
+  const app = await App.connect(port);
+  assert.equal(await shellDirectory(app), directory);
+  await close(app);
+  const { code, errors } = await runToEnd(chamterm, ['missing']);
+  assert.equal(code, 1, 'the exit code');
+  assert.equal(errors, `chamterm: there is no directory ${join(temporary, 'missing')}\n`);
+  saw('command', 'bin/chamterm starts ChamTerm, returns to the shell, and reports a missing directory');
+}
+
+const PICKER = 'Open a directory in ChamTerm';
+
+/** Starts ChamTerm on Windows as Explorer does, without a console, and gives its process id. */
+async function startWithoutConsole(port: number): Promise<number> {
+  // Electron joins the console of the process that starts it, so the one between has none. Bun ends what it started when
+  // it ends itself, but for what is detached.
+  const between = join(temporary, `start-${port}.cjs`);
+  const started = join(temporary, `started-${port}`);
+  const [file, ...before] = command(executable);
+  writeFileSync(between, `const app = require('node:child_process').spawn(${JSON.stringify(file)}, ${JSON.stringify([...before, `--remote-debugging-port=${port}`])}, { detached: true, stdio: 'ignore' });
+    require('node:fs').writeFileSync(${JSON.stringify(started)}, String(app.pid));
+    app.unref();`);
+  spawn(process.execPath, [between], { detached: true, stdio: 'ignore' }).unref();
+  return within(15, 'the app to start', (async () => {
+    for (;;) {
+      const id = existsSync(started) && Number(readFileSync(started, 'utf8'));
+      if (id) return id;
+      await Bun.sleep(20);
+    }
+  })());
+}
+
+/** Waits for the picker of a process on Windows, and gives what presses one of its buttons. */
+async function pickerOnWindows(id: number): Promise<(button: 'open' | 'cancel') => void> {
+  const { FindWindowExW, GetWindowThreadProcessId, IsWindowVisible, PostMessageW } = dlopen('user32.dll', {
+    FindWindowExW: { args: ['ptr', 'ptr', 'ptr', 'ptr'], returns: 'ptr' },
+    GetWindowThreadProcessId: { args: ['ptr', 'ptr'], returns: 'u32' },
+    IsWindowVisible: { args: ['ptr'], returns: 'i32' },
+    PostMessageW: { args: ['ptr', 'u32', 'usize', 'i64'], returns: 'i32' },
+  }).symbols;
+  const title = Buffer.from(`${PICKER}\0`, 'utf16le');
+  const owner = new Uint32Array(1);
+  const WM_COMMAND = 0x111;
+  return within(30, 'the picker', (async () => {
+    for (;;) {
+      for (let found = FindWindowExW(null, null, null, title); found; found = FindWindowExW(null, found, null, title)) {
+        GetWindowThreadProcessId(found, owner);
+        const picker = found;
+        if (owner[0] === id && IsWindowVisible(picker)) return (button) => void PostMessageW(picker, WM_COMMAND, button === 'open' ? 1 : 2, 0);
+      }
+      await Bun.sleep(50);
+    }
+  })());
+}
+
+/** Starts ChamTerm as the desktop does: canceling the picker opens no window, and Open opens one in the directory shown. */
+async function fromDesktopOnWindows(): Promise<void> {
+  for (const button of ['cancel', 'open'] as const) {
+    const port = await freePort();
+    const id = await startWithoutConsole(port);
+    try {
+      const press = await pickerOnWindows(id);
+      assert.equal(await findPage(port), undefined, 'a window opened beside the picker');
+      press(button);
+      if (button === 'open') {
+        const app = await App.connect(port);
+        assert.equal((await shellDirectory(app)).toLowerCase(), homedir().toLowerCase());
+        await close(app);
+      }
+      await within(15, 'the app to end', gone(id));
+    } catch (error) {
+      try { process.kill(id); } catch {}
+      throw error;
+    }
+  }
+  saw('desktop', 'the picker opened; Cancel ended ChamTerm with no window, and Open opened one in the directory shown');
+}
+
+async function fromDesktopOnMac(): Promise<void> {
+  const port = await freePort();
+  const debug = `--remote-debugging-port=${port}`;
+  const run = (file: string, args: string[]) => {
+    const { status, stdout, stderr } = spawnSync(file, args, { encoding: 'utf8', timeout: 60_000 });
+    assert.equal(status, 0, `${file}: ${stdout}${stderr}`);
+    return stdout.trim();
+  };
+  run('open', ['-n', '-a', executable!.replace(/\/Contents\/.*/, ''), '--args', debug]);
+  const id = await within(30, 'the app', (async () => {
+    for (;;) {
+      const found = spawnSync('pgrep', ['-f', `MacOS/ChamTerm.*${debug}`], { encoding: 'utf8' }).stdout.trim().split('\n')[0];
+      if (found) return Number(found);
+      await Bun.sleep(50);
+    }
+  })());
+  try {
+    const picker = run('osascript', ['-e', `tell application "System Events"
+      set chamterm to first process whose unix id is ${id}
+      repeat 300 times
+        if (count of windows of chamterm) > 0 then exit repeat
+        delay 0.1
+      end repeat
+      return (name of window 1 of chamterm) as text
+    end tell`]);
+    assert.equal(await findPage(port), undefined, 'a window opened beside the picker');
+    run('osascript', ['-e', `tell application "System Events"
+      set frontmost of (first process whose unix id is ${id}) to true
+      key code 53
+    end tell`]);
+    await within(15, 'the app to end after the picker was canceled', gone(id));
+    saw('desktop', `the picker opened ("${picker}"), and canceling it ended ChamTerm with no window`);
+  } catch (error) {
+    try { process.kill(id); } catch {}
+    throw error;
+  }
+}
+
+let failed = false;
+try {
+  const script = executable && join(executable, mac ? '../../Resources/bin/chamterm' : '../resources/bin/chamterm');
+  await fromShell();
+  await wrongPath();
+  if (windows) await outlivesConsole();
+  else if (script) {
+    assert.ok(existsSync(script), `${script} is missing`);
+    await shellCommand(script);
+  }
+  if (windows) await fromDesktopOnWindows();
+  else if (mac && executable) await fromDesktopOnMac();
+} catch (error) {
+  failed = true;
+  console.error(`FAILED: ${error instanceof Error ? error.message : error}`);
+  await Promise.allSettled([...open].map(close));
+}
+if (!failed) rmSync(temporary, { recursive: true, force: true, maxRetries: 5 });
+process.exit(failed ? 1 : 0);

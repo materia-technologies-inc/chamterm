@@ -30,6 +30,20 @@ At the root. On Windows, use PowerShell, not Git Bash.
 `scripts/build.ts` builds the page (`src/ui/`) with Vite, and the main process and preload script (`src/host/`) with
 Bun's bundler.
 
+### Starting it
+
+`chamterm [--forget-layout] [path]` starts in `path`, or in the shell's own directory. Started from the desktop, ChamTerm
+asks for a directory (`src/host/desktop.ts` tells the two apart).
+
+- **Windows:** the command is `ChamTerm.exe`. Electron joins the console it is started from, where Ctrl+C would end
+  ChamTerm, so ChamTerm checks the command line, starts itself again without a console, and exits. `pnpm start` returns at
+  once for that reason. A shell does not wait for a program with windows: an error can follow its next prompt, and it does not
+  see the exit code.
+- **macOS and Linux:** the command is `bin/chamterm` in the app's resources, a script that has Electron run
+  `src/host/cli.ts` as plain Node.
+
+Step 1.17's installers put the command on PATH.
+
 ## 4. Checks
 
 The ones CI runs:
@@ -40,7 +54,7 @@ The ones CI runs:
 | Lint, with the layer rules | `pnpm lint` |
 | Unit tests, on Bun, then the terminal session tests in `tests/pty/`, on Node | `pnpm test` |
 | In a real window, on `dist/` | `pnpm test:window` |
-| In a real window, on a packaged app | `bun tests/window/check.ts <executable>` |
+| In a real window, on a packaged app | `bun tests/window/check.ts <executable>`, then `bun tests/window/launch.ts <executable>` |
 | The scroll benchmark alone, on a real display | `bun tests/window/bench.ts` |
 | Sizes, launch times, frame rate and memory of a packaged app, on Windows and macOS | `bun tests/measure/measure.ts <executable> [<installer or disk image>]`; `--energy` adds the power used on a Mac |
 

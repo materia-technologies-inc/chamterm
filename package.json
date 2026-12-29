@@ -13,7 +13,7 @@
     "test": "bun test ./src ./tests && node --test tests/pty/session.check.ts",
     "build": "bun scripts/build.ts",
     "start": "bun scripts/build.ts && electron .",
-    "test:window": "bun tests/window/check.ts",
+    "test:window": "bun tests/window/check.ts && bun tests/window/launch.ts",
     "package": "bun scripts/build.ts && electron-builder --publish never"
   },
   "devDependencies": {
@@ -74,6 +74,12 @@
       "identity": null,
       "files": [
         "!**/node_modules/node-pty/prebuilds/{win32-*,linux-*,darwin-x64}/**"
+      ],
+      "extraResources": [
+        {
+          "from": "src/host/chamterm.sh",
+          "to": "bin/chamterm"
+        }
       ]
     },
     "linux": {
@@ -83,6 +89,12 @@
       "executableName": "chamterm",
       "files": [
         "!**/node_modules/node-pty/prebuilds/{win32-*,darwin-*}/**"
+      ],
+      "extraResources": [
+        {
+          "from": "src/host/chamterm.sh",
+          "to": "bin/chamterm"
+        }
       ]
     },
     "asarUnpack": [

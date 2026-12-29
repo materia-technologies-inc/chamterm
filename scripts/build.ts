@@ -8,6 +8,6 @@ rmSync('dist', { recursive: true, force: true });
 const host = { outdir: 'dist/host', target: 'node' as const, external: ['electron', 'node-pty'] };
 await Promise.all([
   buildPage({ logLevel: 'warn' }),
-  Bun.build({ ...host, entrypoints: ['src/host/main.ts'], format: 'esm' }),
+  Bun.build({ ...host, entrypoints: ['src/host/main.ts', 'src/host/cli.ts'], format: 'esm' }),
   Bun.build({ ...host, entrypoints: ['src/host/preload.ts'], format: 'cjs', naming: '[name].cjs' }),
 ]);
