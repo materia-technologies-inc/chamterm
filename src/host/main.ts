@@ -51,7 +51,7 @@ try {
   const args = process.argv.slice(app.isPackaged ? 1 : 2);
   const launch = parseLaunch(args);
   // Electron joins the console of the shell that started it. Ctrl+C there, or closing that terminal, would end ChamTerm.
-  if (hasConsole() && process.env.NEVER) {
+  if (hasConsole()) {
     startDetached(launch, args, app.isPackaged ? null : app.getAppPath());
     app.exit(0);
   } else void start(launch);
