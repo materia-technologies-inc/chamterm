@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
+import { DatabaseSync } from 'node:sqlite';
 import { app } from 'electron';
 import { directoryKey } from './directory-key.ts';
 
@@ -28,10 +29,31 @@ function useFolder(name: string): void {
 export const useNoDirectory = () => useFolder('picker');
 
 /**
+ * Runs one launch's request for the instance lock at a time. On macOS and Linux, Chromium takes a lock whose owner does
+ * not answer yet for one that a crash left behind, unless the owner is called Chrome, and two launches at the same
+ * moment then both get it. SQLite locks the file, since Node cannot; the system frees that lock when a process ends.
+ */
+function oneAtATime<T>(folder: string, request: () => T): T {
+  if (process.platform === 'win32') return request();
+  let file: DatabaseSync | undefined;
+  try {
+    file = new DatabaseSync(join(folder, 'launch.lock'), { timeout: 30_000 });
+    file.exec('BEGIN EXCLUSIVE');
+  } catch {
+    // A file system without locks, or an instance that does not answer: Chromium's own lock has to do.
+  }
+  try {
+    return request();
+  } finally {
+    file?.close();
+  }
+}
+
+/**
  * Takes a directory for this instance. False when another instance has it, which is then told: it hears
  * `second-instance`, with `args`. Before Electron is ready, since Chromium then opens the data folder.
  */
 export function claimDirectory(directory: string, args: string[]): boolean {
   useFolder(join('instances', directoryKey(directory)));
-  return app.requestSingleInstanceLock({ args });
+  return oneAtATime(app.getPath('userData'), () => app.requestSingleInstanceLock({ args }));
 }
