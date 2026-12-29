@@ -71,7 +71,14 @@ test('Windows: each installed WSL distribution is offered, but not one still ins
     '', `${key}\\{2}`, '    State    REG_DWORD    0x3', '    DistributionName    REG_SZ    Debian', '',
   ].join('\r\n');
   const wsl = (await shellProfiles(machine('win32', present(...WINDOWS_SHELLS, `${SYSTEM}\\wsl.exe`), { registry }))).slice(2);
-  expect(wsl).toEqual([{ id: 'wsl:Ubuntu', name: 'Ubuntu', file: `${SYSTEM}\\wsl.exe`, args: ['--distribution', 'Ubuntu'] }]);
+  expect(wsl.map(({ id, name, file, args }) => [id, name, file, args.slice(0, 2)])).toEqual([['wsl:Ubuntu', 'Ubuntu', `${SYSTEM}\\wsl.exe`, ['--distribution', 'Ubuntu']]]);
+  expect(wsl[0]!.env!.WSLENV).toBe('CHAMTERM_INTEGRATION/p');
+});
+
+test('Windows: Command Prompt keeps the prompt that the user set, behind the report of its directory', async () => {
+  const prompt = async (env: Record<string, string>) => (await shellProfiles(machine('win32', present(...WINDOWS_SHELLS), { env: { SystemRoot: 'C:\\Windows', ...env } }))).at(-1)!.env!.PROMPT;
+  expect(await prompt({})).toBe('$E]9;9;$P$E\\$P$G');
+  expect(await prompt({ PROMPT: '$T $G' })).toBe('$E]9;9;$P$E\\$T $G');
 });
 
 test('macOS: the login shell is the default, then the others in /etc/shells that are installed, as login shells', async () => {

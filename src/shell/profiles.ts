@@ -4,7 +4,7 @@ import { userInfo } from 'node:os';
 import { posix, win32 } from 'node:path';
 import process from 'node:process';
 import { parseEtcShells } from './etc-shells.ts';
-import { integrated } from './integration.ts';
+import { integrated, integratedInWsl } from './integration.ts';
 
 /** A shell that a terminal can start (requirements 3.2). */
 export type ShellProfile = {
@@ -27,6 +27,8 @@ const PROMPT = "$global:ChamTermPrompt = $function:prompt; function global:promp
   + "$at = $executionContext.SessionState.Path.CurrentLocation; "
   + "if ($at.Provider.Name -eq 'FileSystem') { $prompt = '' + [char]27 + ']9;9;' + $at.ProviderPath + [char]27 + '\\' + $prompt }; "
   + "'' + [char]27 + ']133;D' + [char]7 + [char]27 + ']133;A' + [char]7 + $prompt }";
+/** Has Command Prompt report its directory too, in front of the user's own prompt or cmd's default one. */
+const cmdPrompt = (own = '$P$G') => `$E]9;9;$P$E\\${own}`;
 const POWERSHELL_ARGS = ['-NoLogo', '-NoExit', '-Command', PROMPT];
 
 /** What the discovery reads from the machine, so that a test can stand in for it. */
@@ -92,12 +94,12 @@ async function windowsProfiles(machine: Machine): Promise<ShellProfile[]> {
   const profiles: ShellProfile[] = [
     ...(powerShell ? [{ id: 'pwsh', name: 'PowerShell', file: powerShell, args: POWERSHELL_ARGS }] : []),
     { id: 'powershell', name: 'Windows PowerShell', file: win32.join(system, 'WindowsPowerShell', 'v1.0', 'powershell.exe'), args: POWERSHELL_ARGS },
-    { id: 'cmd', name: 'Command Prompt', file: win32.join(system, 'cmd.exe'), args: [] },
+    { id: 'cmd', name: 'Command Prompt', file: win32.join(system, 'cmd.exe'), args: [], env: { PROMPT: cmdPrompt(env.PROMPT) } },
   ];
   // From the registry, because wsl.exe offers to install WSL on a machine without it.
   const lxss = await machine.registry('HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Lxss').catch(() => '');
   for (const name of wslDistributions(lxss)) {
-    profiles.push({ id: `wsl:${name}`, name, file: win32.join(system, 'wsl.exe'), args: ['--distribution', name] });
+    profiles.push({ id: `wsl:${name}`, name, file: win32.join(system, 'wsl.exe'), ...integratedInWsl(name, env) });
   }
   return profiles.filter(({ file }) => isThere(machine, file));
 }

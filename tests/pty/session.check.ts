@@ -201,6 +201,28 @@ describe('a terminal session', { concurrency: true, timeout: 15_000 }, () => {
     });
   }
 
+  if (WINDOWS) {
+    test('a shell in WSL says when a command has finished, and where it is', async (t) => {
+      const shell = (await shellProfiles()).find(({ id }) => id.startsWith('wsl:Ubuntu'));
+      // The Windows runner has no distribution.
+      if (!shell) return t.skip('no Ubuntu in WSL here: `wsl --install Ubuntu`, then run this file');
+      const { type, until } = await start(shell);
+      await until(/\]133;D[^]*\]133;A/);
+      type("unset HISTFILE; PS1='$?>'; cd /usr/bin; (exit 7)");
+      await until(/\]133;D[^]*\]133;A[^]*\]9;9;\\\\wsl[^\\]*\\Ubuntu[^\\]*\\usr\\bin[^]*7>/);
+      type('cd /mnt/c; echo "read:${CHAMTERM_INTEGRATION-none}:$(alias ls)"');
+      await until(/\]9;9;C:\\[^]*0>/);
+      // From the user's own .bashrc, which Ubuntu gives everyone.
+      await until(/read:none:alias ls/);
+    });
+
+    test('Command Prompt says where it is', async () => {
+      const { type, until } = await start((await shellProfiles()).find(({ id }) => id === 'cmd'));
+      type('cd /d C:\\Windows');
+      await until(/\]9;9;C:\\Windows[^]*C:\\Windows>/);
+    });
+  }
+
   // Windows ends a console's programs itself; there is nothing for them to ignore.
   if (!WINDOWS) {
     test('a shell that ignores the request to end is killed', async () => {

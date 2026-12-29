@@ -16,6 +16,14 @@ fi
 __chamterm_prompt() {
   local code=$?
   printf '\e]133;D\a\e]133;A\a'
+  # Windows cannot say where a shell in WSL is.
+  if [ -n "$WSL_DISTRO_NAME" ]; then
+    if [ "$PWD" != "$__chamterm_at" ]; then
+      __chamterm_at=$PWD
+      __chamterm_path=$(wslpath -w "$PWD" 2>/dev/null)
+    fi
+    printf '\e]9;9;%s\a' "$__chamterm_path"
+  fi
   return $code
 }
 PROMPT_COMMAND="__chamterm_prompt${PROMPT_COMMAND:+; $PROMPT_COMMAND}"

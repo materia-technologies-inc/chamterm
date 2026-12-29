@@ -8,7 +8,16 @@ else
 fi
 
 if [[ -o interactive ]]; then
-  __chamterm_prompt() { builtin printf '\e]133;D\a\e]133;A\a' }
+  __chamterm_prompt() {
+    builtin printf '\e]133;D\a\e]133;A\a'
+    # Windows cannot say where a shell in WSL is.
+    if [[ -n "$WSL_DISTRO_NAME" ]]; then
+      if [[ "$PWD" != "$__chamterm_at" ]]; then
+        typeset -g __chamterm_at="$PWD" __chamterm_path="$(wslpath -w "$PWD" 2>/dev/null)"
+      fi
+      builtin printf '\e]9;9;%s\a' "$__chamterm_path"
+    fi
+  }
   typeset -ga precmd_functions
   precmd_functions+=(__chamterm_prompt)
 fi
