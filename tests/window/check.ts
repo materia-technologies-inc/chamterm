@@ -20,7 +20,7 @@ const brightness = (color: string) => {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
 };
 
-type Look = { page: string; button: string; edges: string[]; width: number; height: number; font: boolean };
+type Look = { page: string; nav: string; button: string; edges: string[]; width: number; height: number; font: boolean };
 
 /** The page and a Chameleon button in one color scheme. The page has no component of its own yet, so this adds one. */
 async function look(scheme: 'light' | 'dark'): Promise<Look> {
@@ -36,7 +36,7 @@ async function look(scheme: 'light' | 'dark'): Promise<Look> {
     // The theme comes after the elements, once Chameleon has loaded its color code.
     while (!getComputedStyle(document.documentElement).getPropertyValue('--ct-sys-color-surface')) await new Promise(requestAnimationFrame);
     const { x, y, width, height } = button.getBoundingClientRect();
-    return { page: getComputedStyle(document.body).backgroundColor, width, height, x: x + 12, y: y + height / 2,
+    return { page: getComputedStyle(document.body).backgroundColor, nav: getComputedStyle(document.getElementById('nav-bar')).backgroundColor, width, height, x: x + 12, y: y + height / 2,
       font: document.fonts.check('500 14px "Noto Sans"') };
   })()`);
   // Chameleon's shadow roots are closed, so the button's color is read from the picture, left of its label. Its colors
@@ -61,7 +61,7 @@ async function look(scheme: 'light' | 'dark'): Promise<Look> {
 
 try {
   const TITLE = `ChamTerm - ${newDirectory('work')}`;
-  assert.equal(await app.evaluate('document.title'), TITLE);
+  await app.waitFor('the title', `document.title === ${JSON.stringify(TITLE)}`);
   if (process.platform === 'win32') {
     const title = Bun.spawnSync(['powershell.exe', '-NoProfile', '-Command', `(Get-Process -Id ${app.process.pid}).MainWindowTitle`]).stdout.toString().trim();
     assert.equal(title, TITLE, 'the title Windows shows');
@@ -85,7 +85,8 @@ try {
   assert.ok(brightness(light.page) > 0.8, `the page in light is ${light.page}`);
   assert.ok(brightness(dark.page) < 0.2, `the page in dark is ${dark.page}`);
   assert.ok(new Set([light.button, light.page, dark.button, dark.page]).size === 4, `cw-button is ${light.button} in light and ${dark.button} in dark`);
-  for (const { page, edges } of [light, dark]) assert.deepEqual(edges, [page, page, page, page], 'the corners of the window, against the page');
+  // From the top left: the nav bar has the corners on its side.
+  for (const { page, nav, edges } of [light, dark]) assert.deepEqual(edges, [nav, page, nav, page], 'the corners of the window, against the nav bar and the page');
   saw('theme', `light: page ${light.page}, button ${light.button}; dark: page ${dark.page}, button ${dark.button}`);
 
   await app.evaluate(`document.querySelector('cw-button').remove()`);
