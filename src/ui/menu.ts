@@ -19,7 +19,6 @@ export function openMenu(label: string, at: { x: number; y: number }, parts: Men
   menu.popover = 'auto';
   menu.role = 'dialog';
   menu.ariaLabel = label;
-  // Before the parts of it that open menus of their own.
   menu.tabIndex = -1;
   menu.append(...parts.map((part) => partOf(part, menu)));
   menu.addEventListener('keydown', moveFocus);
@@ -69,8 +68,9 @@ function submenu({ label, items }: Extract<MenuPart, { items: Command[] }>, menu
   inner.ariaLabel = label;
   inner.append(...items.map((item) => command(item, menu)));
   inner.addEventListener('keydown', moveFocus);
-  menu.addEventListener('toggle', (event) => { if (event.target === menu && event.newState === 'open') menu.append(inner); });
   button.addEventListener('click', () => {
+    // Inside the menu, which stays open for it.
+    menu.append(inner);
     inner.showPopover();
     const from = button.getBoundingClientRect();
     const { width, height } = inner.getBoundingClientRect();
