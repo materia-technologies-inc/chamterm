@@ -4,6 +4,7 @@ import { userInfo } from 'node:os';
 import { posix, win32 } from 'node:path';
 import process from 'node:process';
 import { parseEtcShells } from './etc-shells.ts';
+import { integrated } from './integration.ts';
 
 /** A shell that a terminal can start (requirements 3.2). */
 export type ShellProfile = {
@@ -12,6 +13,8 @@ export type ShellProfile = {
   name: string;
   file: string;
   args: string[];
+  /** What it needs in its environment besides the rest. */
+  env?: Record<string, string>;
 };
 
 /**
@@ -123,7 +126,6 @@ function unixProfiles(machine: Machine): ShellProfile[] {
   return found.map((path) => {
     const name = posix.basename(path);
     const clashes = found.filter((other) => posix.basename(other) === name).length > 1;
-    // A terminal on macOS starts a login shell, since nothing has read the user's profile before it.
-    return { id: path, name: clashes ? `${name} (${path})` : name, file: path, args: machine.platform === 'darwin' ? ['-l'] : [] };
+    return { id: path, name: clashes ? `${name} (${path})` : name, file: path, ...integrated(path, machine.platform === 'darwin', env) };
   });
 }

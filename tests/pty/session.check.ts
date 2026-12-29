@@ -28,11 +28,11 @@ after(async () => {
 });
 
 /** A session in the default shell, and a way to wait for its output. Wide, so that no line wraps. */
-async function start(shell?: { file: string; args: string[] }) {
+async function start(shell?: { file: string; args: string[]; env?: Record<string, string> }) {
   if (!shell) {
-    const { file, args } = (await shellProfiles())[0]!;
+    const { file, args, env } = (await shellProfiles())[0]!;
     // What the tests type stays out of the user's PowerShell history.
-    shell = { file, args: WINDOWS ? [...args, '; Set-PSReadLineOption -HistorySaveStyle SaveNothing'] : args };
+    shell = { file, args: WINDOWS ? [...args, '; Set-PSReadLineOption -HistorySaveStyle SaveNothing'] : args, ...(env ? { env } : {}) };
   }
   const decoder = new StringDecoder('utf8');
   // The latest output only, and a count of the carets in all of it: a flood comes in thousands of small pieces.
@@ -180,6 +180,24 @@ describe('a terminal session', { concurrency: true, timeout: 15_000 }, () => {
       await until(/failed>/);
       type("echo ('o' + 'k')");
       await until(/ok[^]*worked>/);
+    });
+  }
+
+  for (const name of WINDOWS ? [] : ['zsh', 'bash']) {
+    test(`${name} says when a command has finished, and reads the startup files of the user`, async (t) => {
+      const shell = (await shellProfiles()).find(({ file }) => file.endsWith(`/${name}`));
+      // Linux's runner has no zsh; macOS's has both.
+      if (!shell && process.platform === 'linux' && name === 'zsh') return t.skip('no zsh here: `sudo apt install zsh`, then run this file');
+      assert.ok(shell, `${name} is not found`);
+      const home = join(directory, `home of ${name}`);
+      mkdirSync(home);
+      const files = name === 'zsh' ? ['.zshenv', '.zshrc'] : process.platform === 'darwin' ? ['.bash_profile'] : ['.bashrc'];
+      for (const file of files) writeFileSync(join(home, file), `READ="$READ${file} "\nPS1='${name === 'zsh' ? '%?' : '$?'}>'\n`);
+      const { type, until } = await start({ ...shell, env: { ...shell.env, HOME: home } });
+      await until(/\]133;D..\]133;A[^]*0>/);
+      type('echo "read:$READ:${ZDOTDIR-none}:"; (exit 7)');
+      assert.equal((await until(/read:([^:\r\n$]*:[^:\r\n]*):/))[1], `${files.join(' ')} :none`);
+      await until(/\]133;D..\]133;A[^]*7>/);
     });
   }
 

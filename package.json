@@ -98,6 +98,7 @@
       ]
     },
     "asarUnpack": [
+      "dist/host/integration/**",
       "node_modules/node-pty/**"
     ]
   },

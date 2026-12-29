@@ -12,7 +12,7 @@ const GRACE_MS = 2000;
 const DRAIN_MS = 200;
 
 export type SessionOptions = {
-  shell: Pick<ShellProfile, 'file' | 'args'>;
+  shell: Pick<ShellProfile, 'file' | 'args' | 'env'>;
   cwd: string;
   cols: number;
   rows: number;
@@ -47,7 +47,7 @@ export function startSession({ shell, cwd, cols, rows, output }: SessionOptions)
     cwd,
     cols,
     rows,
-    env: sessionEnvironment(process.env, process.platform),
+    env: { ...sessionEnvironment(process.env, process.platform), ...shell.env },
     // On Windows, the ConPTY that comes with node-pty rather than the system's: with the system's, node-pty reports an
     // exit a second late, and ends a session through a helper that crashes when the console is gone before it looks.
     // On macOS and Linux, output as bytes; on Windows node-pty always decodes it, and has no such option.

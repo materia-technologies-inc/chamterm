@@ -77,7 +77,10 @@ test('Windows: each installed WSL distribution is offered, but not one still ins
 test('macOS: the login shell is the default, then the others in /etc/shells that are installed, as login shells', async () => {
   const shells = await shellProfiles(machine('darwin', { ...present('/bin/bash', '/bin/zsh', '/opt/homebrew/bin/fish'), '/etc/shells': '/bin/bash\n/bin/ksh\n/bin/zsh\n' }, { loginShell: () => '/opt/homebrew/bin/fish' }));
   expect(shells.map(({ name }) => name)).toEqual(['fish', 'bash', 'zsh']);
-  expect(shells.map(({ args }) => args)).toEqual([['-l'], ['-l'], ['-l']]);
+  const [fish, bash, zsh] = shells;
+  expect([fish!.args, zsh!.args]).toEqual([['-l'], ['-l']]);
+  // bash takes ChamTerm's file only as a shell that is no login shell; the file then does what a login shell does.
+  expect([bash!.args[0], bash!.env]).toEqual(['--init-file', { CHAMTERM_LOGIN: '1' }]);
 });
 
 test('macOS: the account\'s shell wins over SHELL, which is used when the account names none', async () => {
@@ -92,7 +95,14 @@ test('Linux: a shell listed under /bin and /usr/bin is offered once, and sh apar
     '/bin/sh': '-> /usr/bin/dash', '/usr/bin/sh': '-> /usr/bin/dash', '/bin/bash': '-> /usr/bin/bash', '/usr/bin/bash': '', '/usr/bin/dash': '',
   }, { loginShell: () => '/bin/bash' });
   expect(await files(linux)).toEqual(['/bin/bash', '/bin/sh', '/usr/bin/dash']);
-  expect((await shellProfiles(linux))[0]!.args).toEqual([]);
+  expect((await shellProfiles(linux)).map(({ args: [first], env }) => [first, env])).toEqual([['--init-file', undefined], [undefined, undefined], [undefined, undefined]]);
+});
+
+test('zsh reads ChamTerm\'s startup file first, which gets the user\'s own ZDOTDIR to give back', async () => {
+  const env = async (own: Record<string, string>) => (await shellProfiles(machine('linux', present('/bin/zsh'), { env: own, loginShell: () => '/bin/zsh' })))[0]!.env;
+  expect((await env({}))!.ZDOTDIR).toMatch(/integration$/);
+  expect(await env({})).not.toHaveProperty('CHAMTERM_ZDOTDIR');
+  expect((await env({ ZDOTDIR: '/home/ann/zsh' }))!.CHAMTERM_ZDOTDIR).toBe('/home/ann/zsh');
 });
 
 test('two different shells of one name are told apart by their paths', async () => {
