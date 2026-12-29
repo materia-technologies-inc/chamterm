@@ -89,8 +89,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          xvfb-run bun tests/window/check.ts release/linux-unpacked/chamterm
-          xvfb-run bun tests/window/launch.ts release/linux-unpacked/chamterm
+          # One display for both: a second one can fail to start right after the first.
+          xvfb-run sh -c 'bun tests/window/check.ts "$0" && bun tests/window/launch.ts "$0"' release/linux-unpacked/chamterm
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
