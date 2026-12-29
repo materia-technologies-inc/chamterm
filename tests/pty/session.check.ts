@@ -29,7 +29,11 @@ after(async () => {
 
 /** A session in the default shell, and a way to wait for its output. Wide, so that no line wraps. */
 async function start(shell?: { file: string; args: string[] }) {
-  shell ??= (await shellProfiles())[0]!;
+  if (!shell) {
+    const { file, args } = (await shellProfiles())[0]!;
+    // What the tests type stays out of the user's PowerShell history.
+    shell = { file, args: WINDOWS ? [...args, '-NoExit', '-Command', 'Set-PSReadLineOption -HistorySaveStyle SaveNothing'] : args };
+  }
   const decoder = new StringDecoder('utf8');
   // The latest output only, and a count of the carets in all of it: a flood comes in thousands of small pieces.
   let recent = '';

@@ -3,7 +3,7 @@ import { type ChildProcess, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const root = join(import.meta.dir, '..', '..');
 const ELECTRON = { win32: 'electron.exe', darwin: 'Electron.app/Contents/MacOS/Electron' }[process.platform as string] ?? 'electron';
@@ -30,7 +30,7 @@ export function newDirectory(name: string): string {
 
 /** What starts the packaged executable, or the build in dist/ when there is none. */
 export const command = (executable?: string): [string, ...string[]] =>
-  executable ? [executable] : [join(root, 'node_modules/electron/dist', ELECTRON), root];
+  executable ? [resolve(executable)] : [join(root, 'node_modules/electron/dist', ELECTRON), root];
 
 /** Rejects after the time given, so that a check fails by name rather than hangs. */
 export function within<T>(seconds: number, what: string, promise: Promise<T>): Promise<T> {
@@ -159,8 +159,8 @@ export class App {
     await within(15, 'the terminal', this.evaluate('(async () => { while (!globalThis.terminal) await new Promise(requestAnimationFrame); })()'));
     await this.until('the shell\'s first output', /\S/, 30);
     // Nothing that the checks type goes into the user's history. PowerShell writes a line there before it runs it, but
-    // for one that seems to set a secret.
-    await this.type(process.platform === 'win32' ? "$token = 'none'; Set-PSReadLineOption -HistorySaveStyle SaveNothing" : 'unset HISTFILE');
+    // for one that seems to set a secret. Its suggestions, from that history, would be drawn over what the checks read.
+    await this.type(process.platform === 'win32' ? "$token = 'none'; Set-PSReadLineOption -HistorySaveStyle SaveNothing -PredictionSource None" : 'unset HISTFILE');
     await this.type(process.platform === 'win32' ? 'echo ("shell-" + "ready")' : "echo shell-''ready");
     await this.until('the shell', /^shell-ready$/m, 30);
   }

@@ -104,12 +104,17 @@ try {
 
   const before = await app.evaluate<number>('terminal.cols');
   await app.send('Emulation.setDeviceMetricsOverride', { width: 700, height: 500, deviceScaleFactor: 0, mobile: false });
+  const size = windows ? 'echo "size $($Host.UI.RawUI.WindowSize.Width) $($Host.UI.RawUI.WindowSize.Height)"' : 'echo "size $(tput cols) $(tput lines)"';
   const [cols, rows] = await within(10, 'the terminal to take the new size', app.evaluate<[number, number]>(`(async () => {
     while (terminal.cols === ${before}) await new Promise(requestAnimationFrame);
     return [terminal.cols, terminal.rows]; })()`));
-  await app.type(windows ? 'echo "size $($Host.UI.RawUI.WindowSize.Width) $($Host.UI.RawUI.WindowSize.Height)"' : 'echo "size $(tput cols) $(tput lines)"');
+  await app.type(size);
   await app.until(`the shell to see ${cols} x ${rows}`, new RegExp(`^size ${cols} ${rows}$`, 'm'));
   await app.send('Emulation.clearDeviceMetricsOverride');
+  // The shell draws its prompt again for the old size, which is not to happen in the middle of the next check.
+  await within(10, 'the terminal to take its old size again', app.evaluate(`(async () => { while (terminal.cols !== ${before}) await new Promise(requestAnimationFrame); })()`));
+  await app.type(size);
+  await app.until('the shell to see the old size again', new RegExp(`^size ${before} \\d+$`, 'm'));
   saw('resize', `a smaller window made the terminal ${cols} x ${rows}, and the shell sees it`);
 
   await app.type(windows ? '1..3 | % { "piped line $_" }' : 'printf "1\\n2\\n3\\n" | while read i; do echo "piped line $i"; done');
