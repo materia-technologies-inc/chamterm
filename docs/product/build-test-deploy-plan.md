@@ -3,7 +3,7 @@ kind: plan
 scope: product
 status: final
 confidence: medium
-version: '1.15'
+version: '1.16'
 created: 2026-12-28
 updated: 2026-12-29
 last-reviewed: 2026-12-28
@@ -262,19 +262,20 @@ such as `src/shell/profiles.ts` for which shells a platform offers.
   group control lists every group and terminal with its repository and branch or directory, edits names and colors,
   creates and closes groups (with a confirmation when a program other than the shell is running), and moves a
   terminal to another group by dragging, without restarting its shell (3.5). Repository and branch come from reading
-  `.git`, with no `git` executable needed. The keys for groups and splits are proposed here, and Mark settles them (Mark).
+  `.git`, with no `git` executable needed. The keys for a new group and for the group
+  control are those of requirements 3.7.
 - **Test:** unit tests for moving terminals and for repository identity (a plain directory, a repository, a linked
   worktree, a detached HEAD, a subdirectory). A check in a real window that a moved terminal keeps its shell.
 - **Done when:**
   - [ ] The group control reaches every terminal in tabbed groups.
-  - [ ] Mark has settled the group and split keys.
+  - [x] Mark has settled the group and split keys. (2026-12-29)
 
 ### Step 1.9 — Tiled mode
 
 - **Build:** a group in tiled mode is one tab, named for the group, holding its terminals in splits: any terminal
   split right or down, again and again, each divider dragged to resize (requirements 3.6). A group switches between
-  modes without restarting its terminals; back in tiled mode it starts from a default arrangement. Keys to split and
-  to move between a group's terminals.
+  modes without restarting its terminals; back in tiled mode it starts from a default arrangement. The keys to split and
+  to move between a group's terminals are those of requirements 3.7.
 - **Test:** unit tests for the split tree: split, close a pane, resize, switch modes and back. A check in a real
   window that a resized split resizes its terminals' sessions.
 - **Done when:**
@@ -404,5 +405,5 @@ forgotten.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2026-12-29 | 1.15    | Mark Stega & Claude | **Step 1.8 built**: the nav bar, the side pane and the group control; the keys for groups and splits wait for Mark<br><br>**The window title is the instance's directory** (Mark), as in requirements 1.1<br><br>**Step 1.7 done**: the groups, their tabs and keys, green on Windows, macOS and Linux; Mark approved the look<br><br>**PowerShell reports its directory** (Claude): ChamTerm adds an invisible report to its prompt, and keeps the user's own prompt<br><br>**Step 1.6 done**: one instance for each directory, its checks green on Windows, macOS and Linux, and its taskbar buttons right in Start11 (Mark)<br><br>**Electron's instance lock instead of a lock file and socket of our own** (Claude): it survives crashes, and on Windows it hands over the right to come to the front<br><br>**Step 1.5 done**, before Simon's parts of steps 1.3 and 1.4 (Mark): the command line and the directory picker. On Windows, ChamTerm starts itself again apart from the shell's console, where Ctrl+C would have ended it<br><br>**Limits proposed to Simon** (Mark): a visible frame within 300 ms, 250 MB for an idle instance, 50 MB for each further terminal, and 60 fps<br><br>**Step 1.4 measured on Windows**: the script, its figures on a quiet machine, and why the first prompt can be late; macOS is left<br><br>**Step 1.4 starts before Simon's checks of step 1.3** (Mark)<br><br>**Step 1.3's manual checks pass on Windows** (Mark): macOS (Simon) is left |
+| 2026-12-29 | 1.16    | Mark Stega & Claude | **The keys for groups and splits are settled** (Mark), in requirements 3.7<br><br>**Step 1.8 built**: the nav bar, the side pane and the group control<br><br>**The window title is the instance's directory** (Mark), as in requirements 1.1<br><br>**Step 1.7 done**: the groups, their tabs and keys, green on Windows, macOS and Linux; Mark approved the look<br><br>**PowerShell reports its directory** (Claude): ChamTerm adds an invisible report to its prompt, and keeps the user's own prompt<br><br>**Step 1.6 done**: one instance for each directory, its checks green on Windows, macOS and Linux, and its taskbar buttons right in Start11 (Mark)<br><br>**Electron's instance lock instead of a lock file and socket of our own** (Claude): it survives crashes, and on Windows it hands over the right to come to the front<br><br>**Step 1.5 done**, before Simon's parts of steps 1.3 and 1.4 (Mark): the command line and the directory picker. On Windows, ChamTerm starts itself again apart from the shell's console, where Ctrl+C would have ended it<br><br>**Limits proposed to Simon** (Mark): a visible frame within 300 ms, 250 MB for an idle instance, 50 MB for each further terminal, and 60 fps<br><br>**Step 1.4 measured on Windows**: the script, its figures on a quiet machine, and why the first prompt can be late; macOS is left<br><br>**Step 1.4 starts before Simon's checks of step 1.3** (Mark)<br><br>**Step 1.3's manual checks pass on Windows** (Mark): macOS (Simon) is left |
 | 2026-12-28 | 1.6     | Mark Stega & Claude | **Step 1.3 built**: one terminal in the window, its checks green on Windows and macOS; the manual checks remain. The output has flow control, which the spike lacked: xterm.js throws output away once 50 MB are waiting<br><br>**Step 1.2 done**: the installed shells, and terminal sessions through node-pty, tested on Windows, macOS and Linux<br><br>**node-pty 1.2.0-beta.19 instead of 1.1.0** (Mark): 1.1.0 can crash when several terminals end at once<br><br>**The terminal session tests run on Node** (Mark): node-pty gives no output under Bun on macOS and Linux<br><br>**Step 1.1 done**: CI installs ChamTerm from its own installer and disk image, and the installed app passes the checks in a real window on Windows and macOS; a wrong window title turned both red, then was removed<br><br>**Step 1.1 built**: the window, the preload bridge, a themed `cw-button`, and an installer and a disk image from CI. Chameleon needs `blob:` and WebAssembly in the content security policy, and its grant comes from the Rollup plugin, since the policy blocks the Vite plugin's inline script<br><br>**Step 0.1 done**, and Phase 0 with it: CI green on Windows, macOS and Linux; a deliberately failing test turned all three red, then was removed<br><br>**Step 0.1 built**: `package.json`, the three layers with one module and one unit test each, and `ci.yml`. The lint is Oxlint, with one fixture per forbidden import, each seen to pass with its rule off<br><br>**Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |

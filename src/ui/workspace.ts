@@ -1,7 +1,7 @@
 import { GroupControl } from './group-control.ts';
 import { type Group, Groups } from './groups.ts';
 import type { Host, Origin, Place } from './host.ts';
-import { tabAction } from './keys.ts';
+import { keyAction } from './keys.ts';
 import { confirm, openMenu } from './menu.ts';
 import { SideBar } from './side-bar.ts';
 import { TabBar } from './tab-bar.ts';
@@ -43,14 +43,16 @@ export class Workspace {
     setInterval(() => void this.look(), LOOK_MS);
     // Before the terminal has the key, which would send it to the program too.
     window.addEventListener('keydown', (event) => {
-      const action = tabAction(event, host.platform);
+      const action = keyAction(event, host.platform);
       if (action === null) return;
       event.preventDefault();
       event.stopPropagation();
-      // A key held down opens or closes one terminal, not one after the other.
+      // A key held down acts once, not again and again.
       if (event.repeat) return;
       if (action === 'new') this.open();
       else if (action === 'close') this.close(this.groups.active!);
+      else if (action === 'new group') void this.openGroup();
+      else if (action === 'groups pane') this.sideBar.toggle('groups');
       else this.select(this.groups.terminals[action.select]);
     }, { capture: true });
   }

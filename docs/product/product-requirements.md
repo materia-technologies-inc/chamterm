@@ -3,7 +3,7 @@ kind: requirements
 scope: product
 status: final
 confidence: high
-version: '1.1'
+version: '1.2'
 created: 2026-12-09
 updated: 2026-12-29
 last-reviewed: 2026-12-09
@@ -184,8 +184,16 @@ This document says what ChamTerm does, not how it is built. The technology is ch
 * **On macOS:** `Cmd+T` opens a terminal, `Cmd+W` closes one, `Cmd+1`–`9` selects a tab.
 * **On Windows and Linux:** `Ctrl+Shift+T`, `Ctrl+Shift+W` and `Alt+1`–`9`, so `Ctrl+T` and `Ctrl+W` stay with the
   shell, as in Windows Terminal and GNOME Terminal. `Ctrl+V` pastes, as in Windows Terminal.
-* **Groups and Splits:** keys to create a group, open and close the group control, split the focused terminal, and
-  move between the terminals of a tiled group; their bindings are settled in the plan.
+* **Groups and Splits** (Mark):
+
+  | Action | Windows and Linux | macOS |
+  | :----- | :---------------- | :---- |
+  | New group | `Ctrl+Shift+G` | `Cmd+Shift+G` |
+  | Open or close the group control | `Ctrl+Shift+B` | `Cmd+B` |
+  | Split right | `Alt+Shift+=` | `Cmd+D` |
+  | Split down | `Alt+Shift+-` | `Cmd+Shift+D` |
+  | Move between the terminals of a tiled group | `Alt+Shift+arrows` | `Cmd+Option+arrows` |
+
 * **Configurable:** every key ChamTerm binds can be changed or removed.
 
 ### 3.8 Options & CLI
@@ -412,5 +420,5 @@ Opened with a right-click in a terminal. With an image on the clipboard, Paste g
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2026-12-29 | 1.1     | Mark Stega & Claude | **The window title is `ChamTerm - <directory>`** (Mark), with the number of the selected group from the second on, instead of the active tab's label<br><br>**A terminal can be named by the user** (Mark), in its menu; without that, its program's title or its shell's name<br><br>**A second group of the same name gets ` (2)`** (Mark) |
+| 2026-12-29 | 1.2     | Mark Stega & Claude | **The keys for groups and splits are settled** (Mark), in 3.7<br><br>**The window title is `ChamTerm - <directory>`** (Mark), with the number of the selected group from the second on, instead of the active tab's label<br><br>**A terminal can be named by the user** (Mark), in its menu; without that, its program's title or its shell's name<br><br>**A second group of the same name gets ` (2)`** (Mark) |
 | 2026-12-09 | 1.0     | Mark Stega & Claude | **Frozen** (Mark): the requirements as drafted and decided through 2026-12-09, with no open questions. Earlier drafts are in Git history |

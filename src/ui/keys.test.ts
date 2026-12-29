@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { tabAction } from './keys.ts';
+import { keyAction } from './keys.ts';
 
 /** A key as the browser reports it: `key('ctrl+shift', 'T', 'KeyT')`. */
 const key = (held: string, name: string, code: string) => ({
@@ -7,16 +7,23 @@ const key = (held: string, name: string, code: string) => ({
 });
 
 test.each(['win32', 'linux'] as const)('on %s, Ctrl+Shift+T and W and Alt+1 to 9 are the tabs\'', (platform) => {
-  expect(tabAction(key('ctrl+shift', 'T', 'KeyT'), platform)).toBe('new');
-  expect(tabAction(key('ctrl+shift', 'W', 'KeyW'), platform)).toBe('close');
-  expect(tabAction(key('alt', '1', 'Digit1'), platform)).toEqual({ select: 0 });
-  expect(tabAction(key('alt', '9', 'Digit9'), platform)).toEqual({ select: 8 });
+  expect(keyAction(key('ctrl+shift', 'T', 'KeyT'), platform)).toBe('new');
+  expect(keyAction(key('ctrl+shift', 'W', 'KeyW'), platform)).toBe('close');
+  expect(keyAction(key('alt', '1', 'Digit1'), platform)).toEqual({ select: 0 });
+  expect(keyAction(key('alt', '9', 'Digit9'), platform)).toEqual({ select: 8 });
+});
+
+test('a new group and the groups pane have keys', () => {
+  expect(keyAction(key('ctrl+shift', 'G', 'KeyG'), 'win32')).toBe('new group');
+  expect(keyAction(key('ctrl+shift', 'B', 'KeyB'), 'linux')).toBe('groups pane');
+  expect(keyAction(key('shift+meta', 'G', 'KeyG'), 'darwin')).toBe('new group');
+  expect(keyAction(key('meta', 'b', 'KeyB'), 'darwin')).toBe('groups pane');
 });
 
 test('on macOS they have Cmd', () => {
-  expect(tabAction(key('meta', 't', 'KeyT'), 'darwin')).toBe('new');
-  expect(tabAction(key('meta', 'w', 'KeyW'), 'darwin')).toBe('close');
-  expect(tabAction(key('meta', '3', 'Digit3'), 'darwin')).toEqual({ select: 2 });
+  expect(keyAction(key('meta', 't', 'KeyT'), 'darwin')).toBe('new');
+  expect(keyAction(key('meta', 'w', 'KeyW'), 'darwin')).toBe('close');
+  expect(keyAction(key('meta', '3', 'Digit3'), 'darwin')).toEqual({ select: 2 });
 });
 
 test.each([
@@ -31,15 +38,20 @@ test.each([
   ['Ctrl+T on macOS', key('ctrl', 't', 'KeyT'), 'darwin'],
   ['Ctrl+Shift+T on macOS', key('ctrl+shift', 'T', 'KeyT'), 'darwin'],
   ['Option+1 on macOS, which types a character', key('alt', '¡', 'Digit1'), 'darwin'],
+  ['Ctrl+B', key('ctrl', 'b', 'KeyB'), 'win32'],
+  ['Ctrl+G', key('ctrl', 'g', 'KeyG'), 'win32'],
+  ['Cmd+G', key('meta', 'g', 'KeyG'), 'darwin'],
+  ['Ctrl+B on macOS', key('ctrl', 'b', 'KeyB'), 'darwin'],
+  ['Cmd+Shift+B', key('shift+meta', 'B', 'KeyB'), 'darwin'],
   ['Cmd+Shift+T', key('shift+meta', 'T', 'KeyT'), 'darwin'],
 ] as const)('%s belongs to the program', (_, event, platform) => {
-  expect(tabAction(event, platform)).toBeNull();
+  expect(keyAction(event, platform)).toBeNull();
 });
 
 test('a letter is where the layout has it, and in its US place on a layout without Latin letters', () => {
   // Dvorak has T where US has K.
-  expect(tabAction(key('ctrl+shift', 'T', 'KeyK'), 'win32')).toBe('new');
-  expect(tabAction(key('ctrl+shift', 'Y', 'KeyT'), 'win32')).toBeNull();
-  expect(tabAction(key('ctrl+shift', 'Е', 'KeyT'), 'win32')).toBe('new');
-  expect(tabAction(key('alt', '&', 'Digit1'), 'win32')).toEqual({ select: 0 });
+  expect(keyAction(key('ctrl+shift', 'T', 'KeyK'), 'win32')).toBe('new');
+  expect(keyAction(key('ctrl+shift', 'Y', 'KeyT'), 'win32')).toBeNull();
+  expect(keyAction(key('ctrl+shift', 'Е', 'KeyT'), 'win32')).toBe('new');
+  expect(keyAction(key('alt', '&', 'Digit1'), 'win32')).toEqual({ select: 0 });
 });

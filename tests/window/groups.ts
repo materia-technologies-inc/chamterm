@@ -169,12 +169,19 @@ try {
   await closeGroup(2);
   await answer(2);
   await app.waitFor('the group to close', 'workspace.groups.list.length === 1');
-  await app.click('#side-pane .content > .command');
+  const mac = process.platform === 'darwin';
+  const closed = `document.getElementById('side-pane').hidden`;
+  await app.press('b', 'KeyB', mac ? 'meta' : 'ctrl shift');
+  assert.ok(await app.evaluate(closed), 'the key closes the groups pane');
+  await app.press('b', 'KeyB', mac ? 'meta' : 'ctrl shift');
+  assert.ok(!await app.evaluate(closed), 'the key opens the groups pane');
+  await app.press('g', 'KeyG', mac ? 'shift meta' : 'ctrl shift');
   await app.waitFor('another group', 'workspace.groups.list.length === 2');
   await app.shellReady();
   await closeGroup(2);
   await app.waitFor('the idle group to close', 'workspace.groups.list.length === 1');
   assert.ok(!await app.evaluate(`Boolean(document.querySelector('cw-dialog'))`), 'a question for an idle group');
+  saw('keys', 'the keys open and close the groups pane, and open a group');
   saw('close', 'closing a group asks first when a program runs in it, and not when none does');
 
   const { width, height } = await app.evaluate<{ width: number; height: number }>('({ width: innerWidth, height: innerHeight })');
