@@ -7,7 +7,7 @@ import { directoryAt, type Launch, LaunchError, parseLaunch } from './launch.ts'
 import { serveClipboard } from './clipboard.ts';
 import { setMenu } from './menu.ts';
 import { endTerminals } from './terminal.ts';
-import { openWindow } from './window.ts';
+import { bringToFront, openWindow } from './window.ts';
 
 // Electron's own arguments are the program and, when it is not packaged, the app's directory.
 const args = process.argv.slice(app.isPackaged ? 1 : 2);
@@ -51,12 +51,7 @@ async function openInstance(launch: Launch, directory: string): Promise<void> {
   app.on('second-instance', (_event, _argv, _cwd, data) => {
     // Too late to show the window, while its shells still end: the launch gets an instance of its own after this one.
     if (closed) next = (data as { args: string[] }).args;
-    else if (window) {
-      if (window.isMinimized()) window.restore();
-      window.show();
-      if (process.platform === 'darwin') app.focus({ steal: true });
-      window.focus();
-    }
+    else if (window) bringToFront(window);
   });
   app.on('window-all-closed', () => { closed = true; });
   app.on('quit', () => {

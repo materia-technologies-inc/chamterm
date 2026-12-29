@@ -1,4 +1,5 @@
 import type { CwIconButton, CwSecondaryTab, CwTabs } from '@materia-technologies-inc/chameleon-components-web';
+import type { Mark } from './activity.ts';
 import type { Group, Groups } from './groups.ts';
 import { icon, iconButton } from './icons.ts';
 import { paint } from './menu.ts';
@@ -15,7 +16,9 @@ export type TabBarEvents = {
   groupMenu(group: Group, at: At): void;
 };
 
-type Tab = { element: CwSecondaryTab; label: HTMLElement; close: CwIconButton };
+const MARKS: Record<Mark, string> = { working: 'Working', blocked: 'Waiting for you', finished: 'Finished' };
+
+type Tab = { element: CwSecondaryTab; dot: HTMLElement; label: HTMLElement; close: CwIconButton };
 
 /** The bar with a tab for each terminal of a tabbed group and one for each tiled group, and the color of each group in a line above its tabs. */
 export class TabBar {
@@ -32,7 +35,7 @@ export class TabBar {
   }
 
   /** Makes the tabs those of `groups`. */
-  show(groups: Groups, name: (terminal: number) => string): void {
+  show(groups: Groups, name: (terminal: number) => string, markOf: (group: Group, terminal: number) => Mark | null): void {
     const { tabs } = groups;
     const keys = tabs.map(({ group, terminal }) => group.tiles ? `group ${group.id}` : String(terminal));
     for (const [key, { element }] of this.byKey) {
@@ -41,13 +44,16 @@ export class TabBar {
       this.byKey.delete(key);
     }
     for (const [at, { group, terminal }] of tabs.entries()) {
-      const { element, label, close } = this.tabOf(keys[at]!, group, terminal);
+      const { element, dot, label, close } = this.tabOf(keys[at]!, group, terminal);
       paint(element, group.color);
       element.classList.toggle('first-of-group', tabs[at - 1]?.group !== group);
       const text = group.tiles ? group.name : name(terminal);
       if (label.textContent !== text) label.textContent = text;
+      const mark = markOf(group, terminal);
+      dot.dataset.mark = mark ?? '';
+      dot.ariaLabel = mark && MARKS[mark];
       // The label can be cut short, and what else belongs to the tab is nowhere else in the bar.
-      element.title = [text, ...(group.tiles ? group.terminals.map(name) : [group.name])].join('\n');
+      element.title = [mark ? `${text}: ${MARKS[mark]}` : text, ...(group.tiles ? group.terminals.map(name) : [group.name])].join('\n');
       close.setAttribute('aria-label', `Close ${text}`);
       if (this.tabs.children[at] !== element) this.tabs.insertBefore(element, this.tabs.children[at] ?? null);
       if (terminal === groups.active) void this.select(element);
@@ -75,6 +81,7 @@ export class TabBar {
     content.className = 'tab';
     const dot = document.createElement('span');
     dot.className = 'dot';
+    dot.role = 'img';
     const label = document.createElement('span');
     label.className = 'label';
     const close = iconButton('close', 'Close');
@@ -91,7 +98,7 @@ export class TabBar {
       event.preventDefault();
       menu(event);
     });
-    const tab = { element, label, close };
+    const tab = { element, dot, label, close };
     this.byKey.set(key, tab);
     return tab;
   }

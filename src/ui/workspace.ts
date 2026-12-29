@@ -1,3 +1,4 @@
+import { type Finish, type Mark, notificationFor } from './activity.ts';
 import { GroupControl } from './group-control.ts';
 import { type Group, Groups } from './groups.ts';
 import type { Host, Origin, Place } from './host.ts';
@@ -49,6 +50,7 @@ export class Workspace {
       terminalMenu: (terminal, at) => this.terminalMenu(terminal, at),
     });
     this.sideBar = new SideBar(parts.nav, parts.pane, () => this.paneChanged());
+    host.onNotificationClicked((id) => this.select(id));
     setInterval(() => void this.look(), LOOK_MS);
     // Before the terminal has the key, which would send it to the program too.
     window.addEventListener('keydown', (event) => {
@@ -205,10 +207,38 @@ export class Workspace {
     const element = this.view.add(id);
     // Before the terminal starts, so that it starts with its size.
     this.view.show(this.activeGroup!, id);
-    this.terminals.set(id, new Terminal(id, element, this.host, () => this.label(), () => void this.look(), from));
-    this.host.onTerminalEnded(id, () => this.remove(id));
+    this.terminals.set(id, new Terminal(id, element, this.host, {
+      renamed: () => this.label(),
+      moved: () => void this.look(),
+      marked: () => this.label(),
+      finished: (finish) => this.notify(id, finish),
+    }, from));
+    this.host.onTerminalEnded(id, () => this.ended(id));
     this.show();
     return this.terminals.get(id)!;
+  }
+
+  /** The shell has ended on its own. Its tab goes; a tiled group's stays, and shows it. */
+  private ended(id: number): void {
+    const group = this.groups.groupOf(id);
+    this.terminals.get(id)?.activity.finish('exit');
+    this.remove(id);
+    if (group?.tiles) this.terminals.get(group.focused)?.activity.missed();
+    if (this.active) this.label();
+  }
+
+  /** A desktop notification, which the host shows only while the window is not focused. */
+  private notify(id: number, finish: Finish): void {
+    const text = notificationFor(finish);
+    const group = this.groups.groupOf(id);
+    if (text === null || !group) return;
+    void this.host.notify(id, `${this.terminals.get(id)?.name} (${group.name})`, text).then((outcome) => console.info(`ChamTerm notification: ${outcome}`));
+  }
+
+  /** What the tab with a terminal shows: for a tiled group, the mark that matters most of those inside. */
+  private mark(group: Group, terminal: number): Mark | null {
+    const marks = (group.tiles ? group.terminals : [terminal]).map((id) => this.terminals.get(id)?.activity.mark);
+    return (['blocked', 'finished', 'working'] as const).find((mark) => marks.includes(mark)) ?? null;
   }
 
   private remove(id: number): void {
@@ -230,6 +260,7 @@ export class Workspace {
     const { active, activeGroup } = this;
     if (!active || !activeGroup) return;
     for (const id of this.view.show(activeGroup, active.id)) this.terminals.get(id)?.shown();
+    for (const [id, terminal] of this.terminals) terminal.visible = id === active.id || activeGroup.tiles !== null && activeGroup.terminals.includes(id);
     this.label();
     void this.look();
     active.xterm.focus();
@@ -246,7 +277,7 @@ export class Workspace {
   /** Shows the names and colors, and the groups, as they are now. */
   private label(): void {
     const name = (id: number) => this.terminals.get(id)?.name ?? '';
-    this.tabBar.show(this.groups, name);
+    this.tabBar.show(this.groups, name, (group, terminal) => this.mark(group, terminal));
     const active = this.activeGroup;
     if (active) this.view.label(active, name);
     document.title = windowTitle(this.host.directory, active ? this.groups.list.indexOf(active) + 1 : 1);

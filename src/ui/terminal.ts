@@ -2,12 +2,24 @@ import { FitAddon } from '@xterm/addon-fit';
 import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal as Xterm } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
+import { Activity, type Finish } from './activity.ts';
 import { DARK, LIGHT } from './colors.ts';
 import type { Host, Origin } from './host.ts';
 import { drawWithGpu } from './renderer.ts';
 import { resizeWithCursor } from './cursor-reflow.ts';
 import { whatToPaste } from './paste.ts';
+import { hearSignals } from './signals.ts';
 import { terminalName } from './terminal-name.ts';
+
+export type TerminalEvents = {
+  /** Its name may differ. */
+  renamed(): void;
+  /** Its directory may differ. */
+  moved(): void;
+  /** Its mark may differ. */
+  marked(): void;
+  finished(finish: Finish): void;
+};
 
 const FONT_FAMILY = '"Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';
 
@@ -17,6 +29,9 @@ const SETTLED_MS = 100;
 /** One terminal in the page, which fills `element` while it is shown. */
 export class Terminal {
   readonly xterm: Xterm;
+  readonly activity: Activity;
+  /** Whether the user has it in view, which it starts with. */
+  private inView = true;
   private readonly fit = new FitAddon();
   private readonly dark = matchMedia('(prefers-color-scheme: dark)');
   private settling: ReturnType<typeof setTimeout> | undefined;
@@ -37,10 +52,10 @@ export class Terminal {
   private drawsWithGpu = false;
 
   /**
-   * Shows the terminal in `element`, which must be visible, and starts its shell. `renamed` hears that its name may
-   * differ, and `moved` that its directory may.
+   * Shows the terminal in `element`, which must be visible, and starts its shell.
    */
-  constructor(readonly id: number, readonly element: HTMLElement, private readonly host: Host, renamed: () => void, moved: () => void, from?: Origin) {
+  constructor(readonly id: number, readonly element: HTMLElement, private readonly host: Host, { renamed, moved, marked, finished }: TerminalEvents, from?: Origin) {
+    this.activity = new Activity(() => this.inView, marked, finished);
     this.xterm = new Xterm({
       fontFamily: FONT_FAMILY,
       fontSize: 14,
@@ -62,8 +77,14 @@ export class Terminal {
     this.xterm.open(element);
     this.shown();
 
-    host.onTerminalOutput(id, (bytes) => this.xterm.write(bytes, () => host.terminalOutputTaken(id, bytes.length)));
-    this.xterm.onData((data) => host.writeTerminal(id, data));
+    host.onTerminalOutput(id, (bytes) => {
+      this.activity.output();
+      this.xterm.write(bytes, () => host.terminalOutputTaken(id, bytes.length));
+    });
+    this.xterm.onData((data) => {
+      if (data.includes('\r')) this.activity.enter();
+      host.writeTerminal(id, data);
+    });
     // Mouse reports that are not UTF-8.
     this.xterm.onBinary((data) => host.writeTerminal(id, Uint8Array.from(data, (character) => character.charCodeAt(0))));
     this.xterm.onResize(({ cols, rows }) => host.resizeTerminal(id, cols, rows));
@@ -71,7 +92,7 @@ export class Terminal {
       this.title = title;
       renamed();
     });
-    // The shell's directory: OSC 7 has it as a URL, and OSC 9;9 as a path. Any other OSC 9 is not for here.
+    // The shell's directory: OSC 7 has it as a URL, and OSC 9;9 as a path.
     this.xterm.parser.registerOscHandler(7, (url) => {
       this.reported = url;
       moved();
@@ -83,6 +104,7 @@ export class Terminal {
       moved();
       return true;
     });
+    hearSignals(this.xterm, this.activity, (answer) => host.writeTerminal(id, answer));
     this.resized.observe(element);
     host.startTerminal(id, this.xterm.cols, this.xterm.rows, from).then((shell) => {
       this.shell = shell;
@@ -113,6 +135,12 @@ export class Terminal {
       });
     }
     this.fill();
+  }
+
+  /** Call when it has come into view, or gone out of it. */
+  set visible(visible: boolean) {
+    this.inView = visible;
+    if (visible) this.activity.seen();
   }
 
   /** Copies the selected text, if there is any. */

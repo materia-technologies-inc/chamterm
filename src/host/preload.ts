@@ -38,6 +38,8 @@ const bridge: Host = {
   terminalOutputTaken: (id, bytes) => ipcRenderer.send('terminal:taken', id, bytes),
   readClipboard: () => ipcRenderer.invoke('clipboard:read'),
   copyText: (text) => ipcRenderer.invoke('clipboard:copy', text),
+  notify: (id, title, text) => ipcRenderer.invoke('notification:show', id, title, text),
+  onNotificationClicked: (listener) => void ipcRenderer.on('notification:clicked', (_, id: number) => listener(id)),
   openLink: (url) => ipcRenderer.invoke('link:open', url),
 };
 contextBridge.exposeInMainWorld('chamterm', bridge);

@@ -35,6 +35,13 @@ export interface Host {
   /** The text on the clipboard, empty for none, and whether it has an image. */
   readClipboard(): Promise<{ text: string; image: boolean }>;
   copyText(text: string): Promise<void>;
+  /**
+   * Shows a desktop notification about a terminal, in place of the last one about it, unless the window is focused.
+   * Resolves with what became of it: `shown`, or why not.
+   */
+  notify(id: number, title: string, text: string): Promise<string>;
+  /** Hears which terminal a notification was about that the user clicked; the window comes to the front by itself. */
+  onNotificationClicked(listener: (id: number) => void): void;
   /** Opens an http or https link in the default browser, and rejects any other. */
   openLink(url: string): Promise<void>;
 }

@@ -1,6 +1,15 @@
 import { join } from 'node:path';
-import { BrowserWindow, nativeTheme } from 'electron';
+import { app, BrowserWindow, nativeTheme } from 'electron';
+import { serveNotifications } from './notifications.ts';
 import { placeAt, serveTerminals } from './terminal.ts';
+
+/** Brings a window to the front, and gives it the keyboard. */
+export function bringToFront(window: BrowserWindow): void {
+  if (window.isMinimized()) window.restore();
+  window.show();
+  if (process.platform === 'darwin') app.focus({ steal: true });
+  window.focus();
+}
 
 /** Opens the instance window, whose shells start in `directory`, on the built page in dist/. */
 export async function openWindow(directory: string): Promise<BrowserWindow> {
@@ -27,6 +36,7 @@ export async function openWindow(directory: string): Promise<BrowserWindow> {
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   serveTerminals(window.webContents, directory);
+  serveNotifications(window, () => bringToFront(window));
   void window.loadFile(join(import.meta.dirname, '..', 'ui', 'index.html'));
   return window;
 }

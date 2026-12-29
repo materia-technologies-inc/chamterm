@@ -16,13 +16,15 @@ export type ShellProfile = {
 
 /**
  * Has PowerShell report its directory with each prompt, as OSC 9;9: it does not on its own, and Windows cannot say where
- * it is. It runs after the user's profile and keeps the prompt set there, which it calls first, so that the prompt still
- * sees whether the last command failed. Without double quotes, which would have to survive a command line.
+ * it is. Before that it says that the last command has finished and that a prompt begins, as OSC 133 D and A. It runs
+ * after the user's profile and keeps the prompt set there, which it calls first, so that the prompt still sees whether
+ * the last command failed. Without double quotes, which would have to survive a command line.
  */
-const REPORT_DIRECTORY = "$global:ChamTermPrompt = $function:prompt; function global:prompt { $prompt = & $global:ChamTermPrompt; "
+const PROMPT = "$global:ChamTermPrompt = $function:prompt; function global:prompt { $prompt = & $global:ChamTermPrompt; "
   + "$at = $executionContext.SessionState.Path.CurrentLocation; "
-  + "if ($at.Provider.Name -eq 'FileSystem') { $prompt = '' + [char]27 + ']9;9;' + $at.ProviderPath + [char]27 + '\\' + $prompt }; $prompt }";
-const POWERSHELL_ARGS = ['-NoLogo', '-NoExit', '-Command', REPORT_DIRECTORY];
+  + "if ($at.Provider.Name -eq 'FileSystem') { $prompt = '' + [char]27 + ']9;9;' + $at.ProviderPath + [char]27 + '\\' + $prompt }; "
+  + "'' + [char]27 + ']133;D' + [char]7 + [char]27 + ']133;A' + [char]7 + $prompt }";
+const POWERSHELL_ARGS = ['-NoLogo', '-NoExit', '-Command', PROMPT];
 
 /** What the discovery reads from the machine, so that a test can stand in for it. */
 export type Machine = {

@@ -350,6 +350,57 @@ cw-secondary-tab.first-of-group:not(:first-child) {
   white-space: nowrap;
 }
 
+/* On a tab it says what the terminal does, in a place that is always as wide. */
+.tab .dot {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  background: radial-gradient(var(--group) 3.5px, transparent 4px);
+  color: var(--ct-sys-color-surface);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+
+.tab .dot[data-mark='working'] {
+  box-sizing: border-box;
+  border: 2px solid color-mix(in srgb, var(--group) 30%, transparent);
+  border-block-start-color: var(--group);
+  background: none;
+  animation: turn 1s steps(12) infinite;
+}
+
+.tab .dot[data-mark='finished'],
+.tab .dot[data-mark='blocked'] {
+  background: var(--group);
+}
+
+.tab .dot[data-mark='blocked']::before {
+  content: '!';
+}
+
+.tab .dot[data-mark='finished']::before {
+  content: '';
+  position: absolute;
+  inset: 2px 5px 5px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab .dot {
+    animation: none !important;
+  }
+}
+
 #tab-bar cw-icon-button,
 #side-pane cw-icon-button {
   --ct-icon-button-xsmall-container-height: 24px;
