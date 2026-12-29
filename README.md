@@ -30,6 +30,7 @@ New to the repository, as a person or an agent? Read in this order:
 ├── CONTRIBUTING.md         How to contribute; the toolchain pins
 ├── LICENSE                 MIT
 ├── materia-baseline/       What every Materia repository shares: tool versions, setup, guides. An exact copy, never edited
+├── startup.ps1, startup.sh  Run the setup scripts of the same names in materia-baseline/
 ├── src/                    The product, in three layers that the lint keeps apart
 │   ├── ui/                 The interface: plain web code
 │   ├── shell/              Shells and terminals: Node only
