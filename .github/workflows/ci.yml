@@ -63,6 +63,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           bun tests/window/launch.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          bun tests/window/instances.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # Only checks that the script works: figures from a runner do not count.
       - name: Measure (Windows)
@@ -79,6 +81,7 @@ jobs:
           test "$(defaults read /Applications/ChamTerm.app/Contents/Info CFBundleIdentifier)" = tech.materia.chamterm
           bun tests/window/check.ts /Applications/ChamTerm.app/Contents/MacOS/ChamTerm
           bun tests/window/launch.ts /Applications/ChamTerm.app/Contents/MacOS/ChamTerm
+          bun tests/window/instances.ts /Applications/ChamTerm.app/Contents/MacOS/ChamTerm
 
       - name: Measure (macOS)
         if: runner.os == 'macOS'
@@ -89,8 +92,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-          # One display for both: a second one can fail to start right after the first.
-          xvfb-run sh -c 'bun tests/window/check.ts "$0" && bun tests/window/launch.ts "$0"' release/linux-unpacked/chamterm
+          # One display for all: a second one can fail to start right after the first.
+          xvfb-run sh -c 'bun tests/window/check.ts "$0" && bun tests/window/launch.ts "$0" && bun tests/window/instances.ts "$0"' release/linux-unpacked/chamterm
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

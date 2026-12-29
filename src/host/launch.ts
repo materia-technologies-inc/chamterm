@@ -13,6 +13,9 @@ export type Launch = {
 /** A mistake in the command line, in words for the person who typed it. */
 export class LaunchError extends Error {}
 
+/** Chromium's own options, which only the checks in a real window use. */
+export const isChromiumOption = (arg: string) => /^--(remote-debugging-port|user-data-dir)=/.test(arg);
+
 const USAGE = 'usage: chamterm [--forget-layout] [path]';
 
 /** Where the command line is read, so that a test can stand in for it. */
@@ -32,8 +35,7 @@ export function parseLaunch(args: string[], place: Place = here()): Launch {
     if (optionsEnded || !arg.startsWith('-')) paths.push(arg);
     else if (arg === '--') optionsEnded = true;
     else if (arg === '--forget-layout') forgetLayout = true;
-    // Chromium's, for the checks in a real window.
-    else if (!arg.startsWith('--remote-debugging-port=')) throw new LaunchError(`there is no option ${arg}\n${USAGE}`);
+    else if (!isChromiumOption(arg)) throw new LaunchError(`there is no option ${arg}\n${USAGE}`);
   }
   if (paths.length > 1) throw new LaunchError(`one path at a time, not ${paths.length}; put quotes around a path with spaces\n${USAGE}`);
   return { directory: paths.length ? directoryAt(paths[0]!, place) : null, forgetLayout };

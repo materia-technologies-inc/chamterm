@@ -44,6 +44,10 @@ test('what follows -- is a path', () => {
   expect(on(mac, '--', '--forget-layout')).toBe('/code/app/--forget-layout');
 });
 
+test('the options of the checks in a real window are not paths', () => {
+  expect(parseLaunch(['--remote-debugging-port=0', '--user-data-dir=/tmp/data', '/code'], mac)).toEqual({ directory: '/code', forgetLayout: false });
+});
+
 test('an unknown option, two paths and an empty path are mistakes', () => {
   for (const args of [['--forget'], ['-h'], ['a', 'b'], ['']]) expect(() => parseLaunch(args, mac)).toThrow(LaunchError);
 });

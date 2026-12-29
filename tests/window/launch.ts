@@ -6,31 +6,21 @@
 import { dlopen } from 'bun:ffi';
 import { strict as assert } from 'node:assert';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:net';
-import { homedir, tmpdir } from 'node:os';
+import { existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawn as spawnInConsole } from 'node-pty';
-import { App, command, findPage, within } from './app.ts';
+import { App, command, findPage, freePort, gone, newDirectory, temporary, testOptions, within } from './app.ts';
 
 const executable = process.argv[2] && resolve(process.argv[2]);
 const windows = process.platform === 'win32';
 const mac = process.platform === 'darwin';
 const saw = (check: string, detail: string) => console.log(`${check.padEnd(9)} ${detail}`);
 
-const temporary = realpathSync.native(mkdtempSync(join(tmpdir(), 'chamterm-launch-')));
-const directory = join(temporary, 'my code');
-mkdirSync(directory);
+const directory = newDirectory('my code');
 
 /** The windows still open, which a check that fails leaves behind. */
 const open = new Set<App>();
-
-const freePort = () => new Promise<number>((done) => {
-  const server = createServer().listen(0, '127.0.0.1', () => {
-    const { port } = server.address() as { port: number };
-    server.close(() => done(port));
-  });
-});
 
 /** The directory that the shell in the window works in. */
 async function shellDirectory(app: App): Promise<string> {
@@ -38,18 +28,6 @@ async function shellDirectory(app: App): Promise<string> {
   await app.shellReady();
   await app.type(windows ? 'echo "at:${PWD}:"' : 'echo "at:$PWD:"');
   return (await app.until('the shell to say where it is', /^at:(.+):$/m))[1]!;
-}
-
-/** Waits until a process has ended. */
-async function gone(pid: number): Promise<void> {
-  for (;;) {
-    try {
-      process.kill(pid, 0);
-    } catch {
-      return;
-    }
-    await Bun.sleep(50);
-  }
 }
 
 async function close(app: App): Promise<void> {
@@ -68,11 +46,11 @@ function runToEnd(file: string, args: string[]): Promise<{ code: number | null; 
 
 async function fromShell(): Promise<void> {
   const forms: [string, string[], string][] = [['chamterm', [], directory], ['chamterm .', ['.'], directory], ['chamterm "my code"', ['my code'], temporary]];
-  await Promise.all(forms.map(async ([form, args, cwd]) => {
+  for (const [form, args, cwd] of forms) {
     const app = await App.start(executable, args, cwd);
     assert.equal(await shellDirectory(app), directory, form);
     await close(app);
-  }));
+  }
   saw('paths', 'chamterm, chamterm . and chamterm "my code" open the same directory');
 }
 
@@ -96,7 +74,7 @@ async function outlivesConsole(): Promise<void> {
   });
   const until = async (text: string) => { while (!output.includes(text)) await Bun.sleep(20); };
   await within(15, 'cmd', until('my code>'));
-  shell.write(`${command(executable).map((part) => `"${part}"`).join(' ')} --remote-debugging-port=${port}\r`);
+  shell.write(`${command(executable).map((part) => `"${part}"`).join(' ')} ${testOptions(port).join(' ')}\r`);
   const app = await App.connect(port);
   assert.equal(await shellDirectory(app), directory);
   // Once cmd answers again, the programs in its console have had the Ctrl+C.
@@ -119,7 +97,7 @@ async function shellCommand(script: string): Promise<void> {
   const chamterm = join(temporary, 'chamterm');
   symlinkSync(script, chamterm);
   const port = await freePort();
-  assert.deepEqual(await runToEnd(chamterm, [`--remote-debugging-port=${port}`, 'my code']), { code: 0, errors: '' });
+  assert.deepEqual(await runToEnd(chamterm, [...testOptions(port), 'my code']), { code: 0, errors: '' });
   const app = await App.connect(port);
   assert.equal(await shellDirectory(app), directory);
   await close(app);
@@ -138,7 +116,7 @@ async function startWithoutConsole(port: number): Promise<number> {
   const between = join(temporary, `start-${port}.cjs`);
   const started = join(temporary, `started-${port}`);
   const [file, ...before] = command(executable);
-  writeFileSync(between, `const app = require('node:child_process').spawn(${JSON.stringify(file)}, ${JSON.stringify([...before, `--remote-debugging-port=${port}`])}, { detached: true, stdio: 'ignore' });
+  writeFileSync(between, `const app = require('node:child_process').spawn(${JSON.stringify(file)}, ${JSON.stringify([...before, ...testOptions(port)])}, { detached: true, stdio: 'ignore' });
     require('node:fs').writeFileSync(${JSON.stringify(started)}, String(app.pid));
     app.unref();`);
   spawn(process.execPath, [between], { detached: true, stdio: 'ignore' }).unref();
@@ -191,6 +169,8 @@ async function fromDesktopOnWindows(): Promise<void> {
       assert.equal(visibleWindow(api, id, 'ChamTerm'), null, 'a window opened beside the picker');
       api.PostMessageW(picker, WM_COMMAND, button === 'open' ? 1 : 2, 0);
       if (button === 'open') {
+        // The picker's process starts another, with the same options, and ends.
+        await within(15, 'the picker to end', gone(id));
         const app = await App.connect(port);
         assert.equal((await shellDirectory(app)).toLowerCase(), homedir().toLowerCase());
         await close(app);
@@ -212,7 +192,7 @@ async function fromDesktopOnMac(): Promise<void> {
     assert.equal(status, 0, `${file}: ${stdout}${stderr}`);
     return stdout.trim();
   };
-  run('open', ['-n', '-a', executable!.replace(/\/Contents\/.*/, ''), '--args', debug]);
+  run('open', ['-n', '-a', executable!.replace(/\/Contents\/.*/, ''), '--args', ...testOptions(port)]);
   const id = await within(30, 'the app', (async () => {
     for (;;) {
       const found = spawnSync('pgrep', ['-f', `MacOS/ChamTerm.*${debug}`], { encoding: 'utf8' }).stdout.trim().split('\n')[0];
@@ -259,5 +239,4 @@ try {
   console.error(`FAILED: ${error instanceof Error ? error.message : error}`);
   await Promise.allSettled([...open].map(close));
 }
-if (!failed) rmSync(temporary, { recursive: true, force: true, maxRetries: 5 });
 process.exit(failed ? 1 : 0);

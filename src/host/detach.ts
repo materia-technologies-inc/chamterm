@@ -1,7 +1,7 @@
 // Starts ChamTerm apart from the shell that asked for it.
 import { spawn } from 'node:child_process';
 import process from 'node:process';
-import type { Launch } from './launch.ts';
+import { isChromiumOption, type Launch } from './launch.ts';
 
 /**
  * Starts ChamTerm again in a process that belongs to no console or terminal, with what the command line asked for.
@@ -11,7 +11,7 @@ export function startDetached({ directory, forgetLayout }: Launch, args: string[
   const { ELECTRON_RUN_AS_NODE: _, ...env } = process.env;
   spawn(process.execPath, [
     ...(app === null ? [] : [app]),
-    ...args.filter((arg) => arg.startsWith('--remote-debugging-port=')),
+    ...args.filter(isChromiumOption),
     ...(forgetLayout ? ['--forget-layout'] : []),
     '--',
     directory ?? process.cwd(),

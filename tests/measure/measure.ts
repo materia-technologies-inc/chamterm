@@ -14,7 +14,7 @@ import { spawn } from 'node:child_process';
 import { lstatSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism, cpus, loadavg, release, totalmem } from 'node:os';
 import { join, resolve } from 'node:path';
-import { App, within } from '../window/app.ts';
+import { App, newDirectory, within } from '../window/app.ts';
 import { scroll } from '../window/scroll.ts';
 import { appDirectory, median, parsePower, processes, run, split, tree } from './processes.ts';
 
@@ -54,8 +54,8 @@ async function quiet(): Promise<void> {
 }
 
 /** Starts ChamTerm and waits for its prompt. Gives the ms from launch until the window opened, painted and had a prompt. */
-async function launch(): Promise<{ app: App; window: number; paint: number; prompt: number }> {
-  const app = await App.start(executable);
+async function launch(directory = 'work'): Promise<{ app: App; window: number; paint: number; prompt: number }> {
+  const app = await App.start(executable, [], newDirectory(directory));
   // The window opens empty and at once loads the page, whose clock starts there.
   const [window, paint, prompt] = await within(60, 'the prompt', app.evaluate<[number, number, number]>(`(async () => {
     const time = (name) => performance.getEntriesByName(name)[0]?.startTime;
@@ -144,7 +144,7 @@ const show = ({ app, shells, count }: ReturnType<typeof split>) => `${mb(app)} i
 const apps = [(await launch()).app];
 const idle = await memory(...apps);
 say(`- Memory, one idle instance: ${show(idle)}`);
-for (let i = 1; i < INSTANCES; i++) apps.push((await launch()).app);
+for (let i = 1; i < INSTANCES; i++) apps.push((await launch(`work-${i}`)).app);
 const several = await memory(...apps);
 say(`- Memory, ${INSTANCES} idle instances: ${show(several)}; ${mb(several.app / INSTANCES)} each`);
 await Promise.all(apps.map(close));

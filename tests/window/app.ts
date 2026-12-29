@@ -1,9 +1,32 @@
 // Starts ChamTerm and drives its page through the Chrome DevTools Protocol, for the checks in a real window.
 import { type ChildProcess, spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const root = join(import.meta.dir, '..', '..');
 const ELECTRON = { win32: 'electron.exe', darwin: 'Electron.app/Contents/MacOS/Electron' }[process.platform as string] ?? 'electron';
+
+/** This run's own directory, for ChamTerm's data and for the shells to start in. It is removed at the end. */
+export const temporary = realpathSync.native(mkdtempSync(join(tmpdir(), 'chamterm-window-')));
+process.on('exit', () => {
+  try {
+    rmSync(temporary, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  } catch {
+    // Windows keeps a file while a program that a failed check left behind has it open.
+  }
+});
+
+/** What makes ChamTerm listen for its debugger, and keep its data and its instances apart from the user's own. */
+export const testOptions = (port: number | string) => [`--remote-debugging-port=${port}`, `--user-data-dir=${join(temporary, 'data')}`];
+
+/** A new directory: ChamTerm has one instance for each. */
+export function newDirectory(name: string): string {
+  const directory = join(temporary, name);
+  mkdirSync(directory, { recursive: true });
+  return directory;
+}
 
 /** What starts the packaged executable, or the build in dist/ when there is none. */
 export const command = (executable?: string): [string, ...string[]] =>
@@ -45,10 +68,10 @@ export class App {
   }
 
   /** Starts the packaged executable, or the build in dist/ when there is none, and waits for its page to load. */
-  static async start(executable?: string, args: string[] = [], cwd?: string): Promise<App> {
+  static async start(executable?: string, args: string[] = [], cwd = newDirectory('work')): Promise<App> {
     const launched = Date.now();
     const [file, ...before] = command(executable);
-    const child = spawn(file, [...before, '--remote-debugging-port=0', ...args], { cwd, stdio: ['ignore', 'inherit', 'pipe'] });
+    const child = spawn(file, [...before, ...testOptions(0), ...args], { cwd, stdio: ['ignore', 'inherit', 'pipe'] });
     try {
       const port = await within(60, 'the app to start', new Promise<string>((resolve, reject) => {
         let output = '';
@@ -135,6 +158,9 @@ export class App {
     await this.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     await within(15, 'the terminal', this.evaluate('(async () => { while (!globalThis.terminal) await new Promise(requestAnimationFrame); })()'));
     await this.until('the shell\'s first output', /\S/, 30);
+    // Nothing that the checks type goes into the user's history. PowerShell writes a line there before it runs it, but
+    // for one that seems to set a secret.
+    await this.type(process.platform === 'win32' ? "$token = 'none'; Set-PSReadLineOption -HistorySaveStyle SaveNothing" : 'unset HISTFILE');
     await this.type(process.platform === 'win32' ? 'echo ("shell-" + "ready")' : "echo shell-''ready");
     await this.until('the shell', /^shell-ready$/m, 30);
   }
@@ -164,4 +190,24 @@ export async function findPage(port: string | number): Promise<string | undefine
   const answer = await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(5000) }).then((response) => response.json()).catch(() => null);
   const targets = (answer ?? []) as { type: string; url: string; webSocketDebuggerUrl: string }[];
   return targets.find(({ type, url }) => type === 'page' && url.startsWith('file:'))?.webSocketDebuggerUrl;
+}
+
+/** A port that nothing listens on. */
+export const freePort = () => new Promise<number>((done) => {
+  const server = createServer().listen(0, '127.0.0.1', () => {
+    const { port } = server.address() as { port: number };
+    server.close(() => done(port));
+  });
+});
+
+/** Waits until a process has ended. */
+export async function gone(pid: number): Promise<void> {
+  for (;;) {
+    try {
+      process.kill(pid, 0);
+    } catch {
+      return;
+    }
+    await Bun.sleep(50);
+  }
 }
