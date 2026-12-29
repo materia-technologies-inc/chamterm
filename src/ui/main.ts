@@ -13,8 +13,9 @@ const sheet = new CSSStyleSheet();
 sheet.replaceSync(generateThemeCssFromHex('#6750a4').system);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 
-const workspace = new Workspace(document.getElementById('tab-bar')!, document.getElementById('terminals')!, window.chamterm);
-const { xterm } = workspace.openGroup();
+const part = (id: string) => document.getElementById(id)!;
+const workspace = new Workspace({ nav: part('nav-bar'), pane: part('side-pane'), tabs: part('tab-bar'), view: part('terminals') }, window.chamterm);
+const { xterm } = workspace.start();
 
 // When the shell first waits at a prompt: the cursor stands behind text, where a greeting ends with a new line.
 const parsed = xterm.onWriteParsed(() => {
@@ -24,7 +25,7 @@ const parsed = xterm.onWriteParsed(() => {
   parsed.dispose();
 });
 
-// For the checks in a real window and the measurements (tests/): the selected terminal's text, and more groups, which
-// the interface cannot open yet (step 1.8).
+// For the checks in a real window and the measurements (tests/): the selected terminal's
+// text, and what is open.
 Object.assign(globalThis, { workspace });
 Object.defineProperty(globalThis, 'terminal', { get: () => workspace.active?.xterm });

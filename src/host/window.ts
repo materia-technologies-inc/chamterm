@@ -1,11 +1,13 @@
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 import { BrowserWindow, nativeTheme } from 'electron';
-import { serveTerminals } from './terminal.ts';
+import { placeAt, serveTerminals } from './terminal.ts';
 
 /** Opens the instance window, whose shells start in `directory`, on the built page in dist/. */
-export function openWindow(directory: string): BrowserWindow {
+export async function openWindow(directory: string): Promise<BrowserWindow> {
+  const place = await placeAt(directory);
+  const instance = { directory, groupName: place.repository?.name ?? place.directory };
   const window = new BrowserWindow({
-    title: 'ChamTerm',
+    title: `ChamTerm - ${directory}`,
     width: 960,
     height: 600,
     // The theme's surface, so that the window does not flash before the page paints.
@@ -15,8 +17,8 @@ export function openWindow(directory: string): BrowserWindow {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
-      // For the preload script. A drive's root has no name but its path.
-      additionalArguments: [`--chamterm-directory=${encodeURIComponent(basename(directory) || directory)}`],
+      // For the preload script.
+      additionalArguments: [`--chamterm-instance=${encodeURIComponent(JSON.stringify(instance))}`],
       // A terminal behind other windows still takes in its program's output at full speed.
       backgroundThrottling: false,
     },

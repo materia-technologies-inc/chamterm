@@ -1,29 +1,35 @@
+import { basename } from 'node:path';
 import { ipcMain, shell, type WebContents } from 'electron';
 import { batch } from '../shell/batch.ts';
-import { firstDirectory, processDirectory, reportedPath } from '../shell/directory.ts';
+import { firstDirectory, processDirectories, reportedPath } from '../shell/directory.ts';
 import { flowControl } from '../shell/flow.ts';
 import { shellProfiles } from '../shell/profiles.ts';
+import { repositoryAt } from '../shell/repository.ts';
 import { type Session, startSession } from '../shell/session.ts';
-import type { Origin } from '../ui/host.ts';
+import type { Origin, Place } from '../ui/host.ts';
 import { mayOpen } from './links.ts';
 
 const running = new Set<Session>();
 
 type Terminal = { session?: Session; size: [number, number]; flow: ReturnType<typeof flowControl> };
 
+/** What to call a directory. A drive's root has no name but its path. */
+export const placeAt = async (directory: string): Promise<Place> => ({ directory: basename(directory) || directory, repository: await repositoryAt(directory) });
+
 /** Answers the page's calls (src/ui/host.ts), with shells that start in `cwd` unless another terminal says otherwise. */
 export function serveTerminals(page: WebContents, cwd: string): void {
   const terminals = new Map<number, Terminal>();
 
-  /** Where the terminal is that another is opened from. */
-  async function directoryOf({ id, reported }: Origin): Promise<string | undefined> {
-    const said = firstDirectory(reported === undefined ? null : reportedPath(reported));
-    const pid = terminals.get(id)?.session?.pid;
-    return said ?? firstDirectory(pid ? await processDirectory(pid) : null);
+  /** The directory each terminal is in, or else the instance's. */
+  async function directoriesOf(origins: Origin[]): Promise<string[]> {
+    const said = origins.map(({ reported }) => firstDirectory(reported === undefined ? null : reportedPath(reported)));
+    const pids = origins.map(({ id }) => terminals.get(id)?.session?.pid ?? 0);
+    const read = await processDirectories(pids.filter((pid, i) => pid && !said[i]));
+    return origins.map((_, i) => said[i] ?? firstDirectory(read.get(pids[i]!)) ?? cwd);
   }
 
   async function start(id: number, terminal: Terminal, from?: Origin): Promise<string> {
-    const [[profile], directory] = await Promise.all([shellProfiles(), from && directoryOf(from)]);
+    const [[profile], [directory]] = await Promise.all([shellProfiles(), from ? directoriesOf([from]) : [cwd]]);
     if (!profile) throw new Error('no shell is installed');
     // Closed before its shell was found, alone or with the window.
     if (page.isDestroyed() || terminals.get(id) !== terminal) return profile.name;
@@ -33,7 +39,7 @@ export function serveTerminals(page: WebContents, cwd: string): void {
       terminal.flow.sent(bytes.length);
     });
     const [cols, rows] = terminal.size;
-    const session = startSession({ shell: profile, cwd: directory ?? cwd, cols, rows, output: output.add });
+    const session = startSession({ shell: profile, cwd: directory!, cols, rows, output: output.add });
     terminal.session = session;
     running.add(session);
     void session.exited.then(() => {
@@ -59,6 +65,11 @@ export function serveTerminals(page: WebContents, cwd: string): void {
       terminals.delete(id);
       throw error;
     }
+  });
+  page.ipc.handle('terminal:places', async (_, origins: Origin[]) => Promise.all((await directoriesOf(origins)).map(placeAt)));
+  page.ipc.handle('terminal:busy', async (_, ids: number[]) => {
+    const busy = await Promise.all(ids.map((id) => terminals.get(id)?.session?.busy()));
+    return busy.filter(Boolean).length;
   });
   page.ipc.on('terminal:close', (_, id: number) => {
     const session = terminals.get(id)?.session;

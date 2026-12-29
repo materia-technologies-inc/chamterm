@@ -80,9 +80,9 @@ test('nothing is left after the last terminal of the last group', () => {
 
 test('a group\'s default name gets a number when another group has it', () => {
   const groups = filled(1, 1, 1);
-  expect(groups.list.map(({ name }) => name)).toEqual(['code', 'code 2', 'code 3']);
+  expect(groups.list.map(({ name }) => name)).toEqual(['code', 'code (2)', 'code (3)']);
   groups.close(2);
-  expect(groups.create(4, 'code').name).toBe('code 2');
+  expect(groups.create(4, 'code').name).toBe('code (2)');
 });
 
 test('a new group gets the next color that no group has, and the least used one when all are taken', () => {
@@ -94,6 +94,43 @@ test('a new group gets the next color that no group has, and the least used one 
   expect(new Set(groups.list.map(({ color }) => color)).size).toBe(GROUP_COLORS.length);
   expect(groups.create(99, 'code').color.name).toBe('Blue');
   expect(groups.create(100, 'code').color.name).toBe('Green');
+});
+
+test('a terminal can be opened in a group that is not the selected one\'s', () => {
+  const groups = filled(1, 1);
+  groups.open(3, groups.list[0]);
+  expect(members(groups)).toEqual([[1, 3], [2]]);
+  expect(groups.active).toBe(3);
+});
+
+test('a moved terminal goes to the end of the other group, and what is selected stays', () => {
+  const groups = filled(2, 2);
+  groups.move(1, groups.list[1]!);
+  expect(members(groups)).toEqual([[2], [3, 4, 1]]);
+  expect(groups.active).toBe(4);
+});
+
+test('a group closes when its last terminal moves away', () => {
+  const groups = filled(1, 1);
+  groups.move(2, groups.list[0]!);
+  expect(members(groups)).toEqual([[1, 2]]);
+  expect(groups.active).toBe(2);
+});
+
+test('moving to the same group, or to one that has closed, changes nothing', () => {
+  const groups = filled(2, 1);
+  const closed = groups.list[1]!;
+  groups.move(1, groups.list[0]!);
+  groups.close(3);
+  groups.move(1, closed);
+  expect(members(groups)).toEqual([[1, 2]]);
+});
+
+test('a group is renamed, but not to nothing', () => {
+  const groups = filled(1);
+  groups.rename(groups.list[0]!, ' API fix ');
+  groups.rename(groups.list[0]!, '  ');
+  expect(groups.list[0]!.name).toBe('API fix');
 });
 
 const channels = (hex: string) => [1, 3, 5].map((at) => {

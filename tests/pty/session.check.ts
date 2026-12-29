@@ -128,6 +128,18 @@ describe('a terminal session', { concurrency: true, timeout: 15_000 }, () => {
     await session.end();
   });
 
+  test('a session is busy while a program runs in it, in front or in the background', async () => {
+    const { session, type, until } = await start();
+    type(WINDOWS ? "echo ('re' + 'ady')" : "echo re''ady");
+    await until(/ready/);
+    assert.equal(await session.busy(), false);
+    type(inBackground('busy'));
+    await until(/busy=\d+:/);
+    assert.equal(await session.busy(), true);
+    await session.end();
+    assert.equal(await session.busy(), false);
+  });
+
   test('the exit code is reported, and a resize or a write after the exit does nothing', async () => {
     const { session, type } = await start();
     type('exit 3');

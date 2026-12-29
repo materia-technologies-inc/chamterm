@@ -65,7 +65,7 @@ async function openInstance(launch: Launch, directory: string): Promise<void> {
   });
 
   await app.whenReady();
-  window = openWindow(directory);
+  window = await openWindow(directory);
 }
 
 // startDetached's, and not for the programs in the terminals.

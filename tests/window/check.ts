@@ -6,7 +6,7 @@
 // Leaves pictures of the window, in light, in dark and with text in the terminal, in release/window-check/.
 import { strict as assert } from 'node:assert';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { App, within } from './app.ts';
+import { App, newDirectory, within } from './app.ts';
 import { scroll } from './scroll.ts';
 
 const PICTURES = `${import.meta.dir}/../../release/window-check`;
@@ -60,18 +60,17 @@ async function look(scheme: 'light' | 'dark'): Promise<Look> {
 }
 
 try {
-  // The label of the one tab: the name of the shell, or the title that it has set.
-  const TITLE = /^\S.* . ChamTerm$/u;
-  await within(30, 'the title', app.evaluate(`(async () => { while (!${TITLE}.test(document.title)) await new Promise(requestAnimationFrame); })()`));
+  const TITLE = `ChamTerm - ${newDirectory('work')}`;
+  assert.equal(await app.evaluate('document.title'), TITLE);
   if (process.platform === 'win32') {
     const title = Bun.spawnSync(['powershell.exe', '-NoProfile', '-Command', `(Get-Process -Id ${app.process.pid}).MainWindowTitle`]).stdout.toString().trim();
-    assert.match(title, TITLE, 'the title Windows shows');
+    assert.equal(title, TITLE, 'the title Windows shows');
   }
   if (process.platform === 'darwin') {
     const asked = Bun.spawnSync(['osascript', '-e', `tell application "System Events" to get name of window 1 of (first process whose unix id is ${app.process.pid})`]);
-    assert.match(asked.stdout.toString().trim(), TITLE, `the title macOS shows: ${asked.stderr}`);
+    assert.equal(asked.stdout.toString().trim(), TITLE, `the title macOS shows: ${asked.stderr}`);
   }
-  saw('title', await app.evaluate('document.title'));
+  saw('title', TITLE);
 
   assert.equal(await app.evaluate('chamterm.platform'), process.platform);
   assert.equal(await app.evaluate('typeof require + typeof process + typeof module'), 'undefined'.repeat(3), 'the page must have no Node');

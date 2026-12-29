@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test';
+import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
-import { firstDirectory, processDirectory, reportedPath } from './directory.ts';
+import { firstDirectory, processDirectories, reportedPath } from './directory.ts';
 
 test('OSC 7 reports a file: URL', () => {
   expect(reportedPath('file:///home/mark/my%20code', 'pc', 'linux')).toBe('/home/mark/my code');
@@ -31,11 +32,13 @@ test('the first candidate that is a directory is taken', () => {
 });
 
 // Windows does not say; its shells report their directory themselves.
-test.if(process.platform !== 'win32')('the directory of a process is read from the system', async () => {
-  const child = Bun.spawn(['sleep', '30'], { cwd: import.meta.dir });
+test.if(process.platform !== 'win32')('the directories of processes are read from the system', async () => {
+  const other = realpathSync(tmpdir());
+  const children = [import.meta.dir, other].map((cwd) => Bun.spawn(['sleep', '30'], { cwd }));
   try {
-    expect(await processDirectory(child.pid)).toBe(import.meta.dir);
+    const [one, two] = children.map(({ pid }) => pid) as [number, number];
+    expect(await processDirectories([one, two])).toEqual(new Map([[one, import.meta.dir], [two, other]]));
   } finally {
-    child.kill();
+    for (const child of children) child.kill();
   }
 });

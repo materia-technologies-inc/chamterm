@@ -16,13 +16,18 @@ export class Terminal {
   private readonly dark = matchMedia('(prefers-color-scheme: dark)');
   private readonly resized = new ResizeObserver(() => this.fill());
   private readonly follow = () => { this.xterm.options.theme = this.dark.matches ? DARK : LIGHT; };
+  /** The name that the user gave it; empty for the title of its program. */
+  givenName = '';
   private title = '';
   private shell = '';
   private reported: string | undefined;
   private drawsWithGpu = false;
 
-  /** Shows the terminal in `element`, which must be visible, and starts its shell. `renamed` hears that its name may differ. */
-  constructor(readonly id: number, readonly element: HTMLElement, host: Host, renamed: () => void, from?: Origin) {
+  /**
+   * Shows the terminal in `element`, which must be visible, and starts its shell. `renamed` hears that its name may
+   * differ, and `moved` that its directory may.
+   */
+  constructor(readonly id: number, readonly element: HTMLElement, host: Host, renamed: () => void, moved: () => void, from?: Origin) {
     this.xterm = new Xterm({
       fontFamily: FONT_FAMILY,
       fontSize: 14,
@@ -54,11 +59,13 @@ export class Terminal {
     // The shell's directory: OSC 7 has it as a URL, and OSC 9;9 as a path. Any other OSC 9 is not for here.
     this.xterm.parser.registerOscHandler(7, (url) => {
       this.reported = url;
+      moved();
       return true;
     });
     this.xterm.parser.registerOscHandler(9, (data) => {
       if (!data.startsWith('9;')) return false;
       this.reported = data.slice(2);
+      moved();
       return true;
     });
     this.resized.observe(element);
@@ -69,7 +76,12 @@ export class Terminal {
   }
 
   get name(): string {
-    return terminalName(this.title, this.shell);
+    return terminalName(this.givenName, this.title, this.shell);
+  }
+
+  /** The name it has when the user gives it none. */
+  get ownName(): string {
+    return terminalName('', this.title, this.shell);
   }
 
   /** What a terminal opened from this one needs to start in the same directory. */

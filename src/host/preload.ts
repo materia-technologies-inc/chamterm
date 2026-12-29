@@ -16,13 +16,17 @@ function forget(id: number): void {
   endings.delete(id);
 }
 
-/** How src/host/window.ts hands the page the name of the directory. */
-const DIRECTORY = '--chamterm-directory=';
+/** How src/host/window.ts hands the page what it needs from the start. */
+const INSTANCE = '--chamterm-instance=';
+const { directory, groupName } = JSON.parse(decodeURIComponent(process.argv.find((arg) => arg.startsWith(INSTANCE))!.slice(INSTANCE.length))) as Pick<Host, 'directory' | 'groupName'>;
 
 const bridge: Host = {
   platform: process.platform as Host['platform'],
-  directory: decodeURIComponent(process.argv.find((arg) => arg.startsWith(DIRECTORY))?.slice(DIRECTORY.length) ?? ''),
+  directory,
+  groupName,
   startTerminal: (id, cols, rows, from) => ipcRenderer.invoke('terminal:start', id, cols, rows, from),
+  placesOf: (terminals) => ipcRenderer.invoke('terminal:places', terminals),
+  countBusy: (ids) => ipcRenderer.invoke('terminal:busy', ids),
   closeTerminal: (id) => {
     forget(id);
     ipcRenderer.send('terminal:close', id);

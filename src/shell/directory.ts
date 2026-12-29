@@ -22,13 +22,21 @@ export function reportedPath(report: string, machine = hostname(), platform: Nod
   }
 }
 
-/** The working directory of a process; null where it cannot be read, which is always on Windows. */
-export async function processDirectory(pid: number): Promise<string | null> {
-  if (process.platform === 'linux') return readlink(`/proc/${pid}/cwd`).catch(() => null);
-  if (process.platform !== 'darwin') return null;
-  return new Promise((resolve) => {
-    execFile('/usr/sbin/lsof', ['-a', '-p', String(pid), '-d', 'cwd', '-Fn'], { timeout: 2000 }, (_, output) => resolve(/^n(\/.*)$/m.exec(output)?.[1] ?? null));
-  });
+/** The working directories of processes, by process id; without those that cannot be read, which on Windows are all. */
+export async function processDirectories(pids: number[]): Promise<Map<number, string>> {
+  const found = new Map<number, string>();
+  if (process.platform === 'linux') {
+    await Promise.all(pids.map(async (pid) => {
+      const path = await readlink(`/proc/${pid}/cwd`).catch(() => null);
+      if (path) found.set(pid, path);
+    }));
+  } else if (process.platform === 'darwin' && pids.length > 0) {
+    const output = await new Promise<string>((resolve) => {
+      execFile('/usr/sbin/lsof', ['-a', '-p', pids.join(), '-d', 'cwd', '-Fpn'], { timeout: 2000 }, (_, text) => resolve(text));
+    });
+    for (const [, pid, path] of output.matchAll(/^p(\d+)\n(?:f.*\n)?n(\/.*)$/gm)) found.set(Number(pid), path!);
+  }
+  return found;
 }
 
 /** The first of the candidates that is a directory. */

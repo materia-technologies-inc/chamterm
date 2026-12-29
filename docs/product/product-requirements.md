@@ -3,9 +3,9 @@ kind: requirements
 scope: product
 status: final
 confidence: high
-version: '1.0'
+version: '1.1'
 created: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-29
 last-reviewed: 2026-12-09
 owners:
   - Mark Stega
@@ -84,11 +84,11 @@ This document says what ChamTerm does, not how it is built. The technology is ch
 * **Taskbar Entries Follow the User's Taskbar:** Every instance window shares one app ID, as VS Code's windows do.
   A taskbar that lists windows separately (Start11, or Windows with "Combine taskbar buttons: Never") shows each
   instance as its own entry; one that groups them shows a single ChamTerm entry. ChamTerm never forces either.
-* **Window Title:** The instance window's title is the active tab's label, `<label> — ChamTerm` (Mark): the group's
-  name when the active group is tiled, the terminal's name when it is tabbed. Taskbar previews, the macOS Window and
-  Dock menus, and Linux overviews tell instances apart by it. The title bar is the platform's own, so it carries the
-  name only; the group's color shows in the line above the group's tabs (3.6). On Linux, instances share a stable
-  application ID so they group correctly.
+* **Window Title:** The instance window's title is `ChamTerm - <directory>` (Mark), with the full path of the directory
+  the instance was started in, and the number of the selected group behind it when that is not the first, as in
+  `ChamTerm - D:\code\api (2)`. Taskbar previews, the macOS Window and Dock menus, and Linux overviews tell instances
+  apart by it. The title bar is the platform's own, so it carries the title only; the group's color shows in the line
+  above the group's tabs (3.6). On Linux, instances share a stable application ID so they group correctly.
 
 ### 3.2 Terminals
 
@@ -101,6 +101,8 @@ This document says what ChamTerm does, not how it is built. The technology is ch
 * **A Default Shell:** One shell profile is the default, set in Options; out of the box it is PowerShell 7 where
   installed (else Windows PowerShell) on Windows, and the login shell on macOS and Linux. A new terminal starts the
   default unless the user picks another.
+* **Name:** A terminal has the name that the user gives it in its menu, else the title that its program sets, as Claude
+  Code does with `/rename`, else the name of its shell (Mark).
 * **Working Directory:** A new terminal starts in the working directory of the terminal it was opened from, or the
   instance's launch directory if there is none.
 * **Repository Identity:** Inside a Git repository, a terminal shows the repository and the branch or worktree it is
@@ -127,7 +129,8 @@ This document says what ChamTerm does, not how it is built. The technology is ch
 * **Every Terminal Is in a Group:** A new instance starts with one group holding one terminal. A new terminal joins
   the active group unless the user creates a new group for it.
 * **Name and Color:** Each group has a name and a color, both editable at any time. A new group gets a default
-  name (from its first terminal's repository or directory) and the next unused color from a fixed palette of
+  name (from its first terminal's repository or directory, with ` (2)` and so on behind it when another group has that name
+  (Mark)) and the next unused color from a fixed palette of
   colors that are distinct from each other and readable in light and dark mode.
 * **Numbers:** The groups of an instance are numbered 1 to n, in their order (Mark). An option shows the numbers in
   the group control, and another on the tabs, so groups can be told apart without their colors. Both are off by
@@ -230,10 +233,10 @@ groups icon and `⚙` the options icon; `[ ]` around one marks it selected, with
 ### 6.1 Tabbed Mode, Group Control Open, Numbers Shown
 
 Two groups. *API fix* (1, blue) is in tabbed mode: each of its terminals has a tab, and the selected one, `claude`,
-fills the client area and names the window. *Docs* (2, green) is tabbed too. Both number options are on.
+fills the client area. *Docs* (2, green) is tabbed too. Both number options are on.
 
 ```text
-┌─ claude — ChamTerm ────────────────────────────────────────────────────────────────────────┐
+┌─ ChamTerm - D:\code\api ───────────────────────────────────────────────────────────────────┐
 │ ┌───┐┌─ Groups ──────────── ✕ ┐ ┌────────────────────────────────────────────────────────┐ │
 │ │[▤]││ 1 ●B API fix         ⋯ │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━━        │ │
 │ │   ││   ▸ claude             │ │ 1●B claude ✕│1●B build ✕│1●B tests ✕┃2●G docs ✕│+ ▾    │ │
@@ -260,12 +263,11 @@ fills the client area and names the window. *Docs* (2, green) is tabbed too. Bot
 
 ### 6.2 Tiled Mode
 
-The same instance with *API fix* switched to tiled mode: one tab, named for the group, which now names the window.
-Its three terminals are split into two columns, the right column split into two rows. *Docs* is still tabbed. The
+The same instance with *API fix* switched to tiled mode: one tab, named for the group. Its three terminals are split into two columns, the right column split into two rows. *Docs* is still tabbed. The
 number options are off.
 
 ```text
-┌─ API fix — ChamTerm ───────────────────────────────────────────────────────────────────────┐
+┌─ ChamTerm - D:\code\api ───────────────────────────────────────────────────────────────────┐
 │ ┌───┐┌─ Groups ──────────── ✕ ┐ ┌────────────────────────────────────────────────────────┐ │
 │ │[▤]││ ●B API fix  ▦        ⋯ │ │ ━━━━━━━━━━━━━━ ━━━━━━━━━                               │ │
 │ │   ││   ▸ claude             │ │ ●B API fix ▦ ✕┃●G docs ✕│+ ▾                           │ │
@@ -293,7 +295,7 @@ number options are off.
 Only the nav bar's icons, the tab bar and the terminals remain.
 
 ```text
-┌─ claude — ChamTerm ────────────────────────────────────────────────────────────────────────┐
+┌─ ChamTerm - D:\code\api ───────────────────────────────────────────────────────────────────┐
 │ ┌───┐ ┌──────────────────────────────────────────────────────────────────────────────────┐ │
 │ │ ▤ │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━                                      │ │
 │ │   │ │ ●B claude ✕│●B build ✕│●B tests ✕┃●G docs ✕│+ ▾                                  │ │
@@ -344,7 +346,7 @@ On macOS the list is the login shell, `zsh` (default), then the other shells in 
 Opened with the options icon, in the same side pane.
 
 ```text
-┌─ claude — ChamTerm ────────────────────────────────────────────────────────────────────────┐
+┌─ ChamTerm - D:\code\api ───────────────────────────────────────────────────────────────────┐
 │ ┌───┐┌─ Options ─────────── ✕ ┐ ┌────────────────────────────────────────────────────────┐ │
 │ │ ▤ ││ Default shell          │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━            │ │
 │ │   ││   [ PowerShell     ▾ ] │ │ ●B claude ✕│●B build ✕│●B tests ✕┃●G docs ✕│+ ▾        │ │
@@ -369,7 +371,7 @@ The nav bar dragged to the right edge: the group control opens to its left, towa
 terminals shrink to make room.
 
 ```text
-┌─ claude — ChamTerm ────────────────────────────────────────────────────────────────────────┐
+┌─ ChamTerm - D:\code\api ───────────────────────────────────────────────────────────────────┐
 │ ┌────────────────────────────────────────────────────────┐ ┌─ Groups ──────────── ✕ ┐┌───┐ │
 │ │ ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ━━━━━━━━━            │ │ ●B API fix           ⋯ ││[▤]│ │
 │ │ ●B claude ✕│●B build ✕│●B tests ✕┃●G docs ✕│+ ▾        │ │   ▸ claude             ││   │ │
@@ -410,4 +412,5 @@ Opened with a right-click in a terminal. With an image on the clipboard, Paste g
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
+| 2026-12-29 | 1.1     | Mark Stega & Claude | **The window title is `ChamTerm - <directory>`** (Mark), with the number of the selected group from the second on, instead of the active tab's label<br><br>**A terminal can be named by the user** (Mark), in its menu; without that, its program's title or its shell's name<br><br>**A second group of the same name gets ` (2)`** (Mark) |
 | 2026-12-09 | 1.0     | Mark Stega & Claude | **Frozen** (Mark): the requirements as drafted and decided through 2026-12-09, with no open questions. Earlier drafts are in Git history |

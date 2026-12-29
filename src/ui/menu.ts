@@ -1,0 +1,110 @@
+import type { CwButton, CwDialog, CwTextField } from '@materia-technologies-inc/chameleon-components-web';
+import { GROUP_COLORS, type GroupColor } from './group-colors.ts';
+
+export type MenuPart =
+  | { name: string; placeholder?: string; rename(name: string): void }
+  | { color: GroupColor; recolor(color: GroupColor): void }
+  | { label: string; run(): void };
+
+/** Opens a menu below a place in the window. It closes with Escape, a click elsewhere, or a choice; then `closed` runs. */
+export function openMenu(label: string, at: { x: number; y: number }, parts: MenuPart[], closed: () => void): void {
+  const menu = document.createElement('div');
+  menu.className = 'menu';
+  menu.popover = 'auto';
+  menu.role = 'dialog';
+  menu.ariaLabel = label;
+  menu.append(...parts.map((part) => 'name' in part ? nameField(part, menu) : 'color' in part ? colorChoice(part) : command(part, menu)));
+  menu.addEventListener('toggle', (event) => {
+    if (event.newState !== 'closed') return;
+    menu.remove();
+    closed();
+  });
+  document.body.append(menu);
+  menu.showPopover();
+  const { width, height } = menu.getBoundingClientRect();
+  menu.style.left = `${Math.max(4, Math.min(at.x, innerWidth - width - 4))}px`;
+  menu.style.top = `${Math.max(4, Math.min(at.y, innerHeight - height - 4))}px`;
+}
+
+function nameField({ name, placeholder, rename }: Extract<MenuPart, { name: string }>, menu: HTMLElement): HTMLElement {
+  const field = document.createElement('cw-text-field') as CwTextField;
+  field.label = 'Name';
+  field.value = name;
+  if (placeholder) field.placeholder = placeholder;
+  field.addEventListener('input', () => rename(field.value));
+  field.addEventListener('keydown', (event) => { if (event.key === 'Enter') menu.hidePopover(); });
+  void field.updateComplete.then(() => {
+    field.focus();
+    field.select();
+  });
+  return field;
+}
+
+function colorChoice({ color, recolor }: Extract<MenuPart, { color: GroupColor }>): HTMLElement {
+  const colors = document.createElement('div');
+  colors.className = 'colors';
+  colors.role = 'radiogroup';
+  colors.ariaLabel = 'Color';
+  const swatches = GROUP_COLORS.map((each) => {
+    const swatch = document.createElement('button');
+    swatch.role = 'radio';
+    swatch.title = each.name;
+    swatch.ariaLabel = each.name;
+    swatch.ariaChecked = String(each === color);
+    paint(swatch, each);
+    swatch.addEventListener('click', () => {
+      for (const other of swatches) other.ariaChecked = String(other === swatch);
+      recolor(each);
+    });
+    return swatch;
+  });
+  colors.append(...swatches);
+  return colors;
+}
+
+function command({ label, run }: Extract<MenuPart, { label: string }>, menu: HTMLElement): HTMLElement {
+  const button = document.createElement('button');
+  button.className = 'command';
+  button.textContent = label;
+  button.addEventListener('click', () => {
+    menu.hidePopover();
+    run();
+  });
+  return button;
+}
+
+/** Hands an element a group's color, which the stylesheet uses as --group. */
+export function paint(element: HTMLElement, color: GroupColor): void {
+  element.style.setProperty('--group-light', color.light);
+  element.style.setProperty('--group-dark', color.dark);
+}
+
+/** Asks a question that `yes` or Cancel answers. */
+export function confirm(headline: string, text: string, yes: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const dialog = document.createElement('cw-dialog') as CwDialog;
+    const part = (slot: string, content: string) => Object.assign(document.createElement('div'), { slot, textContent: content });
+    const actions = part('actions', '');
+    let answer = false;
+    const button = (label: string, value: boolean) => {
+      const element = document.createElement('cw-button') as CwButton;
+      element.variant = 'text';
+      element.type = 'button';
+      element.textContent = label;
+      element.addEventListener('click', () => {
+        answer = value;
+        dialog.open = false;
+      });
+      return element;
+    };
+    actions.append(button('Cancel', false), button(yes, true));
+    dialog.append(part('headline', headline), part('content', text), actions);
+    dialog.addEventListener('toggle', (event) => {
+      if ((event as ToggleEvent).newState !== 'closed') return;
+      dialog.remove();
+      resolve(answer);
+    });
+    document.body.append(dialog);
+    dialog.open = true;
+  });
+}

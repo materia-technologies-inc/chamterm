@@ -38,10 +38,9 @@ export class Groups {
     return group;
   }
 
-  /** Adds a terminal at the end of the selected one's group, and selects it. */
-  open(terminal: number): void {
+  /** Adds a terminal at the end of a group, the selected one's unless another is given, and selects it. */
+  open(terminal: number, group = this.selected === null ? undefined : this.groupOf(this.selected)): void {
     this.mustBeNew(terminal);
-    const group = this.selected === null ? undefined : this.groupOf(this.selected);
     if (!group) throw new Error('there is no group to open a terminal in');
     group.terminals.push(terminal);
     this.selected = terminal;
@@ -67,6 +66,20 @@ export class Groups {
     if (group.terminals.length === 0) this.list.splice(this.list.indexOf(group), 1);
   }
 
+  /** Moves a terminal to the end of another group. The group it leaves closes when it was the last one there. */
+  move(terminal: number, to: Group): void {
+    const from = this.groupOf(terminal);
+    if (!from || from === to || !this.list.includes(to)) return;
+    from.terminals.splice(from.terminals.indexOf(terminal), 1);
+    to.terminals.push(terminal);
+    if (from.terminals.length === 0) this.list.splice(this.list.indexOf(from), 1);
+  }
+
+  /** Gives a group a name; one of nothing but spaces changes nothing. */
+  rename(group: Group, name: string): void {
+    group.name = name.trim() || group.name;
+  }
+
   private mustBeNew(terminal: number): void {
     if (this.groupOf(terminal)) throw new Error(`terminal ${terminal} is in a group already`);
   }
@@ -74,7 +87,7 @@ export class Groups {
   private unusedName(name: string): string {
     const used = new Set(this.list.map((group) => group.name));
     let unused = name;
-    for (let i = 2; used.has(unused); i++) unused = `${name} ${i}`;
+    for (let i = 2; used.has(unused); i++) unused = `${name} (${i})`;
     return unused;
   }
 

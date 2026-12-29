@@ -33,13 +33,14 @@ async function expectShown(app: App, terminals: number[][], active: number): Pro
   // A new tab has its label once the host has found the shell.
   await within(15, 'a label on every tab', app.evaluate(`(async () => { while ([...document.querySelectorAll('.label')].some((label) => !label.textContent)) await new Promise(requestAnimationFrame); })()`));
   const seen = await shown(app);
-  assert.deepEqual(seen.groups.map(([, , ids]) => ids), terminals, 'the groups');
+  assert.deepEqual(seen.groups.map(([, , ids]) => ids), terminals, `the groups are ${JSON.stringify(seen.groups)}, and not ${JSON.stringify(terminals)}`);
   assert.equal(seen.active, active, 'the selected terminal');
   assert.equal(seen.tabs.length, terminals.flat().length, 'the tabs');
   assert.equal(seen.selected, terminals.flat().indexOf(active), 'the selected tab');
   assert.equal(seen.visible, 1, 'the terminals in view');
   assert.ok(seen.focused, 'the selected terminal does not have the keyboard');
-  assert.equal(seen.title, `${seen.tabs[seen.selected]} — ChamTerm`);
+  const group = terminals.findIndex((ids) => ids.includes(active)) + 1;
+  assert.equal(seen.title, `ChamTerm - ${newDirectory('work')}${group > 1 ? ` (${group})` : ''}`);
   return seen;
 }
 
@@ -113,15 +114,14 @@ try {
   await within(10, 'the shell of the closed terminal to end', gone(closed));
   saw('buttons', '+ opens a terminal, and the ✕ on a tab closes it and ends its shell');
 
-  // The interface cannot open a group yet (step 1.8).
-  await app.evaluate('void workspace.openGroup()');
+  await app.evaluate('workspace.openGroup().then(() => 0)');
   await app.shellReady();
   await app.press('T', 'KeyT', LETTERS);
   await app.shellReady();
-  await app.evaluate('void workspace.openGroup()');
+  await app.evaluate('workspace.openGroup().then(() => 0)');
   await app.shellReady();
   const { groups } = await expectShown(app, [[1, 2], [4, 5], [6]], 6);
-  assert.deepEqual(groups.map(([name, color]) => [name, color]), [['work', 'Blue'], ['work 2', 'Green'], ['work 3', 'Orange']]);
+  assert.deepEqual(groups.map(([name, color]) => [name, color]), [['work', 'Blue'], ['my code', 'Green'], ['my code (2)', 'Orange']]);
   mkdirSync(PICTURES, { recursive: true });
   for (const scheme of ['light', 'dark']) {
     await app.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }] });

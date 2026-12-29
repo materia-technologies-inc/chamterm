@@ -1,4 +1,6 @@
 import { Buffer } from 'node:buffer';
+import { execFile, fork } from 'node:child_process';
+import { createRequire } from 'node:module';
 import process from 'node:process';
 import { type IPty, spawn } from 'node-pty';
 import type { ShellProfile } from './profiles.ts';
@@ -27,6 +29,8 @@ export type Session = {
   /** Stops reading the output, so that the program waits when it prints more; `resume` goes on where it stopped. */
   pause(): void;
   resume(): void;
+  /** Whether a program other than the shell runs in the terminal, in front or in the background. */
+  busy(): Promise<boolean>;
   /** Resolves with the exit code once the shell has ended and all its output has been passed on. */
   readonly exited: Promise<number>;
   /**
@@ -63,6 +67,7 @@ export function startSession({ shell, cwd, cols, rows, output }: SessionOptions)
     resize: (columns, lines) => { if (running) pty.resize(columns, lines); },
     pause: () => pty.pause(),
     resume: () => pty.resume(),
+    busy: async () => running && hasPrograms(pty),
     exited,
     end() {
       if (!running) return exited;
@@ -75,6 +80,24 @@ export function startSession({ shell, cwd, cols, rows, output }: SessionOptions)
       return exited;
     },
   };
+}
+
+/** Whether the shell has started a program that still runs. */
+function hasPrograms(pty: IPty): Promise<boolean> {
+  if (process.platform === 'win32') {
+    // A process can list only its own console, so node-pty's helper joins this one and lists it, itself included.
+    return new Promise((resolve) => {
+      const helper = fork(createRequire(import.meta.url).resolve('node-pty/lib/conpty_console_list_agent.js'), [String(pty.pid)], { timeout: 5000 });
+      helper.on('message', ({ consoleProcessList }: { consoleProcessList: number[] }) => {
+        resolve(consoleProcessList.some((pid) => pid !== pty.pid && pid !== helper.pid));
+      });
+      helper.on('error', () => resolve(false));
+      helper.on('exit', () => resolve(false));
+    });
+  }
+  return new Promise((resolve) => {
+    execFile('ps', ['-A', '-o', 'ppid='], (_, output) => resolve(output.split('\n').some((parent) => Number(parent) === pty.pid)));
+  });
 }
 
 /** The shell's exit code, once it has ended and its output has come. */

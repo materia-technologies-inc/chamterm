@@ -1,11 +1,9 @@
 import type { CwIconButton, CwSecondaryTab, CwTabs } from '@materia-technologies-inc/chameleon-components-web';
 import type { Groups } from './groups.ts';
+import { iconButton } from './icons.ts';
+import { paint } from './menu.ts';
 
-// Material Symbols' "close" and "add", drawn here because the icon font would have to be fetched or bundled whole.
-const CLOSE = 'M6.4 19 5 17.6 10.6 12 5 6.4 6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4z';
-const ADD = 'M11 13H5v-2h6V5h2v6h6v2h-6v6h-2z';
-
-export type TabBarEvents = { select(terminal: number): void; close(terminal: number): void; open(): void };
+export type TabBarEvents = { select(terminal: number): void; close(terminal: number): void; open(): void; menu(terminal: number, at: { x: number; y: number }): void };
 
 type Tab = { element: CwSecondaryTab; label: HTMLElement; close: CwIconButton };
 
@@ -17,7 +15,7 @@ export class TabBar {
 
   constructor(bar: HTMLElement, private readonly events: TabBarEvents) {
     this.tabs.setAttribute('aria-label', 'Terminals');
-    const add = iconButton(ADD, 'New terminal');
+    const add = iconButton('add', 'New terminal');
     add.classList.add('new-terminal');
     add.addEventListener('click', () => events.open());
     bar.append(this.tabs, add);
@@ -35,8 +33,7 @@ export class TabBar {
     for (const group of groups.list) {
       for (const [i, terminal] of group.terminals.entries()) {
         const { element, label, close } = this.tabOf(terminal);
-        element.style.setProperty('--group-light', group.color.light);
-        element.style.setProperty('--group-dark', group.color.dark);
+        paint(element, group.color);
         element.classList.toggle('first-of-group', i === 0);
         const text = name(terminal);
         if (label.textContent !== text) label.textContent = text;
@@ -69,7 +66,7 @@ export class TabBar {
     dot.className = 'dot';
     const label = document.createElement('span');
     label.className = 'label';
-    const close = iconButton(CLOSE, 'Close');
+    const close = iconButton('close', 'Close');
     // The keyboard closes the selected terminal; the button is not a stop of its own inside a tab.
     close.buttonTabIndex = '-1';
     close.addEventListener('click', (event) => {
@@ -79,20 +76,12 @@ export class TabBar {
     content.append(dot, label, close);
     element.append(content);
     element.addEventListener('click', () => this.events.select(terminal));
+    element.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      this.events.menu(terminal, event);
+    });
     const tab = { element, label, close };
     this.byTerminal.set(terminal, tab);
     return tab;
   }
-}
-
-function iconButton(path: string, name: string): CwIconButton {
-  const button = document.createElement('cw-icon-button') as CwIconButton;
-  button.type = 'button';
-  button.variant = 'standard';
-  button.setAttribute('size', 'xsmall');
-  // Else a click next to the button, on the label, would count for the button.
-  button.setAttribute('touch-target', 'none');
-  button.setAttribute('aria-label', name);
-  button.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${path}"/></svg>`;
-  return button;
 }

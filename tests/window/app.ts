@@ -142,10 +142,34 @@ export class App {
     await this.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
   }
 
+  private middle(selector: string): Promise<{ x: number; y: number }> {
+    return this.evaluate(`(() => {
+      const element = document.querySelector(${JSON.stringify(selector)});
+      if (!element) throw new Error('there is no ' + ${JSON.stringify(selector)});
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2 };
+    })()`);
+  }
+
   /** Clicks in the middle of an element. */
-  async click(selector: string): Promise<void> {
-    const { x, y } = await this.evaluate<{ x: number; y: number }>(`(() => { const { x, y, width, height } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: x + width / 2, y: y + height / 2 }; })()`);
-    for (const type of ['mousePressed', 'mouseReleased']) await this.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+  async click(selector: string, button: 'left' | 'right' = 'left'): Promise<void> {
+    const at = await this.middle(selector);
+    for (const type of ['mousePressed', 'mouseReleased']) await this.send('Input.dispatchMouseEvent', { type, ...at, button, clickCount: 1 });
+  }
+
+  /** Drags an element to the middle of another, or to a place, and drops it there. */
+  async drag(selector: string, to: string | { x: number; y: number }): Promise<void> {
+    const from = await this.middle(selector);
+    const end = typeof to === 'string' ? await this.middle(to) : to;
+    const mouse = (type: string, at: { x: number; y: number }) => this.send('Input.dispatchMouseEvent', { type, ...at, button: 'left', buttons: 1, clickCount: 1 });
+    await mouse('mousePressed', from);
+    for (let i = 1; i <= 5; i++) await mouse('mouseMoved', { x: from.x + (end.x - from.x) * i / 5, y: from.y + (end.y - from.y) * i / 5 });
+    await mouse('mouseReleased', end);
+  }
+
+  /** Waits until an expression in the page is true. */
+  async waitFor(what: string, expression: string, seconds = 15): Promise<void> {
+    await within(seconds, what, this.evaluate(`(async () => { while (!(${expression})) await new Promise(requestAnimationFrame); })()`));
   }
 
   /** Waits until the terminal's text matches, and gives the match. */
