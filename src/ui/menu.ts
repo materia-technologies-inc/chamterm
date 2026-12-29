@@ -32,7 +32,12 @@ function nameField({ name, placeholder, rename }: Extract<MenuPart, { name: stri
   field.value = name;
   if (placeholder) field.placeholder = placeholder;
   field.addEventListener('input', () => rename(field.value));
-  field.addEventListener('keydown', (event) => { if (event.key === 'Enter') menu.hidePopover(); });
+  field.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    // Closing gives the focus back to the button that opened the menu, which the same Enter would press.
+    event.preventDefault();
+    menu.hidePopover();
+  });
   void field.updateComplete.then(() => {
     field.focus();
     field.select();

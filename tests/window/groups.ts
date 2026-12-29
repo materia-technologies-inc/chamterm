@@ -46,10 +46,15 @@ const processId = async (app: App) => {
   return Number((await app.until('the shell\'s process id', /^pid:(\d+):$/m))[1]);
 };
 
+/** Opens a menu, whose name field then has the keyboard. */
+async function openMenu(app: App, selector: string, button: 'left' | 'right' = 'left'): Promise<void> {
+  await app.click(selector, button);
+  await app.waitFor('the menu\'s name field', `document.activeElement === document.querySelector('.menu cw-text-field')`);
+}
+
 /** Types into the name field of the open menu, over what it has, and closes the menu with Enter. */
 async function rename(app: App, name: string): Promise<void> {
-  await app.waitFor('the menu\'s name field', `document.activeElement === document.querySelector('.menu cw-text-field')`);
-  await app.evaluate(`document.querySelector('.menu cw-text-field').select()`);
+  await app.evaluate(`(() => { const field = document.querySelector('.menu cw-text-field'); field.focus(); field.select(); })()`);
   if (name) await app.type(name);
   else {
     await app.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Delete', code: 'Delete', windowsVirtualKeyCode: 46 });
@@ -119,10 +124,17 @@ try {
   assert.deepEqual(await terminals(app), [[3], [2, 1]]);
   saw('drag', 'a terminal dragged to another group keeps its shell and its text');
 
-  await app.click(`${section(2)} .group-row cw-icon-button`);
+  await openMenu(app, `${section(2)} .group-row cw-icon-button`);
   await app.click('.menu .colors button:nth-child(4)');
   await rename(app, 'API fix');
-  await app.click(`${row(2, 2)} cw-icon-button`);
+  // An agent changes its title while it works, also in the middle of a click.
+  const dots = await app.middle(`${row(2, 2)} cw-icon-button`);
+  const mouse = (type: string) => app.send('Input.dispatchMouseEvent', { type, ...dots, button: 'left', clickCount: 1 });
+  await mouse('mousePressed');
+  await app.evaluate(`new Promise((done) => terminal.write('\\x1b]0;working\\x07', () => done(0)))`);
+  assert.equal((await listed(app))[1]![2]![0], 'working');
+  await mouse('mouseReleased');
+  await app.waitFor('the menu after a click during which the title changed', `document.activeElement === document.querySelector('.menu cw-text-field')`);
   await rename(app, 'build');
   const [, second] = await listed(app);
   assert.deepEqual([second![0], second![2]![0]], ['API fix', 'build']);
@@ -133,7 +145,7 @@ try {
   await app.evaluate(`new Promise((done) => terminal.write('\\x1b]0;from the program\\x07', () => done(0)))`);
   assert.equal(await app.evaluate(label), 'build');
   await picture(app, 'groups');
-  await app.click('cw-secondary-tab:nth-child(3) .label', 'right');
+  await openMenu(app, 'cw-secondary-tab:nth-child(3) .label', 'right');
   await rename(app, '');
   assert.notEqual(await app.evaluate(label), 'build');
   await answers(app);

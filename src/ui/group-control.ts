@@ -19,7 +19,8 @@ export class GroupControl {
   private dragging = false;
   /** What to show once a drag is over: a list built anew would take the dragged row away. */
   private waiting: (() => void) | null = null;
-  private last = '';
+  /** Which groups and terminals the list has, in order. */
+  private layout = '';
 
   constructor(private readonly events: GroupControlEvents) {
     this.list.className = 'groups';
@@ -34,24 +35,41 @@ export class GroupControl {
   }
 
   show(groups: Groups, name: (terminal: number) => string, place: (terminal: number) => Place | undefined): void {
-    if (this.dragging) {
-      this.waiting = () => this.show(groups, name, place);
-      return;
+    const layout = JSON.stringify(groups.list.map(({ id, terminals }) => [id, terminals]));
+    if (layout !== this.layout) {
+      if (this.dragging) {
+        this.waiting = () => this.show(groups, name, place);
+        return;
+      }
+      this.layout = layout;
+      this.build(groups);
     }
-    // Titles change often, as an agent's does while it works; what looks the same is left alone.
-    const now = JSON.stringify([groups.active, groups.list.map(({ id, name: group, color, terminals }) => [id, group, color.name, terminals.map((terminal) => [terminal, name(terminal), place(terminal)])])]);
-    if (now === this.last) return;
-    this.last = now;
+    // In place: a title can change many times a second, and a row built anew between press and release loses the click.
+    for (const [i, group] of groups.list.entries()) {
+      const section = this.list.children[i] as HTMLElement;
+      section.ariaLabel = group.name;
+      paint(section, group.color);
+      const [heading, ...rows] = section.children;
+      setText(heading!, '.label', group.name);
+      setMenuName(heading!, group.name);
+      for (const [n, terminal] of group.terminals.entries()) {
+        const row = rows[n]!;
+        const where = place(terminal);
+        setText(row, '.label', name(terminal));
+        setText(row, '.place', where ? describe(where) : '');
+        setMenuName(row, name(terminal));
+        row.classList.toggle('active', terminal === groups.active);
+        row.querySelector('.choose')!.ariaCurrent = terminal === groups.active ? 'true' : null;
+      }
+    }
+  }
+
+  private build(groups: Groups): void {
     const focused = this.list.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.key : undefined;
     this.list.replaceChildren(...groups.list.map((group) => {
       const section = document.createElement('section');
-      section.ariaLabel = group.name;
       section.dataset.group = String(group.id);
-      paint(section, group.color);
-      section.append(
-        this.groupRow(group),
-        ...group.terminals.map((terminal) => this.terminalRow(terminal, name(terminal), place(terminal), terminal === groups.active, groups)),
-      );
+      section.append(this.groupRow(group), ...group.terminals.map((terminal) => this.terminalRow(terminal, groups)));
       return section;
     }));
     if (focused) this.list.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus();
@@ -59,7 +77,7 @@ export class GroupControl {
 
   private groupRow(group: Group): HTMLElement {
     const row = element('div', 'group-row');
-    row.append(element('span', 'dot'), element('span', 'label', group.name), this.menuButton(group.name, `group-${group.id}`, (at) => this.events.groupMenu(group, at)));
+    row.append(element('span', 'dot'), element('span', 'label'), this.menuButton(`group-${group.id}`, (at) => this.events.groupMenu(group, at)));
     row.addEventListener('contextmenu', (event) => {
       event.preventDefault();
       this.events.groupMenu(group, event);
@@ -67,15 +85,13 @@ export class GroupControl {
     return row;
   }
 
-  private terminalRow(terminal: number, name: string, place: Place | undefined, active: boolean, groups: Groups): HTMLElement {
+  private terminalRow(terminal: number, groups: Groups): HTMLElement {
     const row = element('div', 'terminal-row');
-    row.classList.toggle('active', active);
     const choose = element('button', 'choose');
     choose.dataset.key = `terminal-${terminal}`;
-    if (active) choose.ariaCurrent = 'true';
-    choose.append(element('span', 'label', name), element('span', 'place', place ? describe(place) : ''));
+    choose.append(element('span', 'label'), element('span', 'place'));
     choose.addEventListener('click', () => this.events.select(terminal));
-    row.append(choose, this.menuButton(name, `menu-${terminal}`, (at) => this.events.terminalMenu(terminal, at)));
+    row.append(choose, this.menuButton(`menu-${terminal}`, (at) => this.events.terminalMenu(terminal, at)));
     row.addEventListener('contextmenu', (event) => {
       event.preventDefault();
       this.events.terminalMenu(terminal, event);
@@ -104,8 +120,8 @@ export class GroupControl {
     return row;
   }
 
-  private menuButton(name: string, key: string, open: (at: { x: number; y: number }) => void): HTMLElement {
-    const button = iconButton('more', `Menu of ${name}`);
+  private menuButton(key: string, open: (at: { x: number; y: number }) => void): HTMLElement {
+    const button = iconButton('more', 'Menu');
     button.dataset.key = key;
     button.addEventListener('click', () => {
       const { left, bottom } = button.getBoundingClientRect();
@@ -121,6 +137,17 @@ export function describe({ directory, repository }: Place): string {
   return repository.branch ? `${repository.name} [${repository.branch}]` : repository.name;
 }
 
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = ''): HTMLElementTagNameMap[K] {
-  return Object.assign(document.createElement(tag), { className, textContent: text });
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] {
+  return Object.assign(document.createElement(tag), { className });
+}
+
+function setText(row: Element, part: string, text: string): void {
+  const element = row.querySelector(part)!;
+  if (element.textContent !== text) element.textContent = text;
+}
+
+function setMenuName(row: Element, name: string): void {
+  const label = `Menu of ${name}`;
+  const button = row.querySelector('cw-icon-button')!;
+  if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
 }

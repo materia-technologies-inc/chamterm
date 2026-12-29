@@ -142,13 +142,19 @@ export class App {
     await this.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
   }
 
-  private middle(selector: string): Promise<{ x: number; y: number }> {
-    return this.evaluate(`(() => {
-      const element = document.querySelector(${JSON.stringify(selector)});
-      if (!element) throw new Error('there is no ' + ${JSON.stringify(selector)});
-      const { x, y, width, height } = element.getBoundingClientRect();
-      return { x: x + width / 2, y: y + height / 2 };
-    })()`);
+  /** The middle of an element, once a click there reaches it: an element that is new has no size before it is drawn. */
+  async middle(selector: string): Promise<{ x: number; y: number }> {
+    return within(15, `${selector} to be there for a click`, this.evaluate(`(async () => {
+      for (;;) {
+        const element = document.querySelector(${JSON.stringify(selector)});
+        if (element) {
+          const { x, y, width, height } = element.getBoundingClientRect();
+          const at = { x: x + width / 2, y: y + height / 2 };
+          if (element.contains(document.elementFromPoint(at.x, at.y))) return at;
+        }
+        await new Promise(requestAnimationFrame);
+      }
+    })()`));
   }
 
   /** Clicks in the middle of an element. */
