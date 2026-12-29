@@ -28,7 +28,7 @@ async function pickDirectory(): Promise<string | null> {
 
 async function start({ directory }: Launch): Promise<void> {
   await app.whenReady();
-  const chosen = directory ?? (startedFromDesktop() && process.cwd() === "" ? await pickDirectory() : process.cwd());
+  const chosen = directory ?? (startedFromDesktop() ? await pickDirectory() : process.cwd());
   if (chosen === null) app.quit();
   else openWindow(chosen);
 }
