@@ -3,7 +3,7 @@ kind: plan
 scope: product
 status: final
 confidence: medium
-version: '1.13'
+version: '1.14'
 created: 2026-12-28
 updated: 2026-12-29
 last-reviewed: 2026-12-28
@@ -245,14 +245,15 @@ such as `src/shell/profiles.ts` for which shells a platform offers.
   readable in light and dark, and numbers 1 to n. The tab bar from Chameleon components shows tabbed groups, a tab
   per terminal, with the group's color in a line above its run of tabs. New, close and select keys from requirements
   3.7. A new terminal starts in the working directory of the terminal it was opened from (read from the shell's
-OSC 7 report where it sends one, else from its process), or the launch directory. The window title is the active
+  OSC 7 or OSC 9;9 report where it sends one, else from its process), or the launch directory. ChamTerm has PowerShell
+  send that report, since Windows cannot say where a process is. The window title is the active
 tab's label. Every key ChamTerm does not bind reaches the program.
 - **Test:** unit tests for the model: open, close, select, close the active terminal, the last terminal of a group,
   the last group; default names and the next unused color. A check in a real window for the keys, and that
   `Ctrl+T` and `Ctrl+W` reach the shell on Windows.
 - **Done when:**
-  - [ ] Every terminal is in exactly one group, and the instance closes with its last terminal.
-  - [ ] No shell is left running after an instance closes, on Windows and macOS.
+  - [x] Every terminal is in exactly one group, and the instance closes with its last terminal. (2026-12-29)
+  - [x] No shell is left running after an instance closes, on Windows and macOS. (2026-12-29)
 
 ### Step 1.8 — The nav bar, the side pane and the group control
 
@@ -403,5 +404,5 @@ forgotten.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2026-12-29 | 1.13    | Mark Stega & Claude | **Step 1.6 done**: one instance for each directory, its checks green on Windows, macOS and Linux, and its taskbar buttons right in Start11 (Mark)<br><br>**Electron's instance lock instead of a lock file and socket of our own** (Claude): it survives crashes, and on Windows it hands over the right to come to the front<br><br>**Step 1.5 done**, before Simon's parts of steps 1.3 and 1.4 (Mark): the command line and the directory picker. On Windows, ChamTerm starts itself again apart from the shell's console, where Ctrl+C would have ended it<br><br>**Limits proposed to Simon** (Mark): a visible frame within 300 ms, 250 MB for an idle instance, 50 MB for each further terminal, and 60 fps<br><br>**Step 1.4 measured on Windows**: the script, its figures on a quiet machine, and why the first prompt can be late; macOS is left<br><br>**Step 1.4 starts before Simon's checks of step 1.3** (Mark)<br><br>**Step 1.3's manual checks pass on Windows** (Mark): macOS (Simon) is left |
+| 2026-12-29 | 1.14    | Mark Stega & Claude | **Step 1.7 done**: the groups, their tabs and keys, green on Windows, macOS and Linux. Its look, and what a tab and a second group are called, wait for Mark<br><br>**PowerShell reports its directory** (Claude): ChamTerm adds an invisible report to its prompt, and keeps the user's own prompt<br><br>**Step 1.6 done**: one instance for each directory, its checks green on Windows, macOS and Linux, and its taskbar buttons right in Start11 (Mark)<br><br>**Electron's instance lock instead of a lock file and socket of our own** (Claude): it survives crashes, and on Windows it hands over the right to come to the front<br><br>**Step 1.5 done**, before Simon's parts of steps 1.3 and 1.4 (Mark): the command line and the directory picker. On Windows, ChamTerm starts itself again apart from the shell's console, where Ctrl+C would have ended it<br><br>**Limits proposed to Simon** (Mark): a visible frame within 300 ms, 250 MB for an idle instance, 50 MB for each further terminal, and 60 fps<br><br>**Step 1.4 measured on Windows**: the script, its figures on a quiet machine, and why the first prompt can be late; macOS is left<br><br>**Step 1.4 starts before Simon's checks of step 1.3** (Mark)<br><br>**Step 1.3's manual checks pass on Windows** (Mark): macOS (Simon) is left |
 | 2026-12-28 | 1.6     | Mark Stega & Claude | **Step 1.3 built**: one terminal in the window, its checks green on Windows and macOS; the manual checks remain. The output has flow control, which the spike lacked: xterm.js throws output away once 50 MB are waiting<br><br>**Step 1.2 done**: the installed shells, and terminal sessions through node-pty, tested on Windows, macOS and Linux<br><br>**node-pty 1.2.0-beta.19 instead of 1.1.0** (Mark): 1.1.0 can crash when several terminals end at once<br><br>**The terminal session tests run on Node** (Mark): node-pty gives no output under Bun on macOS and Linux<br><br>**Step 1.1 done**: CI installs ChamTerm from its own installer and disk image, and the installed app passes the checks in a real window on Windows and macOS; a wrong window title turned both red, then was removed<br><br>**Step 1.1 built**: the window, the preload bridge, a themed `cw-button`, and an installer and a disk image from CI. Chameleon needs `blob:` and WebAssembly in the content security policy, and its grant comes from the Rollup plugin, since the policy blocks the Vite plugin's inline script<br><br>**Step 0.1 done**, and Phase 0 with it: CI green on Windows, macOS and Linux; a deliberately failing test turned all three red, then was removed<br><br>**Step 0.1 built**: `package.json`, the three layers with one module and one unit test each, and `ci.yml`. The lint is Oxlint, with one fixture per forbidden import, each seen to pass with its rule off<br><br>**Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |
