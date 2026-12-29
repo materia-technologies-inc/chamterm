@@ -131,10 +131,16 @@ function shellExit(pty: IPty): Promise<number> {
   });
 }
 
+/**
+ * By which programs recognize another terminal, or tmux and screen. ChamTerm inherits them when it is started there, and
+ * its shells are not in it.
+ */
+const OTHER_TERMINALS = /^(WT_SESSION|WT_PROFILE_ID|TERM_PROGRAM_VERSION|TERM_SESSION_ID|LC_TERMINAL|LC_TERMINAL_VERSION|VTE_VERSION|TMUX|TMUX_PANE|STY|(ITERM|KITTY|WEZTERM|ALACRITTY|KONSOLE)_.*|ConEmu.*)$/i;
+
 /** The environment of a terminal's shell: ChamTerm's own, and what tells programs which terminal they are in. */
 export function sessionEnvironment(from: Record<string, string | undefined>, platform: NodeJS.Platform): Record<string, string> {
   const env: Record<string, string> = {};
-  for (const [name, value] of Object.entries(from)) if (value !== undefined) env[name] = value;
+  for (const [name, value] of Object.entries(from)) if (value !== undefined && !OTHER_TERMINALS.test(name)) env[name] = value;
   // An app opened from the Finder has no locale, and zsh then takes each byte of "é" for a character.
   if (platform === 'darwin' && !env.LC_ALL && !env.LC_CTYPE && !env.LANG) env.LANG = 'en_US.UTF-8';
   return { ...env, TERM: 'xterm-256color', COLORTERM: 'truecolor', TERM_PROGRAM: 'ChamTerm' };
