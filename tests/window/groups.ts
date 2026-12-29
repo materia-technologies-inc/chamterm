@@ -208,6 +208,7 @@ try {
   const { width, height } = await app.evaluate<{ width: number; height: number }>('({ width: innerWidth, height: innerHeight })');
   const edges = () => app.evaluate<number[]>(`['nav-bar', 'side-pane', 'client'].map((id) => document.getElementById(id).getBoundingClientRect().x)`);
   await app.drag('#nav-bar', { x: width - 10, y: height / 2 });
+  assert.ok(await app.evaluate('workspace.active.element.contains(document.activeElement)'), 'the terminal keeps the keyboard while the nav bar is dragged');
   const [nav, pane, client] = await edges() as [number, number, number];
   assert.ok(client < pane && pane < nav, `on the right edge: nav bar ${nav}, pane ${pane}, terminals ${client}`);
   assert.deepEqual(app.errors, [], 'the page logged errors');

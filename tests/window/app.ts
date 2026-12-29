@@ -163,9 +163,9 @@ export class App {
     for (const type of ['mousePressed', 'mouseReleased']) await this.send('Input.dispatchMouseEvent', { type, ...at, button, clickCount: 1 });
   }
 
-  /** Drags an element to the middle of another, or to a place, and drops it there. */
-  async drag(selector: string, to: string | { x: number; y: number }): Promise<void> {
-    const from = await this.middle(selector);
+  /** Drags what is at a place, or in the middle of an element, to another, and drops it there. */
+  async drag(what: string | { x: number; y: number }, to: string | { x: number; y: number }): Promise<void> {
+    const from = typeof what === 'string' ? await this.middle(what) : what;
     const end = typeof to === 'string' ? await this.middle(to) : to;
     const mouse = (type: string, at: { x: number; y: number }) => this.send('Input.dispatchMouseEvent', { type, ...at, button: 'left', buttons: 1, clickCount: 1 });
     await mouse('mousePressed', from);

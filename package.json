@@ -13,7 +13,7 @@
     "test": "bun test ./src ./tests && node --test tests/pty/session.check.ts",
     "build": "bun scripts/build.ts",
     "start": "bun scripts/build.ts && electron .",
-    "test:window": "bun tests/window/check.ts && bun tests/window/tabs.ts && bun tests/window/groups.ts && bun tests/window/launch.ts && bun tests/window/instances.ts",
+    "test:window": "bun tests/window/check.ts && bun tests/window/tabs.ts && bun tests/window/groups.ts && bun tests/window/tiles.ts && bun tests/window/launch.ts && bun tests/window/instances.ts",
     "package": "bun scripts/build.ts && electron-builder --publish never"
   },
   "devDependencies": {

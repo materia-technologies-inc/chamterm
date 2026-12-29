@@ -1,7 +1,7 @@
 import { draggable } from './drag.ts';
 import type { Group, Groups } from './groups.ts';
 import type { Place } from './host.ts';
-import { iconButton } from './icons.ts';
+import { icon, iconButton } from './icons.ts';
 import { paint } from './menu.ts';
 
 export type GroupControlEvents = {
@@ -50,6 +50,7 @@ export class GroupControl {
       section.ariaLabel = group.name;
       paint(section, group.color);
       const [heading, ...rows] = section.children;
+      heading!.classList.toggle('tiled', group.tiles !== null);
       setText(heading!, '.label', group.name);
       setMenuName(heading!, group.name);
       for (const [n, terminal] of group.terminals.entries()) {
@@ -77,7 +78,7 @@ export class GroupControl {
 
   private groupRow(group: Group): HTMLElement {
     const row = element('div', 'group-row');
-    row.append(element('span', 'dot'), element('span', 'label'), this.menuButton(`group-${group.id}`, (at) => this.events.groupMenu(group, at)));
+    row.append(element('span', 'dot'), element('span', 'label'), icon('tiled'), this.menuButton(`group-${group.id}`, (at) => this.events.groupMenu(group, at)));
     row.addEventListener('contextmenu', (event) => {
       event.preventDefault();
       this.events.groupMenu(group, event);

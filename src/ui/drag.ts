@@ -10,6 +10,7 @@ export type Drag = {
 
 /** Lets `element` be dragged with the pointer. A press that does not move stays a click. */
 export function draggable(element: HTMLElement, drag: Drag): void {
+  keepsFocus(element);
   element.addEventListener('pointerdown', (down) => {
     if (down.button !== 0) return;
     let dragging = false;
@@ -39,4 +40,9 @@ export function draggable(element: HTMLElement, drag: Drag): void {
       end(null);
     }, { signal, capture: true });
   });
+}
+
+/** The terminal keeps the keyboard when the mouse is pressed on `element`. */
+export function keepsFocus(element: HTMLElement): void {
+  element.addEventListener('mousedown', (event) => event.preventDefault());
 }

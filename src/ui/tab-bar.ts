@@ -1,16 +1,26 @@
 import type { CwIconButton, CwSecondaryTab, CwTabs } from '@materia-technologies-inc/chameleon-components-web';
-import type { Groups } from './groups.ts';
-import { iconButton } from './icons.ts';
+import type { Group, Groups } from './groups.ts';
+import { icon, iconButton } from './icons.ts';
 import { paint } from './menu.ts';
 
-export type TabBarEvents = { select(terminal: number): void; close(terminal: number): void; open(): void; menu(terminal: number, at: { x: number; y: number }): void };
+type At = { x: number; y: number };
+
+export type TabBarEvents = {
+  select(terminal: number): void;
+  close(terminal: number): void;
+  open(): void;
+  menu(terminal: number, at: At): void;
+  selectGroup(group: Group): void;
+  closeGroup(group: Group): void;
+  groupMenu(group: Group, at: At): void;
+};
 
 type Tab = { element: CwSecondaryTab; label: HTMLElement; close: CwIconButton };
 
-/** The bar with a tab for each terminal, and the color of each group in a line above its tabs. */
+/** The bar with a tab for each terminal of a tabbed group and one for each tiled group, and the color of each group in a line above its tabs. */
 export class TabBar {
   private readonly tabs = document.createElement('cw-tabs') as CwTabs;
-  private readonly byTerminal = new Map<number, Tab>();
+  private readonly byKey = new Map<string, Tab>();
   private active: CwSecondaryTab | undefined;
 
   constructor(bar: HTMLElement, private readonly events: TabBarEvents) {
@@ -23,29 +33,25 @@ export class TabBar {
 
   /** Makes the tabs those of `groups`. */
   show(groups: Groups, name: (terminal: number) => string): void {
-    const { terminals } = groups;
-    for (const [terminal, { element }] of this.byTerminal) {
-      if (terminals.includes(terminal)) continue;
+    const { tabs } = groups;
+    const keys = tabs.map(({ group, terminal }) => group.tiles ? `group ${group.id}` : String(terminal));
+    for (const [key, { element }] of this.byKey) {
+      if (keys.includes(key)) continue;
       element.remove();
-      this.byTerminal.delete(terminal);
+      this.byKey.delete(key);
     }
-    let at = 0;
-    for (const group of groups.list) {
-      for (const [i, terminal] of group.terminals.entries()) {
-        const { element, label, close } = this.tabOf(terminal);
-        paint(element, group.color);
-        element.classList.toggle('first-of-group', i === 0);
-        const text = name(terminal);
-        if (label.textContent !== text) label.textContent = text;
-        // The label can be cut short, and the group's name is nowhere else in the bar.
-        element.title = `${text}\n${group.name}`;
-        close.setAttribute('aria-label', `Close ${text}`);
-        if (this.tabs.children[at] !== element) this.tabs.insertBefore(element, this.tabs.children[at] ?? null);
-        at++;
-      }
+    for (const [at, { group, terminal }] of tabs.entries()) {
+      const { element, label, close } = this.tabOf(keys[at]!, group, terminal);
+      paint(element, group.color);
+      element.classList.toggle('first-of-group', tabs[at - 1]?.group !== group);
+      const text = group.tiles ? group.name : name(terminal);
+      if (label.textContent !== text) label.textContent = text;
+      // The label can be cut short, and what else belongs to the tab is nowhere else in the bar.
+      element.title = [text, ...(group.tiles ? group.terminals.map(name) : [group.name])].join('\n');
+      close.setAttribute('aria-label', `Close ${text}`);
+      if (this.tabs.children[at] !== element) this.tabs.insertBefore(element, this.tabs.children[at] ?? null);
+      if (terminal === groups.active) void this.select(element);
     }
-    const active = groups.active === null ? undefined : this.byTerminal.get(groups.active)?.element;
-    if (active) void this.select(active);
   }
 
   /** The bar knows a new tab only once the tab has drawn itself, and until then selects another in its place. */
@@ -56,9 +62,14 @@ export class TabBar {
     this.tabs.activeTab = tab;
   }
 
-  private tabOf(terminal: number): Tab {
-    const existing = this.byTerminal.get(terminal);
+  /** The tab with a key, made on first use: of a group when it is tiled then, else of a terminal. */
+  private tabOf(key: string, group: Group, terminal: number): Tab {
+    const existing = this.byKey.get(key);
     if (existing) return existing;
+    const { events } = this;
+    const { select, close: end, menu } = group.tiles
+      ? { select: () => events.selectGroup(group), close: () => events.closeGroup(group), menu: (at: At) => events.groupMenu(group, at) }
+      : { select: () => events.select(terminal), close: () => events.close(terminal), menu: (at: At) => events.menu(terminal, at) };
     const element = document.createElement('cw-secondary-tab') as CwSecondaryTab;
     const content = document.createElement('span');
     content.className = 'tab';
@@ -71,17 +82,17 @@ export class TabBar {
     close.buttonTabIndex = '-1';
     close.addEventListener('click', (event) => {
       event.stopPropagation();
-      this.events.close(terminal);
+      end();
     });
-    content.append(dot, label, close);
+    content.append(dot, label, ...(group.tiles ? [icon('tiled')] : []), close);
     element.append(content);
-    element.addEventListener('click', () => this.events.select(terminal));
+    element.addEventListener('click', select);
     element.addEventListener('contextmenu', (event) => {
       event.preventDefault();
-      this.events.menu(terminal, event);
+      menu(event);
     });
     const tab = { element, label, close };
-    this.byTerminal.set(terminal, tab);
+    this.byKey.set(key, tab);
     return tab;
   }
 }

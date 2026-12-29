@@ -4,6 +4,7 @@ import { GROUP_COLORS, type GroupColor } from './group-colors.ts';
 export type MenuPart =
   | { name: string; placeholder?: string; rename(name: string): void }
   | { color: GroupColor; recolor(color: GroupColor): void }
+  | { choices: string[]; chosen: string; choose(choice: string): void }
   | { label: string; run(): void };
 
 /** Opens a menu below a place in the window. It closes with Escape, a click elsewhere, or a choice; then `closed` runs. */
@@ -13,7 +14,7 @@ export function openMenu(label: string, at: { x: number; y: number }, parts: Men
   menu.popover = 'auto';
   menu.role = 'dialog';
   menu.ariaLabel = label;
-  menu.append(...parts.map((part) => 'name' in part ? nameField(part, menu) : 'color' in part ? colorChoice(part) : command(part, menu)));
+  menu.append(...parts.map((part) => 'name' in part ? nameField(part, menu) : 'color' in part ? colorChoice(part) : 'choices' in part ? choice(part, menu) : command(part, menu)));
   menu.addEventListener('toggle', (event) => {
     if (event.newState !== 'closed') return;
     menu.remove();
@@ -65,6 +66,24 @@ function colorChoice({ color, recolor }: Extract<MenuPart, { color: GroupColor }
   });
   colors.append(...swatches);
   return colors;
+}
+
+function choice({ choices, chosen, choose }: Extract<MenuPart, { chosen: string }>, menu: HTMLElement): HTMLElement {
+  const group = document.createElement('div');
+  group.className = 'choice';
+  group.role = 'radiogroup';
+  group.append(...choices.map((each) => {
+    const button = document.createElement('button');
+    button.role = 'radio';
+    button.textContent = each;
+    button.ariaChecked = String(each === chosen);
+    button.addEventListener('click', () => {
+      menu.hidePopover();
+      choose(each);
+    });
+    return button;
+  }));
+  return group;
 }
 
 function command({ label, run }: Extract<MenuPart, { label: string }>, menu: HTMLElement): HTMLElement {

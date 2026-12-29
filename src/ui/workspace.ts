@@ -6,12 +6,14 @@ import { confirm, openMenu } from './menu.ts';
 import { SideBar } from './side-bar.ts';
 import { TabBar } from './tab-bar.ts';
 import { Terminal } from './terminal.ts';
+import { TiledView } from './tiled-view.ts';
+import type { Direction, Side } from './tiles.ts';
 import { windowTitle } from './window-title.ts';
 
 /** How often the group control looks where the terminals are, for shells that do not say when they move. */
 const LOOK_MS = 5000;
 
-/** The instance's groups and terminals in the page: the nav bar and its pane, the tab bar, and the selected terminal. */
+/** The instance's groups and terminals in the page: the nav bar and its pane, the tab bar, and the terminals in view. */
 export class Workspace {
   readonly groups = new Groups();
   readonly sideBar: SideBar;
@@ -19,18 +21,24 @@ export class Workspace {
   private readonly places = new Map<number, Place>();
   private readonly tabBar: TabBar;
   private readonly control: GroupControl;
-  private readonly view: HTMLElement;
+  private readonly view: TiledView;
   private looking = false;
   private lookAgain = false;
   private lastId = 0;
 
   constructor(parts: { nav: HTMLElement; pane: HTMLElement; tabs: HTMLElement; view: HTMLElement }, private readonly host: Host) {
-    this.view = parts.view;
+    this.view = new TiledView(parts.view, {
+      select: (terminal) => { if (terminal !== this.groups.active) this.select(terminal); },
+      menu: (terminal, at) => this.terminalMenu(terminal, at),
+    });
     this.tabBar = new TabBar(parts.tabs, {
       select: (terminal) => this.select(terminal),
       close: (terminal) => this.close(terminal),
       open: () => this.open(),
       menu: (terminal, at) => this.terminalMenu(terminal, at),
+      selectGroup: (group) => this.select(group.focused),
+      closeGroup: (group) => void this.closeGroup(group),
+      groupMenu: (group, at) => this.groupMenu(group, at),
     });
     this.control = new GroupControl({
       select: (terminal) => this.select(terminal),
@@ -44,7 +52,8 @@ export class Workspace {
     // Before the terminal has the key, which would send it to the program too.
     window.addEventListener('keydown', (event) => {
       const action = keyAction(event, host.platform);
-      if (action === null) return;
+      // In a tabbed group no terminal is beside another, and the key is the program's.
+      if (action === null || typeof action === 'object' && 'focus' in action && !this.activeGroup?.tiles) return;
       event.preventDefault();
       event.stopPropagation();
       // A key held down acts once, not again and again.
@@ -53,13 +62,19 @@ export class Workspace {
       else if (action === 'close') this.close(this.groups.active!);
       else if (action === 'new group') void this.openGroup();
       else if (action === 'groups pane') this.sideBar.toggle('groups');
-      else this.select(this.groups.terminals[action.select]);
+      else if ('split' in action) this.split(action.split);
+      else if ('focus' in action) this.focusNext(action.focus);
+      else this.select(this.groups.tabs[action.select]?.terminal);
     }, { capture: true });
   }
 
   /** The selected terminal. */
   get active(): Terminal | undefined {
     return this.groups.active === null ? undefined : this.terminals.get(this.groups.active);
+  }
+
+  private get activeGroup(): Group | undefined {
+    return this.groups.active === null ? undefined : this.groups.groupOf(this.groups.active);
   }
 
   /** Opens the first terminal, in the first group. */
@@ -69,8 +84,26 @@ export class Workspace {
 
   /** Opens a terminal in a group, the selected one unless another is given, and selects it. */
   open(group?: Group): Terminal {
-    const from = this.terminals.get(group?.terminals.at(-1) ?? -1) ?? this.active;
-    return this.add((id) => this.groups.open(id, group), from?.origin);
+    const from = this.terminals.get((group?.tiles ? group.focused : group?.terminals.at(-1)) ?? -1) ?? this.active;
+    return this.add((id) => this.groups.open(id, group, this.view.roomierSide(group ?? this.activeGroup)), from?.origin);
+  }
+
+  /** Splits the selected terminal, with a new one beside or below it. A tabbed group becomes a tiled one for it. */
+  split(side: Side): void {
+    const { active, activeGroup: group } = this;
+    if (!active || !group) return;
+    this.groups.tile(group, true);
+    this.add((id) => this.groups.open(id, group, side), active.origin);
+  }
+
+  /** Puts a group in tiled or tabbed mode; its terminals go on. */
+  tile(group: Group, tiled: boolean): void {
+    this.groups.tile(group, tiled);
+    this.show();
+  }
+
+  private focusNext(direction: Direction): void {
+    this.select(this.activeGroup?.tiles?.neighbor(this.groups.active!, direction));
   }
 
   /** Opens a terminal in a new group, named for the repository or the directory of the selected terminal. */
@@ -87,7 +120,7 @@ export class Workspace {
 
   /** Moves a terminal to another group; its shell knows nothing of it. */
   move(id: number, to: Group): void {
-    this.groups.move(id, to);
+    this.groups.move(id, to, this.view.roomierSide(to));
     this.show();
   }
 
@@ -112,6 +145,7 @@ export class Workspace {
     openMenu(group.name, at, [
       { name: group.name, rename: (name) => { this.groups.rename(group, name); this.label(); } },
       { color: group.color, recolor: (color) => { group.color = color; this.label(); } },
+      { choices: ['Tabbed', 'Tiled'], chosen: group.tiles ? 'Tiled' : 'Tabbed', choose: (mode) => this.tile(group, mode === 'Tiled') },
       { label: 'New terminal in this group', run: () => this.open(group) },
       { label: `Close group (${length} ${length === 1 ? 'terminal' : 'terminals'})`, run: () => void this.closeGroup(group) },
     ], () => this.active?.xterm.focus());
@@ -129,10 +163,9 @@ export class Workspace {
   private add(place: (id: number) => void, from?: Origin): Terminal {
     const id = ++this.lastId;
     place(id);
-    const element = document.createElement('div');
-    element.className = 'pane';
-    this.view.append(element);
-    this.hideOthers(id);
+    const element = this.view.add(id);
+    // Before the terminal starts, so that it starts with its size.
+    this.view.show(this.activeGroup!, id);
     this.terminals.set(id, new Terminal(id, element, this.host, () => this.label(), () => void this.look(), from));
     this.host.onTerminalEnded(id, () => this.remove(id));
     this.show();
@@ -151,17 +184,13 @@ export class Workspace {
     }
     this.show();
     terminal.dispose();
-  }
-
-  private hideOthers(id: number): void {
-    for (const [other, { element }] of this.terminals) element.hidden = other !== id;
+    this.view.remove(id);
   }
 
   private show(): void {
-    const { active } = this;
-    if (!active) return;
-    this.hideOthers(active.id);
-    active.shown();
+    const { active, activeGroup } = this;
+    if (!active || !activeGroup) return;
+    for (const id of this.view.show(activeGroup, active.id)) this.terminals.get(id)?.shown();
     this.label();
     void this.look();
     active.xterm.focus();
@@ -179,7 +208,8 @@ export class Workspace {
   private label(): void {
     const name = (id: number) => this.terminals.get(id)?.name ?? '';
     this.tabBar.show(this.groups, name);
-    const active = this.groups.active === null ? undefined : this.groups.groupOf(this.groups.active);
+    const active = this.activeGroup;
+    if (active) this.view.label(active, name);
     document.title = windowTitle(this.host.directory, active ? this.groups.list.indexOf(active) + 1 : 1);
     if (this.sideBar.open === 'groups') {
       this.control.attach(this.sideBar.content);

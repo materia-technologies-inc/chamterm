@@ -20,6 +20,19 @@ test('a new group and the groups pane have keys', () => {
   expect(keyAction(key('meta', 'b', 'KeyB'), 'darwin')).toBe('groups pane');
 });
 
+test('splits have keys, and so has the way from one to the next', () => {
+  expect(keyAction(key('alt+shift', '+', 'Equal'), 'win32')).toEqual({ split: 'right' });
+  expect(keyAction(key('alt+shift', '_', 'Minus'), 'linux')).toEqual({ split: 'down' });
+  // A German layout has = on the 0, and - where a US one has /.
+  expect(keyAction(key('alt+shift', '=', 'Digit0'), 'win32')).toEqual({ split: 'right' });
+  expect(keyAction(key('alt+shift', '_', 'Slash'), 'win32')).toEqual({ split: 'down' });
+  expect(keyAction(key('alt+shift', '?', 'Minus'), 'win32')).toBeNull();
+  expect(keyAction(key('alt+shift', 'ArrowLeft', 'ArrowLeft'), 'win32')).toEqual({ focus: 'left' });
+  expect(keyAction(key('meta', 'd', 'KeyD'), 'darwin')).toEqual({ split: 'right' });
+  expect(keyAction(key('shift+meta', 'D', 'KeyD'), 'darwin')).toEqual({ split: 'down' });
+  expect(keyAction(key('alt+meta', 'ArrowUp', 'ArrowUp'), 'darwin')).toEqual({ focus: 'up' });
+});
+
 test('on macOS they have Cmd', () => {
   expect(keyAction(key('meta', 't', 'KeyT'), 'darwin')).toBe('new');
   expect(keyAction(key('meta', 'w', 'KeyW'), 'darwin')).toBe('close');
@@ -38,6 +51,11 @@ test.each([
   ['Ctrl+T on macOS', key('ctrl', 't', 'KeyT'), 'darwin'],
   ['Ctrl+Shift+T on macOS', key('ctrl+shift', 'T', 'KeyT'), 'darwin'],
   ['Option+1 on macOS, which types a character', key('alt', '¡', 'Digit1'), 'darwin'],
+  ['Ctrl+Shift+D', key('ctrl+shift', 'D', 'KeyD'), 'win32'],
+  ['Alt+Left', key('alt', 'ArrowLeft', 'ArrowLeft'), 'win32'],
+  ['Ctrl+D on macOS', key('ctrl', 'd', 'KeyD'), 'darwin'],
+  ['Option+Left on macOS', key('alt', 'ArrowLeft', 'ArrowLeft'), 'darwin'],
+  ['Option+Shift+- on macOS, which types a character', key('alt+shift', '—', 'Minus'), 'darwin'],
   ['Ctrl+B', key('ctrl', 'b', 'KeyB'), 'win32'],
   ['Ctrl+G', key('ctrl', 'g', 'KeyG'), 'win32'],
   ['Cmd+G', key('meta', 'g', 'KeyG'), 'darwin'],

@@ -158,3 +158,80 @@ test.each([['light', LIGHT.background], ['dark', DARK.background]] as const)('th
     }
   }
 });
+
+test('a tiled group has one tab, which selects the terminal that was selected last', () => {
+  const groups = new Groups();
+  const code = groups.create(1, 'code');
+  groups.open(2);
+  groups.open(3);
+  groups.create(4, 'docs');
+  groups.select(2);
+  groups.tile(code, true);
+  expect(groups.tabs.map(({ terminal }) => terminal)).toEqual([2, 4]);
+  groups.select(4);
+  expect(groups.tabs.map(({ terminal }) => terminal)).toEqual([2, 4]);
+  groups.select(3);
+  expect(groups.tabs.map(({ terminal }) => terminal)).toEqual([3, 4]);
+  groups.tile(code, false);
+  expect(groups.tabs.map(({ terminal }) => terminal)).toEqual([1, 2, 3, 4]);
+  expect(groups.active).toBe(3);
+});
+
+test('the tiles follow what opens, closes and moves', () => {
+  const groups = new Groups();
+  const code = groups.create(1, 'code');
+  groups.tile(code, true);
+  groups.open(2, code, 'down');
+  const docs = groups.create(3, 'docs');
+  const tiled = () => [...code.tiles!.layout().places.keys()];
+  expect(tiled()).toEqual([1, 2]);
+  expect(code.tiles!.neighbor(1, 'down')).toBe(2);
+  // Beside the terminal in focus there, 2, and without taking the focus from it.
+  groups.create(4, 'more');
+  groups.move(3, code);
+  expect(groups.groupOf(3)).toBe(code);
+  expect(groups.list).not.toContain(docs);
+  expect(code.tiles!.neighbor(2, 'right')).toBe(3);
+  expect([code.focused, groups.active]).toEqual([2, 4]);
+  groups.close(2);
+  expect(tiled()).toEqual([1, 3]);
+  expect(code.focused).toBe(3);
+  groups.select(1);
+  groups.move(1, groups.groupOf(4)!);
+  expect(tiled()).toEqual([3]);
+  expect(code.focused).toBe(3);
+  expect(groups.groupOf(4)!.focused).toBe(1);
+});
+
+test('a new terminal takes half the place of the one selected in the tiled group', () => {
+  const groups = new Groups();
+  const code = groups.create(1, 'code');
+  groups.open(2);
+  groups.tile(code, true);
+  groups.open(3, code, 'down');
+  expect(code.tiles!.neighbor(2, 'down')).toBe(3);
+  expect(code.tiles!.neighbor(1, 'down')).toBeUndefined();
+});
+
+test('a group that is tiled already keeps its arrangement, and one tiled again starts from the default', () => {
+  const groups = new Groups();
+  const code = groups.create(1, 'code');
+  groups.tile(code, true);
+  groups.open(2, code, 'down');
+  groups.tile(code, true);
+  expect(code.tiles!.neighbor(1, 'down')).toBe(2);
+  groups.tile(code, false);
+  groups.tile(code, true);
+  expect(code.tiles!.neighbor(1, 'right')).toBe(2);
+});
+
+test('when a group closes, the tiled group next to it comes back as it was', () => {
+  const groups = new Groups();
+  const code = groups.create(1, 'code');
+  groups.open(2);
+  groups.select(1);
+  groups.tile(code, true);
+  groups.create(3, 'docs');
+  groups.close(3);
+  expect([code.focused, groups.active]).toEqual([1, 1]);
+});

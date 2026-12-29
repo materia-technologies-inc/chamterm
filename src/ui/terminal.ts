@@ -5,6 +5,7 @@ import '@xterm/xterm/css/xterm.css';
 import { DARK, LIGHT } from './colors.ts';
 import type { Host, Origin } from './host.ts';
 import { drawWithGpu } from './renderer.ts';
+import { resizeWithCursor } from './cursor-reflow.ts';
 import { terminalName } from './terminal-name.ts';
 
 const FONT_FAMILY = '"Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';
@@ -46,6 +47,8 @@ export class Terminal {
       theme: this.dark.matches ? DARK : LIGHT,
       // For the colors a program picks itself, and for text on a colored background.
       minimumContrastRatio: 4.5,
+      // ConPTY wraps the prompt anew when the width changes; elsewhere the shell draws it again.
+      reflowCursorLine: host.platform === 'win32',
       linkHandler: {
         // A plain click belongs to the program.
         activate: (event, url) => {
@@ -121,7 +124,9 @@ export class Terminal {
 
   /** Gives the terminal the rows and columns that fit. A hidden one keeps those it has. */
   private fill(): void {
-    if (this.element.offsetParent !== null) this.fit.fit();
+    if (this.element.offsetParent === null) return;
+    if (this.xterm.options.reflowCursorLine) resizeWithCursor(this.xterm, () => this.fit.fit());
+    else this.fit.fit();
   }
 
   private readonly report = (error: unknown) => {

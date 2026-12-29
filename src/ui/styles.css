@@ -8,8 +8,13 @@ body {
   font-family: 'Noto Sans', system-ui, sans-serif;
 }
 
+/*
+ * With `hidden`, the browser could still scroll the page to a cursor that is out of view, as in a terminal that has not
+ * taken its smaller size yet. With `clip` it cannot.
+ */
 body {
   display: flex;
+  overflow: clip;
 }
 
 /* The pane stays between the nav bar and the terminals. */
@@ -79,7 +84,7 @@ body[data-drop='right']::after {
 #side-pane .content {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden auto;
   padding: 0 6px 6px;
 }
 
@@ -112,6 +117,21 @@ section[data-group].drop {
 
 .group-row .label {
   flex: 1;
+}
+
+.group-row > svg {
+  display: none;
+}
+
+.group-row.tiled > svg {
+  display: block;
+}
+
+.group-row > svg,
+.tab > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 .terminal-row {
@@ -183,6 +203,28 @@ section[data-group].drop {
   color: var(--ct-sys-color-on-surface);
   font-size: 13px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 30%);
+}
+
+.choice {
+  display: flex;
+  margin-block: 10px;
+  border: 1px solid var(--ct-sys-color-outline-variant);
+  border-radius: 6px;
+}
+
+.choice button {
+  flex: 1;
+  padding: 6px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.choice button[aria-checked='true'] {
+  background: var(--ct-sys-color-secondary-container);
+  color: var(--ct-sys-color-on-secondary-container);
 }
 
 .menu cw-text-field {
@@ -302,7 +344,80 @@ cw-secondary-tab.first-of-group:not(:first-child) {
 
 .pane {
   position: absolute;
-  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Nor can a tile be scrolled to its cursor. */
+.screen {
+  position: relative;
+  overflow: clip;
+  flex: 1;
+  min-height: 0;
+}
+
+/* A tile's title line; a terminal of a tabbed group has its name on its tab. */
+.tile-title {
+  flex: none;
+  display: none;
+  box-sizing: border-box;
+  height: 24px;
+  padding-inline: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 24px;
+  color: var(--ct-sys-color-on-surface-variant);
+  background: var(--ct-sys-color-surface-container);
+}
+
+.tiled .tile-title {
+  display: block;
+}
+
+.focused .tile-title {
+  color: var(--ct-sys-color-on-surface);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--group) 30%, var(--ct-sys-color-surface-container));
+}
+
+/* A thin line, with more room beside it for the pointer. */
+.divider {
+  position: absolute;
+  z-index: 1;
+  touch-action: none;
+}
+
+.divider::before {
+  content: '';
+  position: absolute;
+  background: var(--ct-sys-color-outline-variant);
+}
+
+.divider:hover::before,
+.divider.dragged::before {
+  background: var(--group);
+}
+
+.divider.across {
+  width: 7px;
+  margin-inline-start: -3px;
+  cursor: col-resize;
+}
+
+.divider.across::before {
+  inset: 0 3px;
+}
+
+.divider.down {
+  height: 7px;
+  margin-block-start: -3px;
+  cursor: row-resize;
+}
+
+.divider.down::before {
+  inset: 3px 0;
 }
 
 .pane[hidden] {
