@@ -1,5 +1,6 @@
 // The groups of an instance and the terminals in them (requirements 3.3): what the page shows, and nothing of the page.
 import { GROUP_COLORS, type GroupColor } from './group-colors.ts';
+import type { Layout } from './host.ts';
 import { type Side, Tiles } from './tiles.ts';
 
 export type Group = {
@@ -72,6 +73,35 @@ export class Groups {
     group.tiles?.split(group.focused, terminal, side);
     group.focused = terminal;
     this.selected = terminal;
+  }
+
+  /** The groups as they are, for the next instance here, with what `describe` says of each terminal. */
+  layout<T>(describe: (terminal: number) => T): Layout<T> {
+    return {
+      selected: this.list.findIndex(({ terminals }) => terminals.includes(this.selected!)),
+      groups: this.list.map(({ name, color, terminals, focused, tiles }) => ({
+        name, color, focused: terminals.indexOf(focused), tiles: tiles?.saved(terminals) ?? null, terminals: terminals.map(describe),
+      })),
+    };
+  }
+
+  /** Makes the groups of a saved layout, where there are none yet. Gives each terminal a number, and returns what was saved of it. */
+  restore<T>({ selected, groups }: Layout<T>, number: () => number): Map<number, T> {
+    const saved = new Map<number, T>();
+    for (const { name, color, terminals: described, focused, tiles } of groups) {
+      const terminals = described.map((each) => {
+        const terminal = number();
+        saved.set(terminal, each);
+        return terminal;
+      });
+      this.list.push({
+        id: ++this.lastId, name, terminals, focused: terminals[focused]!, tiles: tiles === null ? null : Tiles.from(tiles, terminals),
+        // The palette may have other shades for it by now.
+        color: this.palette.find((each) => each.name === color.name) ?? color,
+      });
+    }
+    this.select(this.list[selected]?.focused);
+    return saved;
   }
 
   /** Does nothing for a terminal that is not there. */

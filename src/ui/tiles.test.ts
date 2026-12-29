@@ -88,3 +88,15 @@ test('the neighbor is the one across from the middle, and there is none at the e
   for (const direction of ['left', 'up', 'down'] as const) expect(tiles.neighbor(1, direction)).toBeUndefined();
   expect(tiles.neighbor(3, 'right')).toBeUndefined();
 });
+
+test('an arrangement comes back for other terminals, and changes on its own', () => {
+  const tiles = new Tiles([5, 6]);
+  tiles.split(6, 7, 'down');
+  tiles.resize(tiles.layout().dividers[0]!.split, 0, 0.3);
+  const saved = tiles.saved([7, 5, 6]);
+  const back = Tiles.from(JSON.parse(JSON.stringify(saved)), [1, 2, 3]);
+  expect(places(back)).toEqual({ 2: '0,0 30×100', 3: '30,0 70×50', 1: '30,50 70×50' });
+  back.close(2);
+  expect(places(tiles)).toEqual({ 5: '0,0 30×100', 6: '30,0 70×50', 7: '30,50 70×50' });
+  expect(tiles.saved([7, 5, 6])).toEqual(saved);
+});

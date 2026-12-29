@@ -161,7 +161,8 @@ try {
   await windowCloses(app, 'its window closed', pids);
   saw('window', 'closing the window ends all three shells');
 
-  app = await App.start(process.argv[2]);
+  // Not in the same directory, where the three come back.
+  app = await App.start(process.argv[2], [], newDirectory('last'));
   await app.shellReady();
   const last = await processId(app);
   app.press('W', 'KeyW', LETTERS).catch(() => {});

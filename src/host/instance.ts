@@ -49,11 +49,17 @@ function oneAtATime<T>(folder: string, request: () => T): T {
   }
 }
 
+/** What a launch tells the instance that has its directory. */
+export type HandedOver = { args: string[]; forgetLayout: boolean };
+
+/** Where the layout is saved that the next instance here comes back with. Call it once the directory is claimed. */
+export const layoutPath = () => join(app.getPath('userData'), 'layout.json');
+
 /**
  * Takes a directory for this instance. False when another instance has it, which is then told: it hears
- * `second-instance`, with `args`. Before Electron is ready, since Chromium then opens the data folder.
+ * `second-instance`, with `launch`. Before Electron is ready, since Chromium then opens the data folder.
  */
-export function claimDirectory(directory: string, args: string[]): boolean {
+export function claimDirectory(directory: string, launch: HandedOver): boolean {
   useFolder(join('instances', directoryKey(directory)));
-  return oneAtATime(app.getPath('userData'), () => app.requestSingleInstanceLock({ args }));
+  return oneAtATime(app.getPath('userData'), () => app.requestSingleInstanceLock(launch));
 }

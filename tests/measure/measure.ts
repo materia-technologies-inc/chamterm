@@ -55,7 +55,8 @@ async function quiet(): Promise<void> {
 
 /** Starts ChamTerm and waits for its prompt. Gives the ms from launch until the window opened, painted and had a prompt. */
 async function launch(directory = 'work'): Promise<{ app: App; window: number; paint: number; prompt: number }> {
-  const app = await App.start(executable, [], newDirectory(directory));
+  // With one terminal, whatever was open there before.
+  const app = await App.start(executable, ['--forget-layout'], newDirectory(directory));
   // The window opens empty and at once loads the page, whose clock starts there.
   const [window, paint, prompt] = await within(60, 'the prompt', app.evaluate<[number, number, number]>(`(async () => {
     const time = (name) => performance.getEntriesByName(name)[0]?.startTime;

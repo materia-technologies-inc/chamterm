@@ -3,6 +3,9 @@
 /** The terminal that another is opened from, and the directory its shell last reported, as it reported it. */
 export type Origin = { id: number; reported?: string };
 
+/** Where a terminal starts: where another is, or in a directory, if it is still there. */
+export type Start = Origin | { directory: string };
+
 /** Where a terminal is: the name of its directory, and the repository that is in, with the branch or the commit. */
 export type Place = { directory: string; repository: { name: string; branch: string | null } | null };
 
@@ -11,6 +14,29 @@ export type Shell = { id: string; name: string };
 
 /** The config file: its values, or why it could not be read. */
 export type Config = { path: string; values: Record<string, unknown>; error?: string };
+
+/** How a tiled group arranges its terminals, each by its place in the group. */
+type SavedTiles = number | { down: boolean; parts: { node: SavedTiles; share: number }[] };
+
+/** The groups and terminals that the next instance on a directory comes back with. */
+export type Layout<Terminal = SavedTerminal> = {
+  /** The place of the selected group. */
+  selected: number;
+  groups: {
+    name: string;
+    color: { name: string; light: string; dark: string };
+    /** The place of the terminal selected last. */
+    focused: number;
+    /** Null in tabbed mode. */
+    tiles: SavedTiles | null;
+    terminals: Terminal[];
+  }[];
+};
+
+/** The name that the user gave a terminal, the id of its shell, and its directory. */
+export type SavedTerminal = { name: string; shell: string; directory: string };
+/** A terminal that is open; the host finds its directory. */
+export type OpenTerminal = { name: string; shell: string; origin: Origin };
 
 /** The page numbers its terminals, and names one by its number in each call. */
 export interface Host {
@@ -21,6 +47,12 @@ export interface Host {
   readonly groupName: string;
   /** The config file as it was when the window opened. */
   readonly config: Config;
+  /** The layout saved for the directory, or null for none. One that could not be read is at the path `setAside`. */
+  readonly saved: { layout: Layout | null; setAside?: string };
+  /** Says what the groups and terminals are now; null when the last one has closed, and there is nothing to come back. */
+  keepLayout(layout: Layout<OpenTerminal> | null): Promise<void>;
+  /** Clears the saved layout, and saves none for the rest of this instance. */
+  forgetLayout(): Promise<void>;
   /** Hears of each change to the config file. */
   onConfigChanged(listener: (config: Config) => void): void;
   /** Changes keys of the config file, for every instance, and takes out those that are null. */
@@ -30,11 +62,11 @@ export interface Host {
   /** The shells installed on this machine, the default one first. */
   shells(): Promise<Shell[]>;
   /**
-   * Starts a terminal's shell, in the directory of the terminal `from`, or else in the instance's: the shell with the
-   * id given, or the default one when there is none with it. Gives the name of the shell, and rejects when it cannot be
-   * started.
+   * Starts a terminal's shell, in the directory given or that of the terminal given, or else in the instance's: the
+   * shell with the id given, or the default one when there is none with it. Gives the shell, and rejects when it cannot
+   * be started.
    */
-  startTerminal(id: number, cols: number, rows: number, from?: Origin, shell?: string): Promise<string>;
+  startTerminal(id: number, cols: number, rows: number, from?: Start, shell?: string): Promise<Shell>;
   /** Says where each of the terminals is, in the same order. */
   placesOf(terminals: Origin[]): Promise<Place[]>;
   /** How many of the terminals run a program other than their shell. */

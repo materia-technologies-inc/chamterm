@@ -1,9 +1,10 @@
-import { app, type BrowserWindow, dialog } from 'electron';
+import { app, dialog } from 'electron';
 import { hasConsole, startedFromDesktop } from './desktop.ts';
 import { startDetached } from './detach.ts';
 import { APP_ID } from './identity.ts';
-import { claimDirectory, useNoDirectory } from './instance.ts';
+import { claimDirectory, type HandedOver, layoutPath, useNoDirectory } from './instance.ts';
 import { directoryAt, type Launch, LaunchError, parseLaunch } from './launch.ts';
+import { forgetLayout } from '../shell/layout.ts';
 import { serveClipboard } from './clipboard.ts';
 import { setMenu } from './menu.ts';
 import { endTerminals } from './terminal.ts';
@@ -41,17 +42,24 @@ async function pickAndStart(launch: Launch): Promise<void> {
   app.quit();
 }
 
+/** The window of this instance, once it is open. */
+let instance: Awaited<ReturnType<typeof openWindow>> | undefined;
+
 /** Opens the window on a directory, or brings the window that is open on it to the front. */
 async function openInstance(launch: Launch, directory: string): Promise<void> {
-  if (!claimDirectory(directory, args)) return app.exit(0);
+  if (!claimDirectory(directory, { args, forgetLayout: launch.forgetLayout })) return app.exit(0);
+  if (launch.forgetLayout) forgetLayout(layoutPath());
 
-  let window: BrowserWindow | undefined;
   let closed = false;
   let next: string[] | undefined;
   app.on('second-instance', (_event, _argv, _cwd, data) => {
     // Too late to show the window, while its shells still end: the launch gets an instance of its own after this one.
-    if (closed) next = (data as { args: string[] }).args;
-    else if (window) bringToFront(window);
+    const other = data as HandedOver;
+    if (closed) next = other.args;
+    else if (instance) {
+      if (other.forgetLayout) instance.layout.forget();
+      bringToFront(instance.window);
+    }
   });
   app.on('window-all-closed', () => { closed = true; });
   app.on('quit', () => {
@@ -61,7 +69,7 @@ async function openInstance(launch: Launch, directory: string): Promise<void> {
   });
 
   await app.whenReady();
-  window = await openWindow(directory);
+  instance = await openWindow(directory, layoutPath());
 }
 
 // startDetached's, and not for the programs in the terminals.
@@ -70,12 +78,15 @@ app.setAppUserModelId(APP_ID);
 setMenu();
 serveClipboard();
 app.on('window-all-closed', () => app.quit());
-// ChamTerm ends once its shells have, so that it leaves no program behind.
+// ChamTerm ends once its shells have, so that it leaves no program behind. Before that they say where they are.
+let ended = false;
 app.on('will-quit', (event) => {
-  const ending = endTerminals();
-  if (!ending) return;
+  if (ended || !instance) return;
   event.preventDefault();
-  void ending.then(() => app.quit());
+  void instance.layout.finish().then(endTerminals).finally(() => {
+    ended = true;
+    app.quit();
+  });
 });
 
 try {

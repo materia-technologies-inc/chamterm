@@ -6,7 +6,7 @@ import type { Divider, Rect, Side } from './tiles.ts';
 /** What a divider leaves of the terminals beside it, in pixels. */
 const LEAST = 80;
 
-export type TiledViewEvents = { select(terminal: number): void; menu(terminal: number, at: { x: number; y: number }): void; contextMenu(terminal: number, at: { x: number; y: number }): void };
+export type TiledViewEvents = { /** A divider has moved. */ arranged(): void; select(terminal: number): void; menu(terminal: number, at: { x: number; y: number }): void; contextMenu(terminal: number, at: { x: number; y: number }): void };
 
 /**
  * The client area: the selected terminal, or all those of its group when it is tiled. A terminal's element stays where
@@ -130,6 +130,7 @@ export class TiledView {
         // Given up with Escape, it goes back to where it was.
         if (!at && dragged) moveTo(dragged.divider, dragged.from);
         dragged = null;
+        this.events.arranged();
       },
     });
     return shown;

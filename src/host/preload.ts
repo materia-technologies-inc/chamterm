@@ -21,6 +21,9 @@ const INSTANCE = '--chamterm-instance=';
 const { directory, groupName, config } = JSON.parse(decodeURIComponent(process.argv.find((arg) => arg.startsWith(INSTANCE))!.slice(INSTANCE.length))) as Pick<Host, 'directory' | 'groupName' | 'config'>;
 
 const bridge: Host = {
+  saved: ipcRenderer.sendSync('layout:saved') as Host['saved'],
+  keepLayout: (layout) => ipcRenderer.invoke('layout:keep', layout),
+  forgetLayout: () => ipcRenderer.invoke('layout:forget'),
   platform: process.platform as Host['platform'],
   directory,
   groupName,

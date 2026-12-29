@@ -77,13 +77,13 @@ try {
   await app.evaluate(`chamterm.setConfig({ 'default-shell': ${JSON.stringify(last.id)} })`);
   await other.waitFor('the default shell', `workspace.options.shell === ${JSON.stringify(last.id)}`);
   await other.evaluate('void workspace.open()');
-  await other.waitFor('the shell of the next terminal', `workspace.active.shell === ${JSON.stringify(last.name)}`);
+  await other.waitFor('the shell of the next terminal', `workspace.active.shell.name === ${JSON.stringify(last.name)}`);
   await other.click('.choose-shell');
   await other.click('.menu .check input');
   await picture(other, 'shells');
   await other.click('.menu .command:first-child');
   await other.waitFor('a second group', 'workspace.groups.list.length === 2');
-  await other.waitFor('the shell chosen', `workspace.active.shell === ${JSON.stringify(shells[0]!.name)}`);
+  await other.waitFor('the shell chosen', `workspace.active.shell.name === ${JSON.stringify(shells[0]!.name)}`);
   await app.evaluate(`chamterm.setConfig({ 'default-shell': 'nothing' })`);
   await app.waitFor('the notice', `/"nothing", which is not installed/.test(${NOTICE}.textContent)`);
   saw('shell', `the next terminal has ${last.name}, and the menu beside + starts ${shells[0]!.name} in a new group`);

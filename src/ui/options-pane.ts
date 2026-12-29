@@ -9,6 +9,7 @@ export type OptionsPaneEvents = {
   /** Sets keys of the config file; null takes one out, and its default counts again. */
   set(changes: Record<string, unknown>): void;
   openFile(): void;
+  forgetLayout(): void;
 };
 
 /** The side pane that sets the options (requirements 6.6). It is made once and then follows the config file. */
@@ -29,12 +30,6 @@ export class OptionsPane {
     const theme = this.select('Theme', 'theme', (options) => ({
       items: [{ value: 'system', name: 'System' }, { value: 'light', name: 'Light' }, { value: 'dark', name: 'Dark' }], chosen: options.theme,
     }));
-    const open = document.createElement('cw-button') as CwButton;
-    open.type = 'button';
-    open.variant = 'text';
-    open.className = 'open-config';
-    open.textContent = 'Open config.toml';
-    open.addEventListener('click', () => events.openFile());
     this.element.append(
       shell, font, size, theme,
       heading('Group numbers'),
@@ -46,7 +41,8 @@ export class OptionsPane {
       section('Group colors', this.groupColors()),
       section('Terminal colors', this.colors()),
       section('Keys', this.keys()),
-      open,
+      command('Open config.toml', 'open-config', () => events.openFile()),
+      command('Forget saved layout…', 'forget-layout', () => events.forgetLayout()),
     );
   }
 
@@ -210,6 +206,16 @@ export class OptionsPane {
 
 function heading(label: string): HTMLElement {
   return Object.assign(document.createElement('h3'), { textContent: label });
+}
+
+function command(label: string, name: string, run: () => void): HTMLElement {
+  const button = document.createElement('cw-button') as CwButton;
+  button.type = 'button';
+  button.variant = 'text';
+  button.className = name;
+  button.textContent = label;
+  button.addEventListener('click', run);
+  return button;
 }
 
 function text(content: string): HTMLElement {

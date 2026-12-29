@@ -1,7 +1,6 @@
 // Which directory a terminal is in, so that a new one opened from it starts there (requirements 3.2).
 import { execFile } from 'node:child_process';
-import { statSync } from 'node:fs';
-import { readlink } from 'node:fs/promises';
+import { readlink, stat } from 'node:fs/promises';
 import { hostname } from 'node:os';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
@@ -39,13 +38,10 @@ export async function processDirectories(pids: number[]): Promise<Map<number, st
   return found;
 }
 
-/** The first of the candidates that is a directory. */
-export function firstDirectory(...candidates: (string | null | undefined)[]): string | undefined {
-  return candidates.find((path): path is string => {
-    try {
-      return Boolean(path) && statSync(path!).isDirectory();
-    } catch {
-      return false;
-    }
-  });
+/** The first of the candidates that is a directory. One in WSL can take seconds to say so, while its distribution starts. */
+export async function firstDirectory(...candidates: (string | null | undefined)[]): Promise<string | undefined> {
+  for (const path of candidates) {
+    if (path && await stat(path).then((found) => found.isDirectory(), () => false)) return path;
+  }
+  return undefined;
 }

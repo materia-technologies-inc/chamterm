@@ -1,7 +1,7 @@
 import { type Finish, type Mark, notificationFor } from './activity.ts';
 import { GroupControl } from './group-control.ts';
 import { type Group, Groups } from './groups.ts';
-import type { Config, Host, Origin, Place, Shell } from './host.ts';
+import type { Config, Host, Place, Shell, Start } from './host.ts';
 import { keyAction } from './keys.ts';
 import { confirm, openMenu } from './menu.ts';
 import { iconButton } from './icons.ts';
@@ -32,6 +32,10 @@ export class Workspace {
   private readonly defaults: Options;
   private shells: Shell[] = [];
   private config: Config;
+  /** What the notice says: what is wrong with the config file, and with the saved layout. */
+  private problems: { config: string[]; layout: string } = { config: [], layout: '' };
+  /** The layout that the host has, as text. */
+  private kept = '';
   private looking = false;
   private lookAgain = false;
   private lastId = 0;
@@ -43,6 +47,7 @@ export class Workspace {
     this.defaults = readOptions({}, host.platform).options;
     this.groups.colors = this.options.groupColors;
     this.view = new TiledView(parts.view, {
+      arranged: () => this.keep(),
       select: (terminal) => { if (terminal !== this.groups.active) this.select(terminal); },
       menu: (terminal, at) => this.terminalMenu(terminal, at),
       contextMenu: (terminal, at) => this.contextMenu(terminal, at),
@@ -67,6 +72,7 @@ export class Workspace {
     this.optionsPane = new OptionsPane({
       set: (changes) => { host.setConfig(changes).catch((error: Error) => this.warn([reason(error)])); },
       openFile: () => this.openConfig(),
+      forgetLayout: () => void this.forgetLayout(),
     });
     this.sideBar = new SideBar(parts.nav, parts.pane, () => this.paneChanged());
     host.onConfigChanged((config) => this.configure(config));
@@ -128,18 +134,29 @@ export class Workspace {
     this.warn(problems);
   }
 
-  /** Shows problems with the config file above the terminals; none takes the notice away. */
+  /** Shows problems with the config file above the terminals; none takes them away. */
   private warn(problems: string[]): void {
-    this.notice.hidden = problems.length === 0;
-    const text = Object.assign(document.createElement('span'), { textContent: `config.toml: ${problems.join('; ')}.`, title: this.config.path });
-    const open = Object.assign(document.createElement('button'), { textContent: 'Open config.toml' });
-    open.addEventListener('click', () => this.openConfig());
+    this.problems.config = problems;
+    this.showProblems();
+  }
+
+  private showProblems(): void {
+    const { config, layout } = this.problems;
+    this.notice.hidden = config.length === 0 && !layout;
+    const text = [layout, config.length ? `config.toml: ${config.join('; ')}.` : ''].filter(Boolean).join(' ');
+    const parts: HTMLElement[] = [Object.assign(document.createElement('span'), { textContent: text, title: config.length ? this.config.path : '' })];
+    if (config.length) {
+      const open = Object.assign(document.createElement('button'), { textContent: 'Open config.toml' });
+      open.addEventListener('click', () => this.openConfig());
+      parts.push(open);
+    }
     const close = iconButton('close', 'Close the notice');
     close.addEventListener('click', () => {
       this.notice.hidden = true;
+      this.problems.layout = '';
       this.active?.xterm.focus();
     });
-    this.notice.replaceChildren(text, open, close);
+    this.notice.replaceChildren(...parts, close);
   }
 
   private openConfig(): void {
@@ -162,10 +179,41 @@ export class Workspace {
     return this.groups.active === null ? undefined : this.groups.groupOf(this.groups.active);
   }
 
-  /** Opens the first terminal, in the first group. */
+  /** Opens the groups and terminals of the saved layout, or the first terminal in the first group. Returns the selected one. */
   start(): Terminal {
+    const { layout, setAside } = this.host.saved;
+    if (setAside) this.problems.layout = `The saved layout of this directory could not be read, and is set aside as ${setAside}.`;
     void this.check();
-    return this.add((id) => this.groups.create(id, this.host.groupName));
+    if (!layout) return this.add((id) => this.groups.create(id, this.host.groupName));
+    const saved = this.groups.restore(layout, () => ++this.lastId);
+    const elements = new Map([...saved.keys()].map((id) => [id, this.view.add(id)]));
+    // The selected one last: a page keeps the 16 latest WebGL contexts.
+    const last = <T>(list: readonly T[], one: T) => [...list.filter((each) => each !== one), one];
+    for (const group of last(this.groups.list, this.activeGroup!)) {
+      for (const id of last(group.terminals, group.focused)) {
+        // In view, so that it starts with its size.
+        this.view.show(group, id);
+        const { name, shell, directory } = saved.get(id)!;
+        this.make(id, elements.get(id)!, { directory }, shell || undefined).givenName = name;
+      }
+    }
+    this.show();
+    return this.active!;
+  }
+
+  /** Has the host keep the layout for the next instance here, when it has changed. */
+  private keep(): void {
+    const layout = this.groups.layout((id) => this.terminals.get(id)!.described);
+    const text = JSON.stringify(layout);
+    if (text === this.kept) return;
+    this.kept = text;
+    void this.host.keepLayout(layout);
+  }
+
+  private async forgetLayout(): Promise<void> {
+    const text = 'The next ChamTerm in this directory starts with one group and one terminal. What is open now stays open, and is not saved when this window closes.';
+    if (await confirm('Forget the saved layout?', text, 'Forget layout')) await this.host.forgetLayout();
+    this.active?.xterm.focus();
   }
 
   /** Opens a terminal in a group, the selected one unless another is given, and selects it. It has the default shell unless one is given. */
@@ -280,21 +328,31 @@ export class Workspace {
     ], () => this.active?.xterm.focus());
   }
 
-  private add(place: (id: number) => void, from?: Origin, shell?: string): Terminal {
+  private add(place: (id: number) => void, from?: Start, shell?: string): Terminal {
     const id = ++this.lastId;
     place(id);
     const element = this.view.add(id);
     // Before the terminal starts, so that it starts with its size.
     this.view.show(this.activeGroup!, id);
-    this.terminals.set(id, new Terminal(id, element, this.host, {
+    const terminal = this.make(id, element, from, shell);
+    this.show();
+    return terminal;
+  }
+
+  /** Starts a terminal in its element, which is in view. */
+  private make(id: number, element: HTMLElement, from?: Start, shell?: string): Terminal {
+    const terminal = new Terminal(id, element, this.host, {
       renamed: () => this.label(),
-      moved: () => void this.look(),
+      moved: () => {
+        this.keep();
+        void this.look();
+      },
       marked: () => this.label(),
       finished: (finish) => this.notify(id, finish),
-    }, this.options, from, shell));
+    }, this.options, from, shell);
+    this.terminals.set(id, terminal);
     this.host.onTerminalEnded(id, () => this.ended(id));
-    this.show();
-    return this.terminals.get(id)!;
+    return terminal;
   }
 
   /** The shell has ended on its own. Its tab goes; a tiled group's stays, and shows it. */
@@ -327,7 +385,7 @@ export class Workspace {
     this.places.delete(id);
     this.groups.close(id);
     if (this.groups.active === null) {
-      window.close();
+      void this.host.keepLayout(null).finally(() => window.close());
       return;
     }
     this.show();
@@ -356,6 +414,7 @@ export class Workspace {
 
   /** Shows the names and colors, and the groups, as they are now. */
   private label(): void {
+    this.keep();
     const name = (id: number) => this.terminals.get(id)?.name ?? '';
     this.tabBar.show(this.groups, name, (group, terminal) => this.mark(group, terminal), this.options.numbersOnTabs);
     const active = this.activeGroup;

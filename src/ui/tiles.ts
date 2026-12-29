@@ -9,6 +9,8 @@ export type Split = { readonly down: boolean; readonly parts: { node: Node; shar
 /** The line between a part and the next. `from` and `size` are the split's own, along the way the line moves. */
 export type Divider = { split: Split; index: number; at: Rect; from: number; size: number };
 type Node = number | Split;
+/** The same for a saved layout: with the place of each terminal in its group for its number. */
+export type SavedTiles = number | { down: boolean; parts: { node: SavedTiles; share: number }[] };
 
 export class Tiles {
   private root: Node;
@@ -23,6 +25,17 @@ export class Tiles {
       at += height;
     }
     this.root = evenly(false, columns);
+  }
+
+  /** The arrangement that `saved` gave, for the terminals of the group in their order. */
+  static from(saved: SavedTiles, terminals: readonly number[]): Tiles {
+    const tiles = new Tiles(terminals);
+    tiles.root = mapped(saved, (at) => terminals[at]!);
+    return tiles;
+  }
+
+  saved(terminals: readonly number[]): SavedTiles {
+    return mapped(this.root, (terminal) => terminals.indexOf(terminal));
   }
 
   /** Puts a terminal beside or below another, which gives it half of its place. */
@@ -105,6 +118,9 @@ export class Tiles {
     return [...places].find(([, at]) => at.x <= x && x < at.x + at.width && at.y <= y && y < at.y + at.height)?.[0];
   }
 }
+
+const mapped = (node: SavedTiles, change: (terminal: number) => number): SavedTiles & Node =>
+  typeof node === 'number' ? change(node) : { down: node.down, parts: node.parts.map((part) => ({ node: mapped(part.node, change), share: part.share })) };
 
 function evenly(down: boolean, nodes: readonly Node[]): Node {
   return nodes.length === 1 ? nodes[0]! : { down, parts: nodes.map((node) => ({ node, share: 1 / nodes.length })) };

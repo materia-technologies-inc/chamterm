@@ -26,9 +26,9 @@ test('a report that is no URL is no directory', () => {
   expect(reportedPath('file://%%', 'pc', 'linux')).toBeNull();
 });
 
-test('the first candidate that is a directory is taken', () => {
-  expect(firstDirectory(null, undefined, '', join(tmpdir(), 'chamterm-is-not-here'), import.meta.path, import.meta.dir, tmpdir())).toBe(import.meta.dir);
-  expect(firstDirectory(null)).toBeUndefined();
+test('the first candidate that is a directory is taken', async () => {
+  expect(await firstDirectory(null, undefined, '', join(tmpdir(), 'chamterm-is-not-here'), import.meta.path, import.meta.dir, tmpdir())).toBe(import.meta.dir);
+  expect(await firstDirectory(null)).toBeUndefined();
 });
 
 // Windows does not say; its shells report their directory themselves.

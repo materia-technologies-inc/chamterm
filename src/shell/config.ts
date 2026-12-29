@@ -1,8 +1,9 @@
-import { mkdirSync, readFileSync, realpathSync, renameSync, watch, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, watch } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, posix, win32 } from 'node:path';
 import process from 'node:process';
 import { parse, stringify } from 'smol-toml';
+import { replaceFile } from './replace-file.ts';
 
 /** What the config file holds. With an error it could not be read, and the defaults count. */
 export type Config = { path: string; values: Record<string, unknown>; error?: string };
@@ -60,26 +61,12 @@ function same(a: unknown, b: unknown): boolean {
 
 /** Changes keys of the file, and takes out those that are null. Throws, and changes nothing, when the file has an error. */
 export function writeConfig(path: string, changes: Record<string, unknown>): void {
-  save(path, Object.entries(changes).reduce((text, [key, value]) => withValue(text, key, value), textAt(path) || HEADER));
+  replaceFile(path, Object.entries(changes).reduce((text, [key, value]) => withValue(text, key, value), textAt(path) || HEADER));
 }
 
 /** Makes the file when there is none, for an editor to open. */
 export function createConfig(path: string): void {
-  if (!textAt(path)) save(path, HEADER);
-}
-
-/** All of it at once, so that another instance never reads half a file. A link, as to a user's dotfiles, stays one. */
-function save(path: string, text: string): void {
-  mkdirSync(dirname(path), { recursive: true });
-  let target = path;
-  try {
-    target = realpathSync(path);
-  } catch {
-    // There is none yet.
-  }
-  const next = `${target}.${process.pid}`;
-  writeFileSync(next, text);
-  renameSync(next, target);
+  if (!textAt(path)) replaceFile(path, HEADER);
 }
 
 /** Hears of each change to the file, whoever makes it; returns what ends that. The file need not be there. */

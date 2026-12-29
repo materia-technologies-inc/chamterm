@@ -245,3 +245,36 @@ test('with another palette a group has the color in its place, and a new one the
   groups.colors = [a!, b!, c!];
   expect(groups.create(4, 'code').color).toBe(c!);
 });
+
+test('a layout comes back: order, names, colors, modes, arrangements and what is selected', () => {
+  const groups = filled(2, 3, 1);
+  const [first, second] = groups.list;
+  groups.rename(second!, 'docs');
+  second!.color = GROUP_COLORS[5]!;
+  groups.tile(second!, true);
+  groups.select(1);
+  groups.select(4);
+  const saved = JSON.parse(JSON.stringify(groups.layout((terminal) => `terminal ${terminal}`)));
+
+  const back = new Groups();
+  let last = 10;
+  const described = back.restore<string>(saved, () => ++last);
+  expect([...described]).toEqual([1, 2, 3, 4, 5, 6].map((terminal) => [terminal + 10, `terminal ${terminal}`]));
+  expect(members(back)).toEqual([[11, 12], [13, 14, 15], [16]]);
+  expect(back.list.map(({ name, color, focused }) => [name, color, focused])).toEqual([['code', first!.color, 11], ['docs', GROUP_COLORS[5]!, 14], ['code (3)', groups.list[2]!.color, 16]]);
+  expect(back.active).toBe(14);
+  expect(back.list.map(({ tiles }) => tiles?.layout().places.size)).toEqual([undefined, 3, undefined]);
+  expect(back.layout((terminal) => described.get(terminal))).toEqual(saved);
+  // The next group is one more, and not another of these.
+  expect(back.list.map(({ id }) => id)).not.toContain(back.create(20, 'new').id);
+});
+
+test('a color of a layout has the shades that the palette has now, or its own when the palette lost it', () => {
+  const saved = filled(1, 1).layout(() => null);
+  const back = new Groups();
+  const blue = { name: 'Blue', light: '#000001', dark: '#000002' };
+  back.colors = [blue];
+  let last = 0;
+  back.restore(saved, () => ++last);
+  expect(back.list.map(({ color }) => color)).toEqual([blue, GROUP_COLORS[1]!]);
+});

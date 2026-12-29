@@ -625,6 +625,7 @@ cw-secondary-tab.first-of-group:not(:first-child) {
   padding-inline: 8px;
 }
 
-.open-config {
+.open-config,
+.forget-layout {
   align-self: start;
 }

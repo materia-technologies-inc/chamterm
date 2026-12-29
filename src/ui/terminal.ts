@@ -3,7 +3,7 @@ import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal as Xterm } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import { Activity, type Finish } from './activity.ts';
-import type { Host, Origin } from './host.ts';
+import type { Host, Origin, SavedTerminal, Shell, Start } from './host.ts';
 import type { Options } from './options.ts';
 import { drawWithGpu } from './renderer.ts';
 import { resizeWithCursor } from './cursor-reflow.ts';
@@ -49,14 +49,15 @@ export class Terminal {
   /** The name that the user gave it; empty for the title of its program. */
   givenName = '';
   private title = '';
-  private shell = '';
+  private shell: Shell;
   private reported: string | undefined;
   private drawsWithGpu = false;
 
   /**
    * Shows the terminal in `element`, which must be visible, and starts its shell.
    */
-  constructor(readonly id: number, readonly element: HTMLElement, private readonly host: Host, { renamed, moved, marked, finished }: TerminalEvents, private look: Options, from?: Origin, shell = look.shell) {
+  constructor(readonly id: number, readonly element: HTMLElement, private readonly host: Host, { renamed, moved, marked, finished }: TerminalEvents, private look: Options, from?: Start, shell = look.shell) {
+    this.shell = { id: shell, name: '' };
     this.activity = new Activity(() => this.inView, marked, finished);
     this.xterm = new Xterm({
       fontFamily: fontFamily(look),
@@ -108,8 +109,8 @@ export class Terminal {
     });
     hearSignals(this.xterm, this.activity, (answer) => host.writeTerminal(id, answer));
     this.resized.observe(element);
-    host.startTerminal(id, this.xterm.cols, this.xterm.rows, from, shell).then((name) => {
-      this.shell = name;
+    host.startTerminal(id, this.xterm.cols, this.xterm.rows, from, shell).then((started) => {
+      this.shell = started;
       renamed();
     }, this.report);
   }
@@ -128,17 +129,22 @@ export class Terminal {
   }
 
   get name(): string {
-    return terminalName(this.givenName, this.title, this.shell);
+    return terminalName(this.givenName, this.title, this.shell.name);
   }
 
   /** The name it has when the user gives it none. */
   get ownName(): string {
-    return terminalName('', this.title, this.shell);
+    return terminalName('', this.title, this.shell.name);
   }
 
   /** What a terminal opened from this one needs to start in the same directory. */
   get origin(): Origin {
     return { id: this.id, ...(this.reported === undefined ? {} : { reported: this.reported }) };
+  }
+
+  /** What a saved layout has of it. */
+  get described(): Pick<SavedTerminal, 'name' | 'shell'> & { origin: Origin } {
+    return { name: this.givenName.trim(), shell: this.shell.id, origin: this.origin };
   }
 
   /** Call when the element has become visible. A page has 16 WebGL contexts at most, so only a visible terminal has one. */
