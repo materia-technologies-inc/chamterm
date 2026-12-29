@@ -2,7 +2,7 @@
 // macOS and Linux (https://github.com/oven-sh/bun/issues/25822). The tests run at the same time, each with a session of its own, because a shell can take seconds to
 // start.
 import { strict as assert } from 'node:assert';
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
@@ -32,7 +32,7 @@ async function start(shell?: { file: string; args: string[] }) {
   if (!shell) {
     const { file, args } = (await shellProfiles())[0]!;
     // What the tests type stays out of the user's PowerShell history.
-    shell = { file, args: WINDOWS ? [...args, '-NoExit', '-Command', 'Set-PSReadLineOption -HistorySaveStyle SaveNothing'] : args };
+    shell = { file, args: WINDOWS ? [...args, '; Set-PSReadLineOption -HistorySaveStyle SaveNothing'] : args };
   }
   const decoder = new StringDecoder('utf8');
   // The latest output only, and a count of the carets in all of it: a flood comes in thousands of small pieces.
@@ -154,6 +154,22 @@ describe('a terminal session', { concurrency: true, timeout: 15_000 }, () => {
     for (let i = 1; i <= 10; i++) type(WINDOWS ? `echo ('héllo €' + ${i} + ':')` : `echo 'héllo €'${i}':'`);
     for (let i = 1; i <= 10; i++) await until(new RegExp(`héllo €${i}:`));
   });
+
+  if (WINDOWS) {
+    test('PowerShell reports its directory, and keeps the prompt of the user', async () => {
+      const { type, until } = await start();
+      const seen = join(directory, 'my code');
+      mkdirSync(seen);
+      await until(/\]9;9;[^>]*chamterm-session-/);
+      type(`cd '${seen}'`);
+      await until(/\]9;9;[^>]*my code/);
+      // As a profile sets a prompt, which looks at whether the last command failed.
+      type("$global:ChamTermPrompt = { ('failed', 'worked')[[int]$?] + '>' }; Get-Item nothing-here -ErrorAction SilentlyContinue");
+      await until(/failed>/);
+      type("echo ('o' + 'k')");
+      await until(/ok[^]*worked>/);
+    });
+  }
 
   // Windows ends a console's programs itself; there is nothing for them to ignore.
   if (!WINDOWS) {

@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { BrowserWindow, nativeTheme } from 'electron';
 import { serveTerminals } from './terminal.ts';
 
@@ -15,6 +15,8 @@ export function openWindow(directory: string): BrowserWindow {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      // For the preload script. A drive's root has no name but its path.
+      additionalArguments: [`--chamterm-directory=${encodeURIComponent(basename(directory) || directory)}`],
       // A terminal behind other windows still takes in its program's output at full speed.
       backgroundThrottling: false,
     },
@@ -22,7 +24,7 @@ export function openWindow(directory: string): BrowserWindow {
   // The page never leaves ChamTerm, and never opens a window of its own.
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  serveTerminals(window.webContents, directory, () => { if (!window.isDestroyed()) window.close(); });
+  serveTerminals(window.webContents, directory);
   void window.loadFile(join(import.meta.dirname, '..', 'ui', 'index.html'));
   return window;
 }

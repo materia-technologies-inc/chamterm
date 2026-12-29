@@ -1,39 +1,52 @@
 import { ipcMain, shell, type WebContents } from 'electron';
 import { batch } from '../shell/batch.ts';
+import { firstDirectory, processDirectory, reportedPath } from '../shell/directory.ts';
 import { flowControl } from '../shell/flow.ts';
 import { shellProfiles } from '../shell/profiles.ts';
 import { type Session, startSession } from '../shell/session.ts';
+import type { Origin } from '../ui/host.ts';
 import { mayOpen } from './links.ts';
 
 const running = new Set<Session>();
 
 type Terminal = { session?: Session; size: [number, number]; flow: ReturnType<typeof flowControl> };
 
-/** Answers the page's calls (src/ui/host.ts) with shells in `cwd`, and calls `ended` when the last of them has ended. */
-export function serveTerminals(page: WebContents, cwd: string, ended: () => void): void {
+/** Answers the page's calls (src/ui/host.ts), with shells that start in `cwd` unless another terminal says otherwise. */
+export function serveTerminals(page: WebContents, cwd: string): void {
   const terminals = new Map<number, Terminal>();
 
-  async function start(id: number, terminal: Terminal): Promise<void> {
-    const [profile] = await shellProfiles();
+  /** Where the terminal is that another is opened from. */
+  async function directoryOf({ id, reported }: Origin): Promise<string | undefined> {
+    const said = firstDirectory(reported === undefined ? null : reportedPath(reported));
+    const pid = terminals.get(id)?.session?.pid;
+    return said ?? firstDirectory(pid ? await processDirectory(pid) : null);
+  }
+
+  async function start(id: number, terminal: Terminal, from?: Origin): Promise<string> {
+    const [[profile], directory] = await Promise.all([shellProfiles(), from && directoryOf(from)]);
     if (!profile) throw new Error('no shell is installed');
+    // Closed before its shell was found, alone or with the window.
+    if (page.isDestroyed() || terminals.get(id) !== terminal) return profile.name;
     const output = batch((bytes) => {
-      if (page.isDestroyed()) return;
+      if (page.isDestroyed() || terminals.get(id) !== terminal) return;
       page.send('terminal:output', id, bytes);
       terminal.flow.sent(bytes.length);
     });
     const [cols, rows] = terminal.size;
-    const session = startSession({ shell: profile, cwd, cols, rows, output: output.add });
+    const session = startSession({ shell: profile, cwd: directory ?? cwd, cols, rows, output: output.add });
     terminal.session = session;
     running.add(session);
     void session.exited.then(() => {
       running.delete(session);
       output.flush();
+      if (terminals.get(id) !== terminal) return;
       terminals.delete(id);
-      if (terminals.size === 0) ended();
+      if (!page.isDestroyed()) page.send('terminal:ended', id);
     });
+    return profile.name;
   }
 
-  page.ipc.handle('terminal:start', async (_, id: number, cols: number, rows: number) => {
+  page.ipc.handle('terminal:start', async (_, id: number, cols: number, rows: number, from?: Origin) => {
     if (terminals.has(id)) throw new Error(`terminal ${id} has started already`);
     const terminal: Terminal = {
       size: [cols, rows],
@@ -41,11 +54,16 @@ export function serveTerminals(page: WebContents, cwd: string, ended: () => void
     };
     terminals.set(id, terminal);
     try {
-      await start(id, terminal);
+      return await start(id, terminal, from);
     } catch (error) {
       terminals.delete(id);
       throw error;
     }
+  });
+  page.ipc.on('terminal:close', (_, id: number) => {
+    const session = terminals.get(id)?.session;
+    terminals.delete(id);
+    void session?.end();
   });
   page.ipc.on('terminal:write', (_, id: number, data: string | Uint8Array) => terminals.get(id)?.session?.write(data));
   page.ipc.on('terminal:taken', (_, id: number, bytes: number) => terminals.get(id)?.flow.taken(bytes));

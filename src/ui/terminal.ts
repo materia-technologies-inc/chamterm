@@ -1,50 +1,106 @@
 import { FitAddon } from '@xterm/addon-fit';
 import { WebglAddon } from '@xterm/addon-webgl';
-import { Terminal } from '@xterm/xterm';
+import { Terminal as Xterm } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import { DARK, LIGHT } from './colors.ts';
-import type { Host } from './host.ts';
+import type { Host, Origin } from './host.ts';
 import { drawWithGpu } from './renderer.ts';
+import { terminalName } from './terminal-name.ts';
 
 const FONT_FAMILY = '"Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';
 
-let opened = 0;
+/** One terminal in the page, which fills `element` while it is shown. */
+export class Terminal {
+  readonly xterm: Xterm;
+  private readonly fit = new FitAddon();
+  private readonly dark = matchMedia('(prefers-color-scheme: dark)');
+  private readonly resized = new ResizeObserver(() => this.fill());
+  private readonly follow = () => { this.xterm.options.theme = this.dark.matches ? DARK : LIGHT; };
+  private title = '';
+  private shell = '';
+  private reported: string | undefined;
+  private drawsWithGpu = false;
 
-/** Shows a new terminal in `element`, and starts its shell. */
-export function openTerminal(element: HTMLElement, host: Host): Terminal {
-  const id = ++opened;
-  const dark = matchMedia('(prefers-color-scheme: dark)');
-  const theme = () => (dark.matches ? DARK : LIGHT);
-  const terminal = new Terminal({
-    fontFamily: FONT_FAMILY,
-    fontSize: 14,
-    cursorBlink: true,
-    theme: theme(),
-    // For the colors a program picks itself, and for text on a colored background.
-    minimumContrastRatio: 4.5,
-    linkHandler: {
-      // A plain click belongs to the program.
-      activate: (event, url) => {
-        if (host.platform === 'darwin' ? event.metaKey : event.ctrlKey) host.openLink(url).catch(report);
+  /** Shows the terminal in `element`, which must be visible, and starts its shell. `renamed` hears that its name may differ. */
+  constructor(readonly id: number, readonly element: HTMLElement, host: Host, renamed: () => void, from?: Origin) {
+    this.xterm = new Xterm({
+      fontFamily: FONT_FAMILY,
+      fontSize: 14,
+      cursorBlink: true,
+      theme: this.dark.matches ? DARK : LIGHT,
+      // For the colors a program picks itself, and for text on a colored background.
+      minimumContrastRatio: 4.5,
+      linkHandler: {
+        // A plain click belongs to the program.
+        activate: (event, url) => {
+          if (host.platform === 'darwin' ? event.metaKey : event.ctrlKey) host.openLink(url).catch(this.report);
+        },
       },
-    },
-  });
-  const report = (error: unknown) => terminal.write(`\r\n\x1b[31mChamTerm: ${error instanceof Error ? error.message : error}\x1b[0m\r\n`);
-  dark.addEventListener('change', () => { terminal.options.theme = theme(); });
+    });
+    this.dark.addEventListener('change', this.follow);
+    this.xterm.loadAddon(this.fit);
+    this.xterm.open(element);
+    this.shown();
 
-  const fit = new FitAddon();
-  terminal.loadAddon(fit);
-  terminal.open(element);
-  drawWithGpu(terminal, () => new WebglAddon(), (renderer, reason) => console.info(`ChamTerm draws with ${renderer}${reason ? `: ${reason}` : ''}`));
-  fit.fit();
+    host.onTerminalOutput(id, (bytes) => this.xterm.write(bytes, () => host.terminalOutputTaken(id, bytes.length)));
+    this.xterm.onData((data) => host.writeTerminal(id, data));
+    // Mouse reports that are not UTF-8.
+    this.xterm.onBinary((data) => host.writeTerminal(id, Uint8Array.from(data, (character) => character.charCodeAt(0))));
+    this.xterm.onResize(({ cols, rows }) => host.resizeTerminal(id, cols, rows));
+    this.xterm.onTitleChange((title) => {
+      this.title = title;
+      renamed();
+    });
+    // The shell's directory: OSC 7 has it as a URL, and OSC 9;9 as a path. Any other OSC 9 is not for here.
+    this.xterm.parser.registerOscHandler(7, (url) => {
+      this.reported = url;
+      return true;
+    });
+    this.xterm.parser.registerOscHandler(9, (data) => {
+      if (!data.startsWith('9;')) return false;
+      this.reported = data.slice(2);
+      return true;
+    });
+    this.resized.observe(element);
+    host.startTerminal(id, this.xterm.cols, this.xterm.rows, from).then((shell) => {
+      this.shell = shell;
+      renamed();
+    }, this.report);
+  }
 
-  host.onTerminalOutput(id, (bytes) => terminal.write(bytes, () => host.terminalOutputTaken(id, bytes.length)));
-  terminal.onData((data) => host.writeTerminal(id, data));
-  // Mouse reports that are not UTF-8.
-  terminal.onBinary((data) => host.writeTerminal(id, Uint8Array.from(data, (character) => character.charCodeAt(0))));
-  terminal.onResize(({ cols, rows }) => host.resizeTerminal(id, cols, rows));
-  new ResizeObserver(() => fit.fit()).observe(element);
-  host.startTerminal(id, terminal.cols, terminal.rows).catch(report);
-  terminal.focus();
-  return terminal;
+  get name(): string {
+    return terminalName(this.title, this.shell);
+  }
+
+  /** What a terminal opened from this one needs to start in the same directory. */
+  get origin(): Origin {
+    return { id: this.id, ...(this.reported === undefined ? {} : { reported: this.reported }) };
+  }
+
+  /** Call when the element has become visible. A page has 16 WebGL contexts at most, so only a visible terminal has one. */
+  shown(): void {
+    if (!this.drawsWithGpu) {
+      drawWithGpu(this.xterm, () => new WebglAddon(), (renderer, reason) => {
+        this.drawsWithGpu = renderer === 'webgl';
+        console.info(`ChamTerm draws with ${renderer}${reason ? `: ${reason}` : ''}`);
+      });
+    }
+    this.fill();
+  }
+
+  dispose(): void {
+    this.resized.disconnect();
+    this.dark.removeEventListener('change', this.follow);
+    this.xterm.dispose();
+    this.element.remove();
+  }
+
+  /** Gives the terminal the rows and columns that fit. A hidden one keeps those it has. */
+  private fill(): void {
+    if (this.element.offsetParent !== null) this.fit.fit();
+  }
+
+  private readonly report = (error: unknown) => {
+    this.xterm.write(`\r\n\x1b[31mChamTerm: ${error instanceof Error ? error.message : error}\x1b[0m\r\n`);
+  };
 }

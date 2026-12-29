@@ -1,0 +1,13 @@
+/** The colors a group can have, in the order new groups get them; each with a shade for light and one for dark. */
+export const GROUP_COLORS = [
+  { name: 'Blue', light: '#1a5fb4', dark: '#6cb6ff' },
+  { name: 'Green', light: '#1a7a00', dark: '#8fd06a' },
+  { name: 'Orange', light: '#b84a00', dark: '#ff9f55' },
+  { name: 'Pink', light: '#c2186b', dark: '#ff8ac0' },
+  { name: 'Teal', light: '#00757f', dark: '#4fd8d0' },
+  { name: 'Purple', light: '#7a35c9', dark: '#bd97ff' },
+  { name: 'Yellow', light: '#806000', dark: '#f0d050' },
+  { name: 'Red', light: '#b3141c', dark: '#ff6b6b' },
+] as const;
+
+export type GroupColor = (typeof GROUP_COLORS)[number];

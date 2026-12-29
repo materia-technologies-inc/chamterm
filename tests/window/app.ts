@@ -1,6 +1,6 @@
 // Starts ChamTerm and drives its page through the Chrome DevTools Protocol, for the checks in a real window.
 import { type ChildProcess, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -28,9 +28,9 @@ export function newDirectory(name: string): string {
   return directory;
 }
 
-/** What starts the packaged executable, or the build in dist/ when there is none. */
+/** What starts the packaged executable, or the build in dist/ when there is none, or the build in another directory. */
 export const command = (executable?: string): [string, ...string[]] =>
-  executable ? [resolve(executable)] : [join(root, 'node_modules/electron/dist', ELECTRON), root];
+  executable && !statSync(executable).isDirectory() ? [resolve(executable)] : [join(root, 'node_modules/electron/dist', ELECTRON), resolve(executable ?? root)];
 
 /** Rejects after the time given, so that a check fails by name rather than hangs. */
 export function within<T>(seconds: number, what: string, promise: Promise<T>): Promise<T> {
@@ -132,6 +132,20 @@ export class App {
     const enter = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 };
     await this.send('Input.dispatchKeyEvent', { type: 'keyDown', text: '\r', ...enter });
     await this.send('Input.dispatchKeyEvent', { type: 'keyUp', ...enter });
+  }
+
+  /** Presses a key with the modifiers given, such as `ctrl shift`. */
+  async press(key: string, code: string, held = ''): Promise<void> {
+    const modifiers = held.split(' ').reduce((sum, name) => sum + ({ alt: 1, ctrl: 2, meta: 4, shift: 8 }[name] ?? 0), 0);
+    const event = { key, code, modifiers, windowsVirtualKeyCode: code.at(-1)!.charCodeAt(0) };
+    await this.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event });
+    await this.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
+  }
+
+  /** Clicks in the middle of an element. */
+  async click(selector: string): Promise<void> {
+    const { x, y } = await this.evaluate<{ x: number; y: number }>(`(() => { const { x, y, width, height } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: x + width / 2, y: y + height / 2 }; })()`);
+    for (const type of ['mousePressed', 'mouseReleased']) await this.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
   }
 
   /** Waits until the terminal's text matches, and gives the match. */

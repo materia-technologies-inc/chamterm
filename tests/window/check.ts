@@ -60,16 +60,18 @@ async function look(scheme: 'light' | 'dark'): Promise<Look> {
 }
 
 try {
-  assert.equal(await app.evaluate('document.title'), 'ChamTerm');
+  // The label of the one tab: the name of the shell, or the title that it has set.
+  const TITLE = /^\S.* . ChamTerm$/u;
+  await within(30, 'the title', app.evaluate(`(async () => { while (!${TITLE}.test(document.title)) await new Promise(requestAnimationFrame); })()`));
   if (process.platform === 'win32') {
     const title = Bun.spawnSync(['powershell.exe', '-NoProfile', '-Command', `(Get-Process -Id ${app.process.pid}).MainWindowTitle`]).stdout.toString().trim();
-    assert.equal(title, 'ChamTerm', 'the title Windows shows');
+    assert.match(title, TITLE, 'the title Windows shows');
   }
   if (process.platform === 'darwin') {
     const asked = Bun.spawnSync(['osascript', '-e', `tell application "System Events" to get name of window 1 of (first process whose unix id is ${app.process.pid})`]);
-    assert.equal(asked.stdout.toString().trim(), 'ChamTerm', `the title macOS shows: ${asked.stderr}`);
+    assert.match(asked.stdout.toString().trim(), TITLE, `the title macOS shows: ${asked.stderr}`);
   }
-  saw('title', 'ChamTerm');
+  saw('title', await app.evaluate('document.title'));
 
   assert.equal(await app.evaluate('chamterm.platform'), process.platform);
   assert.equal(await app.evaluate('typeof require + typeof process + typeof module'), 'undefined'.repeat(3), 'the page must have no Node');
@@ -120,35 +122,6 @@ try {
   await app.type(windows ? '1..3 | % { "piped line $_" }' : 'printf "1\\n2\\n3\\n" | while read i; do echo "piped line $i"; done');
   await app.until('the pipeline', /^piped line 1\npiped line 2\npiped line 3$/m);
   saw('pipeline', 'ran as typed');
-
-  // The interface cannot open a second terminal yet (step 1.7), but the bridge to the host carries several.
-  const both = await within(60, 'a second terminal', app.evaluate<string[]>(`(async () => {
-    const element = document.createElement('div');
-    element.style.cssText = 'position: fixed; inset: 0';
-    document.body.append(element);
-    const second = openTerminal(element);
-    const has = (terminal, text) => {
-      const { active } = terminal.buffer;
-      for (let i = 0; i < active.length; i++) if (active.getLine(i).translateToString(true) === text) return true;
-      return false;
-    };
-    const until = async (terminal, text) => { while (!has(terminal, text)) await new Promise(requestAnimationFrame); };
-    const say = (word) => ${windows} ? "echo ('" + word + "' + '-here')\\r" : 'echo ' + word + "''-here\\r";
-    while (second.buffer.active.cursorX === 0) await new Promise(requestAnimationFrame);
-    second.input(say('second'));
-    terminal.input(say('first'));
-    await until(second, 'second-here');
-    await until(terminal, 'first-here');
-    const mixed = [has(terminal, 'second-here') && 'the first shows the second', has(second, 'first-here') && 'the second shows the first'];
-    second.input('exit\\r');
-    terminal.input(say('still'));
-    await until(terminal, 'still-here');
-    element.remove();
-    terminal.focus();
-    return mixed.filter(Boolean);
-  })()`));
-  assert.deepEqual(both, [], 'two terminals in one window');
-  saw('two', 'a second terminal has a shell of its own, and the window outlives it');
 
   await app.evaluate(`location.assign('https://example.invalid/')`);
   await app.evaluate(`void window.open('https://example.invalid/')`);

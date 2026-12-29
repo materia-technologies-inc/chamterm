@@ -14,6 +14,16 @@ export type ShellProfile = {
   args: string[];
 };
 
+/**
+ * Has PowerShell report its directory with each prompt, as OSC 9;9: it does not on its own, and Windows cannot say where
+ * it is. It runs after the user's profile and keeps the prompt set there, which it calls first, so that the prompt still
+ * sees whether the last command failed. Without double quotes, which would have to survive a command line.
+ */
+const REPORT_DIRECTORY = "$global:ChamTermPrompt = $function:prompt; function global:prompt { $prompt = & $global:ChamTermPrompt; "
+  + "$at = $executionContext.SessionState.Path.CurrentLocation; "
+  + "if ($at.Provider.Name -eq 'FileSystem') { $prompt = '' + [char]27 + ']9;9;' + $at.ProviderPath + [char]27 + '\\' + $prompt }; $prompt }";
+const POWERSHELL_ARGS = ['-NoLogo', '-NoExit', '-Command', REPORT_DIRECTORY];
+
 /** What the discovery reads from the machine, so that a test can stand in for it. */
 export type Machine = {
   platform: NodeJS.Platform;
@@ -75,8 +85,8 @@ async function windowsProfiles(machine: Machine): Promise<ShellProfile[]> {
   const powerShell = powerShells.find((path) => isThere(machine, path));
 
   const profiles: ShellProfile[] = [
-    ...(powerShell ? [{ id: 'pwsh', name: 'PowerShell', file: powerShell, args: ['-NoLogo'] }] : []),
-    { id: 'powershell', name: 'Windows PowerShell', file: win32.join(system, 'WindowsPowerShell', 'v1.0', 'powershell.exe'), args: ['-NoLogo'] },
+    ...(powerShell ? [{ id: 'pwsh', name: 'PowerShell', file: powerShell, args: POWERSHELL_ARGS }] : []),
+    { id: 'powershell', name: 'Windows PowerShell', file: win32.join(system, 'WindowsPowerShell', 'v1.0', 'powershell.exe'), args: POWERSHELL_ARGS },
     { id: 'cmd', name: 'Command Prompt', file: win32.join(system, 'cmd.exe'), args: [] },
   ];
   // From the registry, because wsl.exe offers to install WSL on a machine without it.

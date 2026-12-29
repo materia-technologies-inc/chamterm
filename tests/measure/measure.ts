@@ -150,16 +150,9 @@ say(`- Memory, ${INSTANCES} idle instances: ${show(several)}; ${mb(several.app /
 await Promise.all(apps.map(close));
 
 const { app } = await launch();
-// Each lies over the one before, which is then hidden, as a tab behind another is.
 await within(120, `${TERMINALS} terminals`, app.evaluate(`(async () => {
-  let before = document.getElementById('terminal-view');
   for (let i = 1; i < ${TERMINALS}; i++) {
-    const element = document.createElement('div');
-    element.style.cssText = 'position: fixed; inset: 0';
-    document.body.append(element);
-    before.style.display = 'none';
-    before = element;
-    const { buffer } = openTerminal(element);
+    const { buffer } = workspace.open().xterm;
     while (buffer.active.cursorX === 0) await new Promise(requestAnimationFrame);
   }
 })()`));

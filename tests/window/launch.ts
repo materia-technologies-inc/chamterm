@@ -166,7 +166,7 @@ async function fromDesktopOnWindows(): Promise<void> {
           await Bun.sleep(50);
         }
       })());
-      assert.equal(visibleWindow(api, id, 'ChamTerm'), null, 'a window opened beside the picker');
+      assert.ok(!existsSync(join(temporary, 'data', 'instances', directoryKey(homedir()))), 'an instance opened beside the picker');
       api.PostMessageW(picker, WM_COMMAND, button === 'open' ? 1 : 2, 0);
       if (button === 'open') {
         // The picker's process starts another and ends. Both could not listen on one port, so each takes a free one, which
