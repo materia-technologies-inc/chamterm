@@ -325,7 +325,7 @@ such as `src/shell/profiles.ts` for which shells a platform offers.
   including `$XDG_CONFIG_HOME`.
 - **Done when:**
   - [x] `docs/dev/configuration.md` documents every key. (2026-12-29)
-  - [ ] A change in Options reaches every open instance's next terminal.
+  - [x] A change in Options reaches every open instance's next terminal. (2026-12-29)
 
 ### Step 1.13 — The layout comes back
 
