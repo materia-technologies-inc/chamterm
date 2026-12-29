@@ -3,7 +3,7 @@ kind: plan
 scope: product
 status: final
 confidence: medium
-version: '1.8'
+version: '1.9'
 created: 2026-12-28
 updated: 2026-12-29
 last-reviewed: 2026-12-28
@@ -177,21 +177,27 @@ such as `src/shell/profiles.ts` for which shells a platform offers.
   | :--- | :--- | :--- |
   | Machine | Core Ultra 7 265, 63 GB, Windows build 26300 | |
   | Download / installed | 118 MB / 364 MB | |
-  | Window open | 170 ms (146–183) | |
-  | Window painted | 448 ms (398–482) | |
-  | First prompt | 1593 ms (1542–1641), PowerShell 7 from the Microsoft Store | |
-  | Scrolling | 60.0 fps (60.0–60.2), WebGL | |
-  | Memory, one idle instance | 202 MB | |
-  | Memory, five idle instances | 1011 MB, 202 MB each | |
-  | Memory, one instance with ten terminals | 573 MB, 41 MB for each terminal after the first | |
+  | Window open | 130 ms (118–165) | |
+  | Window painted | 361 ms (322–501) | |
+  | First prompt | 658 ms (642–779), PowerShell 7 from the Microsoft Store | |
+  | Scrolling | 60.5 fps (60.2–60.5), WebGL | |
+  | Memory, one idle instance | 199 MB | |
+  | Memory, five idle instances | 1000 MB, 200 MB each | |
+  | Memory, one instance with ten terminals | 580 MB, 42 MB for each terminal after the first | |
   | Power, idle / scrolling | not measured on Windows | |
 
   Memory is what only ChamTerm's processes use, as Task Manager and Activity Monitor count it, without the shells: 25 MB
-  for each PowerShell. All ten terminals keep their WebGL renderer, so step 1.7 can only lower that figure. The first
-  launch after packaging took 8 to 10 s, once; not explained.
-- **Found:** about 0.6 s of the first prompt on Windows is Windows starting PowerShell from the Microsoft Store, which
-  blocks Electron's main process; the same shell starts at once from Node. In single tries, Windows PowerShell had
-  its prompt after about 0.6 s, and `cmd` after 0.45 s.
+  for each PowerShell. All ten terminals keep their WebGL renderer, so step 1.7 can only lower that figure. The app
+  ran from the `C:` drive, where it is installed. The first launch of a new copy is slower: 2 to 10 s to its prompt.
+- **Found:** Windows takes longer to start PowerShell from the Microsoft Store the first time a program does so, by the
+  size of that program's file: up to 0.4 s for ChamTerm on `C:` (NTFS), which then remembers it, and 0.75 s in every new
+  instance on Mark's `D:` (ReFS), which does not. It is not ChamTerm's to fix. Running the shells in a process of their
+  own was tried: the prompt came 0.9 s later and an instance took 14 MB more, so it was dropped.
+- **Limits** (Mark; Simon has yet to agree):
+  - The window's frame is visible within 300 ms of launch, though still empty.
+  - One idle instance uses at most 250 MB, and each further terminal 50 MB.
+  - Text scrolls at 60 fps, or the display's rate.
+  - Power at idle: set once Simon's Mac is measured.
 - **Done when:**
   - [ ] The figures are recorded here for Windows and macOS.
     - [x] Windows. (2026-12-29)
@@ -379,8 +385,7 @@ forgotten.
 
 - **Memory and energy:** every instance carries a whole Chromium, and the product invites several instances at
   once. Step 1.4 measures it and sets the limits that reopen ADR 0001.
-- **Launch in 300 ms** is tight for Electron on Windows, whose window time the spikes did not measure there. Step
-  1.4 measures it early enough to change course.
+- **Launch in 300 ms** is met on Windows, at 130 ms to a visible frame (step 1.4). A Mac is still to be measured.
 - **Chromium's security fixes are ChamTerm's to ship,** and the update check never downloads, so users can sit on
   an old Chromium. The monthly security check bounds how old: about a month, plus the time to release.
 - **node-pty is a native addon,** rebuilt for each Electron version and platform; an Electron update can wait on it.
@@ -396,5 +401,5 @@ forgotten.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2026-12-29 | 1.8     | Mark Stega & Claude | **Step 1.4 measured on Windows**: the script, its figures, and why the first prompt is late; macOS and the limits are left<br><br>**Step 1.4 starts before Simon's checks of step 1.3** (Mark)<br><br>**Step 1.3's manual checks pass on Windows** (Mark): macOS (Simon) is left |
+| 2026-12-29 | 1.9     | Mark Stega & Claude | **Limits proposed to Simon** (Mark): a visible frame within 300 ms, 250 MB for an idle instance, 50 MB for each further terminal, and 60 fps<br><br>**Step 1.4 measured on Windows**: the script, its figures on a quiet machine, and why the first prompt can be late; macOS is left<br><br>**Step 1.4 starts before Simon's checks of step 1.3** (Mark)<br><br>**Step 1.3's manual checks pass on Windows** (Mark): macOS (Simon) is left |
 | 2026-12-28 | 1.6     | Mark Stega & Claude | **Step 1.3 built**: one terminal in the window, its checks green on Windows and macOS; the manual checks remain. The output has flow control, which the spike lacked: xterm.js throws output away once 50 MB are waiting<br><br>**Step 1.2 done**: the installed shells, and terminal sessions through node-pty, tested on Windows, macOS and Linux<br><br>**node-pty 1.2.0-beta.19 instead of 1.1.0** (Mark): 1.1.0 can crash when several terminals end at once<br><br>**The terminal session tests run on Node** (Mark): node-pty gives no output under Bun on macOS and Linux<br><br>**Step 1.1 done**: CI installs ChamTerm from its own installer and disk image, and the installed app passes the checks in a real window on Windows and macOS; a wrong window title turned both red, then was removed<br><br>**Step 1.1 built**: the window, the preload bridge, a themed `cw-button`, and an installer and a disk image from CI. Chameleon needs `blob:` and WebAssembly in the content security policy, and its grant comes from the Rollup plugin, since the policy blocks the Vite plugin's inline script<br><br>**Step 0.1 done**, and Phase 0 with it: CI green on Windows, macOS and Linux; a deliberately failing test turned all three red, then was removed<br><br>**Step 0.1 built**: `package.json`, the three layers with one module and one unit test each, and `ci.yml`. The lint is Oxlint, with one fixture per forbidden import, each seen to pass with its rule off<br><br>**Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |

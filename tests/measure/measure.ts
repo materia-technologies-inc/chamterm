@@ -8,6 +8,8 @@
 //               runner among them, has no such figures
 //
 // Leave the computer alone while it runs, a few minutes: a covered window or a locked screen draws no frames.
+// On Windows, measure an app on the C: drive, after a run that does not count: a new copy starts slowly at first, and on a
+// ReFS drive PowerShell from the Microsoft Store starts slowly in every instance.
 import { spawn } from 'node:child_process';
 import { lstatSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism, cpus, loadavg, release, totalmem } from 'node:os';
