@@ -57,6 +57,7 @@ Filled in as the plan's steps land. The product's, run at the root:
 | Build and run | `pnpm start` |
 | Checks in a real window | `pnpm build`, then `pnpm test:window` |
 | Package | `pnpm run package`, into `release/` |
+| Measure a packaged app | `bun tests/measure/measure.ts <executable>` |
 
 The Electron spike's, run in `spikes/electron-poc/`; each other spike's `notes.md` gives its own:
 

@@ -8,8 +8,11 @@ import { drawWithGpu } from './renderer.ts';
 
 const FONT_FAMILY = '"Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';
 
-/** Shows the window's terminal in `element`, and starts its shell. */
+let opened = 0;
+
+/** Shows a new terminal in `element`, and starts its shell. */
 export function openTerminal(element: HTMLElement, host: Host): Terminal {
+  const id = ++opened;
   const dark = matchMedia('(prefers-color-scheme: dark)');
   const theme = () => (dark.matches ? DARK : LIGHT);
   const terminal = new Terminal({
@@ -35,13 +38,13 @@ export function openTerminal(element: HTMLElement, host: Host): Terminal {
   drawWithGpu(terminal, () => new WebglAddon(), (renderer, reason) => console.info(`ChamTerm draws with ${renderer}${reason ? `: ${reason}` : ''}`));
   fit.fit();
 
-  host.onTerminalOutput((bytes) => terminal.write(bytes, () => host.terminalOutputTaken(bytes.length)));
-  terminal.onData((data) => host.writeTerminal(data));
+  host.onTerminalOutput(id, (bytes) => terminal.write(bytes, () => host.terminalOutputTaken(id, bytes.length)));
+  terminal.onData((data) => host.writeTerminal(id, data));
   // Mouse reports that are not UTF-8.
-  terminal.onBinary((data) => host.writeTerminal(Uint8Array.from(data, (character) => character.charCodeAt(0))));
-  terminal.onResize(({ cols, rows }) => host.resizeTerminal(cols, rows));
+  terminal.onBinary((data) => host.writeTerminal(id, Uint8Array.from(data, (character) => character.charCodeAt(0))));
+  terminal.onResize(({ cols, rows }) => host.resizeTerminal(id, cols, rows));
   new ResizeObserver(() => fit.fit()).observe(element);
-  host.startTerminal(terminal.cols, terminal.rows).catch(report);
+  host.startTerminal(id, terminal.cols, terminal.rows).catch(report);
   terminal.focus();
   return terminal;
 }

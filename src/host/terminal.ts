@@ -7,37 +7,54 @@ import { mayOpen } from './links.ts';
 
 const running = new Set<Session>();
 
-/** Answers the page's calls (src/ui/host.ts) with a shell in `cwd`, and calls `ended` when it has ended. */
-export function serveTerminal(page: WebContents, cwd: string, ended: () => void): void {
-  let session: Session | undefined;
-  const flow = flowControl({ pause: () => session?.pause(), resume: () => session?.resume() });
-  // Sent before the shell has started.
-  let size: [number, number] | undefined;
+type Terminal = { session?: Session; size: [number, number]; flow: ReturnType<typeof flowControl> };
 
-  page.ipc.handle('terminal:start', async (_, cols: number, rows: number) => {
-    if (session) throw new Error('the terminal has started already');
+/** Answers the page's calls (src/ui/host.ts) with shells in `cwd`, and calls `ended` when the last of them has ended. */
+export function serveTerminals(page: WebContents, cwd: string, ended: () => void): void {
+  const terminals = new Map<number, Terminal>();
+
+  async function start(id: number, terminal: Terminal): Promise<void> {
     const [profile] = await shellProfiles();
     if (!profile) throw new Error('no shell is installed');
     const output = batch((bytes) => {
       if (page.isDestroyed()) return;
-      page.send('terminal:output', bytes);
-      flow.sent(bytes.length);
+      page.send('terminal:output', id, bytes);
+      terminal.flow.sent(bytes.length);
     });
-    const [startCols, startRows] = size ?? [cols, rows];
-    const started = startSession({ shell: profile, cwd, cols: startCols, rows: startRows, output: output.add });
-    session = started;
-    running.add(started);
-    void started.exited.then(() => {
-      running.delete(started);
+    const [cols, rows] = terminal.size;
+    const session = startSession({ shell: profile, cwd, cols, rows, output: output.add });
+    terminal.session = session;
+    running.add(session);
+    void session.exited.then(() => {
+      running.delete(session);
       output.flush();
-      ended();
+      terminals.delete(id);
+      if (terminals.size === 0) ended();
     });
+  }
+
+  page.ipc.handle('terminal:start', async (_, id: number, cols: number, rows: number) => {
+    if (terminals.has(id)) throw new Error(`terminal ${id} has started already`);
+    const terminal: Terminal = {
+      size: [cols, rows],
+      flow: flowControl({ pause: () => terminal.session?.pause(), resume: () => terminal.session?.resume() }),
+    };
+    terminals.set(id, terminal);
+    try {
+      await start(id, terminal);
+    } catch (error) {
+      terminals.delete(id);
+      throw error;
+    }
   });
-  page.ipc.on('terminal:write', (_, data: string | Uint8Array) => session?.write(data));
-  page.ipc.on('terminal:taken', (_, bytes: number) => flow.taken(bytes));
-  page.ipc.on('terminal:resize', (_, cols: number, rows: number) => {
-    size = [cols, rows];
-    session?.resize(cols, rows);
+  page.ipc.on('terminal:write', (_, id: number, data: string | Uint8Array) => terminals.get(id)?.session?.write(data));
+  page.ipc.on('terminal:taken', (_, id: number, bytes: number) => terminals.get(id)?.flow.taken(bytes));
+  page.ipc.on('terminal:resize', (_, id: number, cols: number, rows: number) => {
+    const terminal = terminals.get(id);
+    if (!terminal) return;
+    // Kept for a shell that has not started yet.
+    terminal.size = [cols, rows];
+    terminal.session?.resize(cols, rows);
   });
 }
 

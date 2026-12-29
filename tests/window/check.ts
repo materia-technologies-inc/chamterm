@@ -116,10 +116,39 @@ try {
   await app.until('the pipeline', /^piped line 1\npiped line 2\npiped line 3$/m);
   saw('pipeline', 'ran as typed');
 
+  // The interface cannot open a second terminal yet (step 1.7), but the bridge to the host carries several.
+  const both = await within(60, 'a second terminal', app.evaluate<string[]>(`(async () => {
+    const element = document.createElement('div');
+    element.style.cssText = 'position: fixed; inset: 0';
+    document.body.append(element);
+    const second = openTerminal(element);
+    const has = (terminal, text) => {
+      const { active } = terminal.buffer;
+      for (let i = 0; i < active.length; i++) if (active.getLine(i).translateToString(true) === text) return true;
+      return false;
+    };
+    const until = async (terminal, text) => { while (!has(terminal, text)) await new Promise(requestAnimationFrame); };
+    const say = (word) => ${windows} ? "echo ('" + word + "' + '-here')\\r" : 'echo ' + word + "''-here\\r";
+    while (second.buffer.active.cursorX === 0) await new Promise(requestAnimationFrame);
+    second.input(say('second'));
+    terminal.input(say('first'));
+    await until(second, 'second-here');
+    await until(terminal, 'first-here');
+    const mixed = [has(terminal, 'second-here') && 'the first shows the second', has(second, 'first-here') && 'the second shows the first'];
+    second.input('exit\\r');
+    terminal.input(say('still'));
+    await until(terminal, 'still-here');
+    element.remove();
+    terminal.focus();
+    return mixed.filter(Boolean);
+  })()`));
+  assert.deepEqual(both, [], 'two terminals in one window');
+  saw('two', 'a second terminal has a shell of its own, and the window outlives it');
+
   await app.evaluate(`location.assign('https://example.invalid/')`);
   await app.evaluate(`void window.open('https://example.invalid/')`);
-  await app.type('echo still-here');
-  await app.until('the page to stay', /^still-here$/m);
+  await app.type('echo page-here');
+  await app.until('the page to stay', /^page-here$/m);
   assert.match(await app.evaluate('location.href'), /^file:.*index\.html$/);
   saw('page', 'cannot leave ChamTerm');
 

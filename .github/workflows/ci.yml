@@ -61,6 +61,12 @@ jobs:
           bun tests/window/check.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      # Only checks that the script works: figures from a runner do not count.
+      - name: Measure (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: bun tests/measure/measure.ts --quick "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe" (Get-ChildItem release -Filter '*Setup*.exe').FullName
+
       - name: Install and check in a real window (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -69,6 +75,16 @@ jobs:
           hdiutil detach /tmp/chamterm
           test "$(defaults read /Applications/ChamTerm.app/Contents/Info CFBundleIdentifier)" = tech.materia.chamterm
           bun tests/window/check.ts /Applications/ChamTerm.app/Contents/MacOS/ChamTerm
+
+      - name: Measure (macOS)
+        if: runner.os == 'macOS'
+        run: bun tests/measure/measure.ts --quick /Applications/ChamTerm.app/Contents/MacOS/ChamTerm release/*.dmg
+
+      # A runner is a virtual machine, which may have no power figures to give.
+      - name: Measure the power too (macOS)
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: bun tests/measure/measure.ts --quick --energy /Applications/ChamTerm.app/Contents/MacOS/ChamTerm
 
       # Ubuntu's AppArmor stops Chromium's sandbox in an app that no package installed.
       - name: Check in a real window (Linux)
@@ -81,5 +97,7 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: window-check-${{ runner.os }}
-          path: release/window-check/
+          path: |
+            release/window-check/
+            release/measurements/
           retention-days: 14

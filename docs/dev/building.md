@@ -42,6 +42,7 @@ The ones CI runs:
 | In a real window, on `dist/` | `pnpm test:window` |
 | In a real window, on a packaged app | `bun tests/window/check.ts <executable>` |
 | The scroll benchmark alone, on a real display | `bun tests/window/bench.ts` |
+| Sizes, launch times, frame rate and memory of a packaged app, on Windows and macOS | `bun tests/measure/measure.ts <executable> [<installer or disk image>]`; `--energy` adds the power used on a Mac |
 
 The checks in a real window leave a picture of it in light and in dark in `release/window-check/`. CI installs the app
 from its own installer or disk image and checks that copy; both the installers and the pictures are kept with each run.

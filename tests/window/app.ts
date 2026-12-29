@@ -21,17 +21,22 @@ export class App {
   private nextId = 0;
   private readonly waiting = new Map<number, { resolve: (value: any) => void; reject: (error: Error) => void }>();
 
-  private constructor(readonly process: ChildProcess, private readonly socket: WebSocket) {
+  /** `launched` is the time the process was started, in ms since 1970. */
+  private constructor(readonly process: ChildProcess, readonly executable: string, readonly launched: number, private readonly socket: WebSocket) {
     this.exited = new Promise((resolve) => process.on('exit', resolve));
     socket.onmessage = (event) => this.receive(JSON.parse(String(event.data)) as Message);
+    socket.onclose = () => {
+      for (const { reject } of this.waiting.values()) reject(new Error('the window closed'));
+      this.waiting.clear();
+    };
   }
 
   /** Starts the packaged executable, or the build in dist/ when there is none, and waits for its page to load. */
   static async start(executable?: string): Promise<App> {
     const debug = '--remote-debugging-port=0';
-    const child = executable
-      ? spawn(executable, [debug], { stdio: ['ignore', 'inherit', 'pipe'] })
-      : spawn(join(root, 'node_modules/electron/dist', ELECTRON), [root, debug], { stdio: ['ignore', 'inherit', 'pipe'] });
+    const file = executable ?? join(root, 'node_modules/electron/dist', ELECTRON);
+    const launched = Date.now();
+    const child = spawn(file, executable ? [debug] : [root, debug], { stdio: ['ignore', 'inherit', 'pipe'] });
     try {
       const port = await within(60, 'the app to start', new Promise<string>((resolve, reject) => {
         let output = '';
@@ -45,7 +50,7 @@ export class App {
       }));
       const socket = new WebSocket(await within(30, 'the page', pageAddress(port)));
       await within(10, 'the debugger', new Promise((resolve) => { socket.onopen = resolve; }));
-      const app = new App(child, socket);
+      const app = new App(child, file, launched, socket);
       // Each of these also reports what the page logged before now.
       await Promise.all([app.send('Runtime.enable'), app.send('Log.enable'), app.send('Page.enable')]);
       await within(30, 'the page to load', app.evaluate(`new Promise((done) => document.readyState === 'complete' ? done() : addEventListener('load', () => done()))`));

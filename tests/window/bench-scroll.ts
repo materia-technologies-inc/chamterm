@@ -1,7 +1,7 @@
-// The scroll benchmark's program: run in a terminal, it prints 300,000 lines of plain and colored text, or the file it
-// is given, as fast as the terminal takes them, again and again for at least three seconds. It does so between two
-// marks that tests/window/scroll.ts looks for.
-import { readFileSync } from 'node:fs';
+// The scroll benchmark's program: run in a terminal, it prints 300,000 lines of plain and colored text as fast as
+// the terminal takes them, again and again for at least the seconds it is given. It does so between two marks that
+// tests/window/scroll.ts looks for.
+export {};
 
 const WORDS = 'lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor'.split(' ');
 const write = (data: string | Uint8Array) => new Promise<void>((resolve, reject) => process.stdout.write(data, (error) => error ? reject(error) : resolve()));
@@ -16,8 +16,9 @@ function generated(): string {
   return text;
 }
 
-const content = process.argv[2] ? readFileSync(process.argv[2]) : generated();
+const least = Number(process.argv[2] ?? 3) * 1000;
+const content = generated();
 await write('\x1b]7701;start\x07');
 const started = performance.now();
-do await write(content); while (performance.now() - started < 3000);
+do await write(content); while (performance.now() - started < least);
 await write('\x1b]7701;end\x07');

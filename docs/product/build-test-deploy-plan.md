@@ -3,7 +3,7 @@ kind: plan
 scope: product
 status: final
 confidence: medium
-version: '1.7'
+version: '1.8'
 created: 2026-12-28
 updated: 2026-12-29
 last-reviewed: 2026-12-28
@@ -159,7 +159,7 @@ such as `src/shell/profiles.ts` for which shells a platform offers.
   - [x] The checks in a real window pass on Windows and macOS in CI. (2026-12-28)
   - [ ] The manual checks pass on Windows (Mark) and macOS (Simon).
     - [x] Windows: Mark, with `pnpm start` at b51aa38; WebGL at 60.3 frames per second. (2026-12-29)
-    - [ ] macOS: Simon.
+    - [ ] macOS: Simon. Deferred: step 1.4 starts before it (Mark, 2026-12-29).
   - [x] `docs/dev/manual-checks.md` runs against the product, not the spikes. (2026-12-28)
 
 ### Step 1.4 — Measurements and their limits
@@ -171,8 +171,31 @@ such as `src/shell/profiles.ts` for which shells a platform offers.
 - **Test:** the script runs in CI on both platforms, where its figures are only a check that it works; the figures
   that count come from Mark's Windows machine and Simon's Mac.
 - **Deploy:** none.
+- **Figures,** from `tests/measure/measure.ts` on the packaged app; times are medians of five launches, with the range:
+
+  | | Windows (Mark, 2026-12-29) | macOS (Simon) |
+  | :--- | :--- | :--- |
+  | Machine | Core Ultra 7 265, 63 GB, Windows build 26300 | |
+  | Download / installed | 118 MB / 364 MB | |
+  | Window open | 170 ms (146–183) | |
+  | Window painted | 448 ms (398–482) | |
+  | First prompt | 1593 ms (1542–1641), PowerShell 7 from the Microsoft Store | |
+  | Scrolling | 60.0 fps (60.0–60.2), WebGL | |
+  | Memory, one idle instance | 202 MB | |
+  | Memory, five idle instances | 1011 MB, 202 MB each | |
+  | Memory, one instance with ten terminals | 573 MB, 41 MB for each terminal after the first | |
+  | Power, idle / scrolling | not measured on Windows | |
+
+  Memory is what only ChamTerm's processes use, as Task Manager and Activity Monitor count it, without the shells: 25 MB
+  for each PowerShell. All ten terminals keep their WebGL renderer, so step 1.7 can only lower that figure. The first
+  launch after packaging took 8 to 10 s, once; not explained.
+- **Found:** about 0.6 s of the first prompt on Windows is Windows starting PowerShell from the Microsoft Store, which
+  blocks Electron's main process; the same shell starts at once from Node. In single tries, Windows PowerShell had
+  its prompt after about 0.6 s, and `cmd` after 0.45 s.
 - **Done when:**
   - [ ] The figures are recorded here for Windows and macOS.
+    - [x] Windows. (2026-12-29)
+    - [ ] macOS: Simon.
   - [ ] Mark and Simon agree the limits, and they are written here: memory per instance, energy at idle, launch time
     (the requirements ask for 300 ms) and frame rate (60 fps or the display's rate). Going over one reopens
     ADR 0001 (Simon).
@@ -373,5 +396,5 @@ forgotten.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2026-12-29 | 1.7     | Mark Stega & Claude | **Step 1.3's manual checks pass on Windows** (Mark): macOS (Simon) is left |
+| 2026-12-29 | 1.8     | Mark Stega & Claude | **Step 1.4 measured on Windows**: the script, its figures, and why the first prompt is late; macOS and the limits are left<br><br>**Step 1.4 starts before Simon's checks of step 1.3** (Mark)<br><br>**Step 1.3's manual checks pass on Windows** (Mark): macOS (Simon) is left |
 | 2026-12-28 | 1.6     | Mark Stega & Claude | **Step 1.3 built**: one terminal in the window, its checks green on Windows and macOS; the manual checks remain. The output has flow control, which the spike lacked: xterm.js throws output away once 50 MB are waiting<br><br>**Step 1.2 done**: the installed shells, and terminal sessions through node-pty, tested on Windows, macOS and Linux<br><br>**node-pty 1.2.0-beta.19 instead of 1.1.0** (Mark): 1.1.0 can crash when several terminals end at once<br><br>**The terminal session tests run on Node** (Mark): node-pty gives no output under Bun on macOS and Linux<br><br>**Step 1.1 done**: CI installs ChamTerm from its own installer and disk image, and the installed app passes the checks in a real window on Windows and macOS; a wrong window title turned both red, then was removed<br><br>**Step 1.1 built**: the window, the preload bridge, a themed `cw-button`, and an installer and a disk image from CI. Chameleon needs `blob:` and WebAssembly in the content security policy, and its grant comes from the Rollup plugin, since the policy blocks the Vite plugin's inline script<br><br>**Step 0.1 done**, and Phase 0 with it: CI green on Windows, macOS and Linux; a deliberately failing test turned all three red, then was removed<br><br>**Step 0.1 built**: `package.json`, the three layers with one module and one unit test each, and `ci.yml`. The lint is Oxlint, with one fixture per forbidden import, each seen to pass with its rule off<br><br>**Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |
