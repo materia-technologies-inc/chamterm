@@ -54,6 +54,7 @@ jobs:
 
       - name: Install and check in a real window (Windows)
         if: runner.os == 'Windows'
+        timeout-minutes: 6
         shell: pwsh
         run: |
           $setup = Get-ChildItem release -Filter '*Setup*.exe' | Select-Object -First 1

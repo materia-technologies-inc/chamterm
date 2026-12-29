@@ -161,7 +161,7 @@ async function pageAddress(port: string | number): Promise<string> {
 
 /** The address of ChamTerm's page; undefined while the app is not up or has no window. */
 export async function findPage(port: string | number): Promise<string | undefined> {
-  const answer = await fetch(`http://127.0.0.1:${port}/json`).catch(() => null);
-  const targets = (await answer?.json() ?? []) as { type: string; url: string; webSocketDebuggerUrl: string }[];
+  const answer = await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(5000) }).then((response) => response.json()).catch(() => null);
+  const targets = (answer ?? []) as { type: string; url: string; webSocketDebuggerUrl: string }[];
   return targets.find(({ type, url }) => type === 'page' && url.startsWith('file:'))?.webSocketDebuggerUrl;
 }

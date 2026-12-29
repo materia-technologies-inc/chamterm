@@ -151,44 +151,51 @@ async function startWithoutConsole(port: number): Promise<number> {
   })());
 }
 
-/** Waits for the picker of a process on Windows, and gives what presses one of its buttons. */
-async function pickerOnWindows(id: number): Promise<(button: 'open' | 'cancel') => void> {
-  const { FindWindowExW, GetWindowThreadProcessId, IsWindowVisible, PostMessageW } = dlopen('user32.dll', {
-    FindWindowExW: { args: ['ptr', 'ptr', 'ptr', 'ptr'], returns: 'ptr' },
-    GetWindowThreadProcessId: { args: ['ptr', 'ptr'], returns: 'u32' },
-    IsWindowVisible: { args: ['ptr'], returns: 'i32' },
-    PostMessageW: { args: ['ptr', 'u32', 'usize', 'i64'], returns: 'i32' },
-  }).symbols;
-  const title = Buffer.from(`${PICKER}\0`, 'utf16le');
+type Handle = NonNullable<ReturnType<ReturnType<typeof windowsApi>['FindWindowExW']>>;
+
+const windowsApi = () => dlopen('user32.dll', {
+  FindWindowExW: { args: ['ptr', 'ptr', 'ptr', 'ptr'], returns: 'ptr' },
+  GetWindowThreadProcessId: { args: ['ptr', 'ptr'], returns: 'u32' },
+  IsWindowVisible: { args: ['ptr'], returns: 'i32' },
+  PostMessageW: { args: ['ptr', 'u32', 'usize', 'i64'], returns: 'i32' },
+}).symbols;
+
+/** The window with this title that a process shows on Windows. */
+function visibleWindow(api: ReturnType<typeof windowsApi>, id: number, title: string): Handle | null {
+  const name = Buffer.from(`${title}\0`, 'utf16le');
   const owner = new Uint32Array(1);
-  const WM_COMMAND = 0x111;
-  return within(30, 'the picker', (async () => {
-    for (;;) {
-      for (let found = FindWindowExW(null, null, null, title); found; found = FindWindowExW(null, found, null, title)) {
-        GetWindowThreadProcessId(found, owner);
-        const picker = found;
-        if (owner[0] === id && IsWindowVisible(picker)) return (button) => void PostMessageW(picker, WM_COMMAND, button === 'open' ? 1 : 2, 0);
-      }
-      await Bun.sleep(50);
-    }
-  })());
+  const seen = new Set<Handle>();
+  for (let found = api.FindWindowExW(null, null, null, name); found && !seen.has(found); found = api.FindWindowExW(null, found, null, name)) {
+    seen.add(found);
+    api.GetWindowThreadProcessId(found, owner);
+    if (owner[0] === id && api.IsWindowVisible(found)) return found;
+  }
+  return null;
 }
 
 /** Starts ChamTerm as the desktop does: canceling the picker opens no window, and Open opens one in the directory shown. */
 async function fromDesktopOnWindows(): Promise<void> {
+  const api = windowsApi();
+  const WM_COMMAND = 0x111;
   for (const button of ['cancel', 'open'] as const) {
     const port = await freePort();
     const id = await startWithoutConsole(port);
     try {
-      const press = await pickerOnWindows(id);
-      assert.equal(await findPage(port), undefined, 'a window opened beside the picker');
-      press(button);
+      const picker = await within(30, 'the picker', (async () => {
+        for (;;) {
+          const shown = visibleWindow(api, id, PICKER);
+          if (shown) return shown;
+          await Bun.sleep(50);
+        }
+      })());
+      assert.equal(visibleWindow(api, id, 'ChamTerm'), null, 'a window opened beside the picker');
+      api.PostMessageW(picker, WM_COMMAND, button === 'open' ? 1 : 2, 0);
       if (button === 'open') {
         const app = await App.connect(port);
         assert.equal((await shellDirectory(app)).toLowerCase(), homedir().toLowerCase());
         await close(app);
       }
-      await within(15, 'the app to end', gone(id));
+      await within(15, `the app to end after ${button}`, gone(id));
     } catch (error) {
       try { process.kill(id); } catch {}
       throw error;
