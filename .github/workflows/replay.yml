@@ -5,14 +5,13 @@ on:
     paths: [.github/workflows/replay.yml]
 permissions:
   contents: read
-  actions: read
 jobs:
   replay:
     strategy:
       fail-fast: false
       matrix:
-        kind: [as-is, pause, windows-pty, debounce]
-        copy: [1, 2]
+        kind: [as-is]
+        copy: [1, 2, 3, 4]
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -20,10 +19,11 @@ jobs:
       - uses: ./materia-baseline/actions/setup-tools
       - shell: pwsh
         env:
-          GH_TOKEN: ${{ github.token }}
+          CHAMELEON_LICENSE_TOKEN: ${{ secrets.CHAMELEON_LICENSE_TOKEN }}
         run: |
-          gh run download 52572168991 --name ChamTerm-Windows --dir setup
-          $setup = Get-ChildItem setup -Filter '*Setup*.exe' | Select-Object -First 1
+          pnpm install --frozen-lockfile
+          pnpm run package
+          $setup = Get-ChildItem release -Filter '*Setup*.exe' | Select-Object -First 1
           Start-Process -Wait $setup.FullName -ArgumentList '/S'
           [Environment]::OSVersion.VersionString
           bun tests/window/replay.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe" ${{ matrix.kind }}

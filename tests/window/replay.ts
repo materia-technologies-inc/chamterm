@@ -2,10 +2,11 @@
 // @ts-nocheck
 const { App, newDirectory } = await import('./app.ts');
 const start = Date.now(); let ok = 0, bad = 0, sample = '', err = '';
-const dir = newDirectory('api');
+let n = 0;
 const G = '#nav-bar cw-toggle-icon-button:nth-child(1)', O = '#nav-bar cw-toggle-icon-button:nth-child(2)';
 while (Date.now() - start < 150_000) {
-  const app = await App.start(process.argv[2]!, [], dir);
+  // Its own directory, since the open pane is remembered.
+  const app = await App.start(process.argv[2]!, [], newDirectory(`${++n}/api`));
   try {
     await app.shellReady();
     const kind = process.argv[3];
