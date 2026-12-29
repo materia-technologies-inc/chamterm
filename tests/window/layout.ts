@@ -66,7 +66,8 @@ try {
   await start();
   await place();
   const shells = await app.evaluate<{ id: string }[]>('chamterm.shells()');
-  const other = windows ? 'cmd' : shells.at(-1)!.id;
+  // Not just any other: the last one in /etc/shells can be tmux.
+  const other = windows ? 'cmd' : shells.find(({ id }) => id.endsWith('/sh'))!.id;
   // The first group is tabbed, with a terminal in a directory that goes away; the second is tiled, with another shell.
   await app.evaluate('void workspace.open()');
   await place(false, doomed);
