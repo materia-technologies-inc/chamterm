@@ -65,7 +65,10 @@ async function sameSize(app: App): Promise<number> {
 const app = await App.start(process.argv[2]);
 try {
   await app.shellReady();
+  const wide = await app.evaluate<number>('terminal.cols');
   await app.click('#nav-bar cw-toggle-icon-button:nth-child(1)');
+  // What is typed while the size changes can be drawn in the wrong place.
+  await app.waitFor('the terminal to make room', `terminal.cols < ${wide}`);
   const pids = [await processId(app)];
 
   await split(app, 'right');
@@ -106,15 +109,15 @@ try {
   await app.waitFor('the cursor at the end of the prompt', CURSOR_AT_END);
   assert.ok(await hasKeyboard(app), 'the terminal keeps the keyboard while a divider is dragged');
   await app.waitFor('the terminal to have more columns', `workspace.active.xterm.cols > ${before}`);
-  const wide = await sameSize(app);
+  const wider = await sameSize(app);
   await app.click('.pane:nth-child(2) .tile-title');
   assert.ok(await active(app) === 2 && await hasKeyboard(app), 'a click on a title selects the tile');
   const narrow = await sameSize(app);
-  assert.ok(narrow < before && before < wide, `columns: ${narrow}, ${before}, ${wide}`);
+  assert.ok(narrow < before && before < wider, `columns: ${narrow}, ${before}, ${wider}`);
   await app.drag({ x: x + width * 0.7, y }, { x: x + width - 5, y });
   const least = await app.evaluate<number>(`document.querySelector('.pane:nth-child(2)').getBoundingClientRect().width`);
   assert.ok(least > 79, `a tile keeps 80 pixels, and not ${least}`);
-  saw('resize', `a dragged divider resizes the sessions on both sides, from ${before} columns to ${wide} and ${narrow}`);
+  saw('resize', `a dragged divider resizes the sessions on both sides, from ${before} columns to ${wider} and ${narrow}`);
 
   const mode = async (tiled: boolean, row = '.group-row') => {
     await app.click(`${row} cw-icon-button`);

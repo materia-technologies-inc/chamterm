@@ -32,6 +32,9 @@ export interface Host {
   onTerminalOutput(id: number, listener: (bytes: Uint8Array) => void): void;
   /** Says how many bytes of output the terminal has processed, which lets the shell go on when it waits. */
   terminalOutputTaken(id: number, bytes: number): void;
+  /** The text on the clipboard, empty for none, and whether it has an image. */
+  readClipboard(): Promise<{ text: string; image: boolean }>;
+  copyText(text: string): Promise<void>;
   /** Opens an http or https link in the default browser, and rejects any other. */
   openLink(url: string): Promise<void>;
 }

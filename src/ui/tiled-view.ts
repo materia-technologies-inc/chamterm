@@ -6,7 +6,7 @@ import type { Divider, Rect, Side } from './tiles.ts';
 /** What a divider leaves of the terminals beside it, in pixels. */
 const LEAST = 80;
 
-export type TiledViewEvents = { select(terminal: number): void; menu(terminal: number, at: { x: number; y: number }): void };
+export type TiledViewEvents = { select(terminal: number): void; menu(terminal: number, at: { x: number; y: number }): void; contextMenu(terminal: number, at: { x: number; y: number }): void };
 
 /**
  * The client area: the selected terminal, or all those of its group when it is tiled. A terminal's element stays where
@@ -18,10 +18,11 @@ export class TiledView {
   private readonly dividers: { element: HTMLElement; divider: Divider }[] = [];
   private group: Group | undefined;
 
-  constructor(private readonly view: HTMLElement, private readonly events: TiledViewEvents) {}
+  constructor(private readonly view: HTMLElement, private readonly events: TiledViewEvents, private readonly mac: boolean) {}
 
   /** Makes room for a terminal, in the element that it returns. */
   add(terminal: number): HTMLElement {
+    const { mac } = this;
     const element = document.createElement('div');
     element.className = 'pane';
     element.hidden = true;
@@ -37,6 +38,15 @@ export class TiledView {
       event.preventDefault();
       this.events.menu(terminal, event);
     });
+    screen.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      this.events.contextMenu(terminal, event);
+    }, { capture: true });
+    // The right button is the menu's, and no report to a program that wants the mouse. On macOS, Ctrl makes it one.
+    screen.addEventListener('mousedown', (event) => {
+      if (event.button === 2 || (mac && event.button === 0 && event.ctrlKey)) event.stopPropagation();
+    }, { capture: true });
     this.view.append(element);
     this.panes.set(terminal, { element, title });
     return screen;

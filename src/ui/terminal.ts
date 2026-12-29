@@ -6,6 +6,7 @@ import { DARK, LIGHT } from './colors.ts';
 import type { Host, Origin } from './host.ts';
 import { drawWithGpu } from './renderer.ts';
 import { resizeWithCursor } from './cursor-reflow.ts';
+import { whatToPaste } from './paste.ts';
 import { terminalName } from './terminal-name.ts';
 
 const FONT_FAMILY = '"Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';
@@ -39,7 +40,7 @@ export class Terminal {
    * Shows the terminal in `element`, which must be visible, and starts its shell. `renamed` hears that its name may
    * differ, and `moved` that its directory may.
    */
-  constructor(readonly id: number, readonly element: HTMLElement, host: Host, renamed: () => void, moved: () => void, from?: Origin) {
+  constructor(readonly id: number, readonly element: HTMLElement, private readonly host: Host, renamed: () => void, moved: () => void, from?: Origin) {
     this.xterm = new Xterm({
       fontFamily: FONT_FAMILY,
       fontSize: 14,
@@ -112,6 +113,24 @@ export class Terminal {
       });
     }
     this.fill();
+  }
+
+  /** Copies the selected text, if there is any. */
+  async copy(): Promise<void> {
+    const text = this.xterm.getSelection();
+    if (text) await this.host.copyText(text).catch(this.report);
+  }
+
+  /** Gives the program what is on the clipboard: text as one paste, or the key for an image. */
+  async paste(): Promise<void> {
+    try {
+      const paste = whatToPaste(await this.host.readClipboard(), this.host.platform);
+      if (!paste) return;
+      if ('text' in paste) this.xterm.paste(paste.text);
+      else this.xterm.input(paste.keys);
+    } catch (error) {
+      this.report(error);
+    }
   }
 
   dispose(): void {

@@ -85,6 +85,7 @@ try {
   await app.click('#side-pane header cw-icon-button');
   await app.waitFor('the terminal to have its width again', `terminal.cols === ${wide}`);
   await app.click(GROUPS);
+  await app.waitFor('the terminal to make room again', `terminal.cols < ${wide}`);
   await answers(app);
   // Each step waits for a frame, in which the view has its new size. A machine too slow for that tries again.
   const resizes = await within(20, 'frames that are quick enough', app.evaluate<number>(`(async () => {

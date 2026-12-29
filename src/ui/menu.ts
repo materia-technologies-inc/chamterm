@@ -5,7 +5,12 @@ export type MenuPart =
   | { name: string; placeholder?: string; rename(name: string): void }
   | { color: GroupColor; recolor(color: GroupColor): void }
   | { choices: string[]; chosen: string; choose(choice: string): void }
-  | { label: string; run(): void };
+  | Command
+  | { label: string; items: Command[] }
+  | 'line';
+
+/** With a color, a group. */
+type Command = { label: string; run(): void; disabled?: boolean; color?: GroupColor };
 
 /** Opens a menu below a place in the window. It closes with Escape, a click elsewhere, or a choice; then `closed` runs. */
 export function openMenu(label: string, at: { x: number; y: number }, parts: MenuPart[], closed: () => void): void {
@@ -14,9 +19,12 @@ export function openMenu(label: string, at: { x: number; y: number }, parts: Men
   menu.popover = 'auto';
   menu.role = 'dialog';
   menu.ariaLabel = label;
-  menu.append(...parts.map((part) => 'name' in part ? nameField(part, menu) : 'color' in part ? colorChoice(part) : 'choices' in part ? choice(part, menu) : command(part, menu)));
+  // Before the parts of it that open menus of their own.
+  menu.tabIndex = -1;
+  menu.append(...parts.map((part) => partOf(part, menu)));
+  menu.addEventListener('keydown', moveFocus);
   menu.addEventListener('toggle', (event) => {
-    if (event.newState !== 'closed') return;
+    if (event.target !== menu || event.newState !== 'closed') return;
     menu.remove();
     closed();
   });
@@ -25,6 +33,52 @@ export function openMenu(label: string, at: { x: number; y: number }, parts: Men
   const { width, height } = menu.getBoundingClientRect();
   menu.style.left = `${Math.max(4, Math.min(at.x, innerWidth - width - 4))}px`;
   menu.style.top = `${Math.max(4, Math.min(at.y, innerHeight - height - 4))}px`;
+  // The keys are the menu's now, and not the terminal's. A name field takes them itself.
+  menu.focus();
+}
+
+function partOf(part: MenuPart, menu: HTMLElement): HTMLElement {
+  if (part === 'line') return document.createElement('hr');
+  if ('name' in part) return nameField(part, menu);
+  if ('recolor' in part) return colorChoice(part);
+  if ('choices' in part) return choice(part, menu);
+  return 'items' in part ? submenu(part, menu) : command(part, menu);
+}
+
+/** The arrow keys go up and down the commands of a menu, and out of a menu in it. */
+function moveFocus(event: KeyboardEvent): void {
+  const menu = event.currentTarget as HTMLElement;
+  const steps: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+  const step = steps[event.key];
+  if (!step || (event.target as HTMLElement).closest('.menu') !== menu) return;
+  const commands = [...menu.querySelectorAll<HTMLButtonElement>(':scope > .command:not(:disabled)')];
+  const at = commands.indexOf(document.activeElement as HTMLButtonElement);
+  commands.at(at < 0 && step < 0 ? -1 : (at + step) % commands.length)?.focus();
+  event.preventDefault();
+}
+
+/** A command that opens a menu of its own beside it. */
+function submenu({ label, items }: Extract<MenuPart, { items: Command[] }>, menu: HTMLElement): HTMLElement {
+  const button = command({ label, disabled: items.length === 0, run: () => {} }, menu, false);
+  button.classList.add('opens');
+  button.ariaHasPopup = 'dialog';
+  const inner = document.createElement('div');
+  inner.className = 'menu';
+  inner.popover = 'auto';
+  inner.role = 'dialog';
+  inner.ariaLabel = label;
+  inner.append(...items.map((item) => command(item, menu)));
+  inner.addEventListener('keydown', moveFocus);
+  menu.addEventListener('toggle', (event) => { if (event.target === menu && event.newState === 'open') menu.append(inner); });
+  button.addEventListener('click', () => {
+    inner.showPopover();
+    const from = button.getBoundingClientRect();
+    const { width, height } = inner.getBoundingClientRect();
+    inner.style.left = `${Math.max(4, from.right + width + 4 > innerWidth ? from.left - width : from.right)}px`;
+    inner.style.top = `${Math.max(4, Math.min(from.top, innerHeight - height - 4))}px`;
+    inner.querySelector('button')?.focus();
+  });
+  return button;
 }
 
 function nameField({ name, placeholder, rename }: Extract<MenuPart, { name: string }>, menu: HTMLElement): HTMLElement {
@@ -86,11 +140,17 @@ function choice({ choices, chosen, choose }: Extract<MenuPart, { chosen: string 
   return group;
 }
 
-function command({ label, run }: Extract<MenuPart, { label: string }>, menu: HTMLElement): HTMLElement {
+function command({ label, run, disabled = false, color }: Command, menu: HTMLElement, closes = true): HTMLButtonElement {
   const button = document.createElement('button');
   button.className = 'command';
   button.textContent = label;
-  button.addEventListener('click', () => {
+  button.dataset.label = label;
+  button.disabled = disabled;
+  if (color) {
+    paint(button, color);
+    button.classList.add('of-group');
+  }
+  if (closes) button.addEventListener('click', () => {
     menu.hidePopover();
     run();
   });

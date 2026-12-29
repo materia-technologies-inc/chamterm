@@ -67,6 +67,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           bun tests/window/tiles.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          bun tests/window/paste.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           bun tests/window/launch.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           bun tests/window/instances.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe"
@@ -89,6 +91,7 @@ jobs:
           bun tests/window/tabs.ts /Applications/ChamTerm.app/Contents/MacOS/ChamTerm
           bun tests/window/groups.ts /Applications/ChamTerm.app/Contents/MacOS/ChamTerm
           bun tests/window/tiles.ts /Applications/ChamTerm.app/Contents/MacOS/ChamTerm
+          bun tests/window/paste.ts /Applications/ChamTerm.app/Contents/MacOS/ChamTerm
           bun tests/window/launch.ts /Applications/ChamTerm.app/Contents/MacOS/ChamTerm
           bun tests/window/instances.ts /Applications/ChamTerm.app/Contents/MacOS/ChamTerm
 
@@ -102,7 +105,7 @@ jobs:
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           # One display for all: a second one can fail to start right after the first.
-          xvfb-run sh -c 'bun tests/window/check.ts "$0" && bun tests/window/tabs.ts "$0" && bun tests/window/groups.ts "$0" && bun tests/window/tiles.ts "$0" && bun tests/window/launch.ts "$0" && bun tests/window/instances.ts "$0"' release/linux-unpacked/chamterm
+          xvfb-run sh -c 'bun tests/window/check.ts "$0" && bun tests/window/tabs.ts "$0" && bun tests/window/groups.ts "$0" && bun tests/window/tiles.ts "$0" && bun tests/window/paste.ts "$0" && bun tests/window/launch.ts "$0" && bun tests/window/instances.ts "$0"' release/linux-unpacked/chamterm
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

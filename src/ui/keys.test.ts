@@ -33,6 +33,16 @@ test('splits have keys, and so has the way from one to the next', () => {
   expect(keyAction(key('alt+meta', 'ArrowUp', 'ArrowUp'), 'darwin')).toEqual({ focus: 'up' });
 });
 
+test('copy and paste have the keys of the platform', () => {
+  expect(keyAction(key('ctrl', 'c', 'KeyC'), 'win32')).toBe('copy');
+  expect(keyAction(key('ctrl', 'v', 'KeyV'), 'linux')).toBe('paste');
+  expect(keyAction(key('meta', 'c', 'KeyC'), 'darwin')).toBe('copy');
+  expect(keyAction(key('meta', 'v', 'KeyV'), 'darwin')).toBe('paste');
+  // On macOS these are the program's: Ctrl+C interrupts it, and Ctrl+V gives Claude Code an image.
+  expect(keyAction(key('ctrl', 'c', 'KeyC'), 'darwin')).toBeNull();
+  expect(keyAction(key('ctrl', 'v', 'KeyV'), 'darwin')).toBeNull();
+});
+
 test('on macOS they have Cmd', () => {
   expect(keyAction(key('meta', 't', 'KeyT'), 'darwin')).toBe('new');
   expect(keyAction(key('meta', 'w', 'KeyW'), 'darwin')).toBe('close');

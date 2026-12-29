@@ -190,6 +190,36 @@ section[data-group].drop {
   background: color-mix(in srgb, var(--ct-sys-color-on-surface) 8%, transparent);
 }
 
+.command:disabled {
+  opacity: 0.4;
+  background: none;
+}
+
+.command.opens::after {
+  content: '▸';
+  float: inline-end;
+}
+
+.command.of-group::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+  background: var(--group);
+}
+
+.menu:focus {
+  outline: none;
+}
+
+.menu hr {
+  margin: 4px 0;
+  border: none;
+  border-block-start: 1px solid var(--ct-sys-color-outline-variant);
+}
+
 .menu {
   position: fixed;
   inset: auto;

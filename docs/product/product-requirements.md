@@ -3,7 +3,7 @@ kind: requirements
 scope: product
 status: final
 confidence: high
-version: '1.2'
+version: '1.3'
 created: 2026-12-09
 updated: 2026-12-29
 last-reviewed: 2026-12-09
@@ -175,6 +175,8 @@ This document says what ChamTerm does, not how it is built. The technology is ch
 * **Tiled Mode:** The whole group has one tab, labeled with the group's name and marked with its color. Inside it,
   the group's terminals are arranged with full freedom: split any terminal horizontally or vertically, again and
   again, into rows and columns of any number, and resize any split by dragging its divider.
+  Splitting a terminal of a tabbed group makes the group tiled (Mark). A new terminal in a tiled group splits the
+  selected one on the side with more room (Mark).
 * **Switching:** A group switches between tabbed and tiled mode, back and forth at any time, without restarting its
   terminals. The tiled arrangement is not kept (Mark): a group switched back to tiled mode starts from a default
   arrangement.
@@ -420,5 +422,5 @@ Opened with a right-click in a terminal. With an image on the clipboard, Paste g
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2026-12-29 | 1.2     | Mark Stega & Claude | **The keys for groups and splits are settled** (Mark), in 3.7<br><br>**The window title is `ChamTerm - <directory>`** (Mark), with the number of the selected group from the second on, instead of the active tab's label<br><br>**A terminal can be named by the user** (Mark), in its menu; without that, its program's title or its shell's name<br><br>**A second group of the same name gets ` (2)`** (Mark) |
+| 2026-12-29 | 1.3     | Mark Stega & Claude | **A split makes a tabbed group tiled, and a new terminal in a tiled group splits the selected one** (Mark), on the side with more room<br><br>**The keys for groups and splits are settled** (Mark), in 3.7<br><br>**The window title is `ChamTerm - <directory>`** (Mark), with the number of the selected group from the second on, instead of the active tab's label<br><br>**A terminal can be named by the user** (Mark), in its menu; without that, its program's title or its shell's name<br><br>**A second group of the same name gets ` (2)`** (Mark) |
 | 2026-12-09 | 1.0     | Mark Stega & Claude | **Frozen** (Mark): the requirements as drafted and decided through 2026-12-09, with no open questions. Earlier drafts are in Git history |

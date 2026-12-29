@@ -180,9 +180,10 @@ export class App {
 
   /** Waits until the terminal's text matches, and gives the match. */
   async until(what: string, pattern: RegExp, seconds = 15): Promise<string[]> {
+    // Without the spaces at the end of a line, with which ConPTY sometimes clears the rest of it.
     const text = `(() => { const { active } = terminal.buffer; let text = '';
       for (let i = 0; i < active.length; i++) { const line = active.getLine(i); text += (i && !line.isWrapped ? '\\n' : '') + line.translateToString(true); }
-      return text; })()`;
+      return text.replace(/ +$/gm, ''); })()`;
     const matched = this.evaluate<string[]>(`new Promise((resolve) => {
       const look = () => { const match = ${pattern}.exec(${text}); if (match) { written.dispose(); resolve([...match]); } };
       const written = terminal.onWriteParsed(look);

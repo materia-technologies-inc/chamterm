@@ -36,6 +36,8 @@ const bridge: Host = {
   resizeTerminal: (id, cols, rows) => ipcRenderer.send('terminal:resize', id, cols, rows),
   onTerminalOutput: (id, listener) => void listeners.set(id, listener),
   terminalOutputTaken: (id, bytes) => ipcRenderer.send('terminal:taken', id, bytes),
+  readClipboard: () => ipcRenderer.invoke('clipboard:read'),
+  copyText: (text) => ipcRenderer.invoke('clipboard:copy', text),
   openLink: (url) => ipcRenderer.invoke('link:open', url),
 };
 contextBridge.exposeInMainWorld('chamterm', bridge);

@@ -30,7 +30,8 @@ export class Workspace {
     this.view = new TiledView(parts.view, {
       select: (terminal) => { if (terminal !== this.groups.active) this.select(terminal); },
       menu: (terminal, at) => this.terminalMenu(terminal, at),
-    });
+      contextMenu: (terminal, at) => this.contextMenu(terminal, at),
+    }, host.platform === 'darwin');
     this.tabBar = new TabBar(parts.tabs, {
       select: (terminal) => this.select(terminal),
       close: (terminal) => this.close(terminal),
@@ -54,6 +55,10 @@ export class Workspace {
       const action = keyAction(event, host.platform);
       // In a tabbed group no terminal is beside another, and the key is the program's.
       if (action === null || typeof action === 'object' && 'focus' in action && !this.activeGroup?.tiles) return;
+      // In a text field, copy and paste are the field's. With no text selected, Ctrl+C interrupts the program.
+      const { active } = this;
+      if ((action === 'copy' || action === 'paste') && !active?.element.contains(document.activeElement)) return;
+      if (action === 'copy' && !active?.xterm.hasSelection()) return;
       event.preventDefault();
       event.stopPropagation();
       // A key held down acts once, not again and again.
@@ -62,10 +67,25 @@ export class Workspace {
       else if (action === 'close') this.close(this.groups.active!);
       else if (action === 'new group') void this.openGroup();
       else if (action === 'groups pane') this.sideBar.toggle('groups');
+      else if (action === 'copy') void this.copy();
+      else if (action === 'paste') void active?.paste();
       else if ('split' in action) this.split(action.split);
       else if ('focus' in action) this.focusNext(action.focus);
       else this.select(this.groups.tabs[action.select]?.terminal);
     }, { capture: true });
+    // From the Edit menu on macOS.
+    parts.view.addEventListener('paste', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      void this.active?.paste();
+    }, { capture: true });
+  }
+
+  private async copy(): Promise<void> {
+    const { active } = this;
+    await active?.copy();
+    // The next Ctrl+C interrupts the program again.
+    if (this.host.platform !== 'darwin') active?.xterm.clearSelection();
   }
 
   /** The selected terminal. */
@@ -157,6 +177,25 @@ export class Workspace {
     openMenu(terminal.name, at, [
       { name: terminal.givenName, placeholder: terminal.ownName, rename: (name) => { terminal.givenName = name; this.label(); } },
       { label: 'Close terminal', run: () => this.close(id) },
+    ], () => this.active?.xterm.focus());
+  }
+
+  /** The menu of a right-click in a terminal (requirements 6.8). */
+  private contextMenu(id: number, at: { x: number; y: number }): void {
+    this.select(id);
+    const { active: terminal, activeGroup } = this;
+    if (!terminal) return;
+    const others = this.groups.list.filter((group) => group !== activeGroup);
+    openMenu(terminal.name, at, [
+      { label: 'Copy', disabled: !terminal.xterm.hasSelection(), run: () => void this.copy() },
+      { label: 'Paste', run: () => void terminal.paste() },
+      { label: 'Select All', run: () => terminal.xterm.selectAll() },
+      'line',
+      { label: 'Split Right', run: () => this.split('right') },
+      { label: 'Split Down', run: () => this.split('down') },
+      { label: 'Move to Group', items: others.map((group) => ({ label: group.name, color: group.color, run: () => this.move(id, group) })) },
+      'line',
+      { label: 'Close Terminal', run: () => this.close(id) },
     ], () => this.active?.xterm.focus());
   }
 

@@ -4,6 +4,7 @@ import { startDetached } from './detach.ts';
 import { APP_ID } from './identity.ts';
 import { claimDirectory, useNoDirectory } from './instance.ts';
 import { directoryAt, type Launch, LaunchError, parseLaunch } from './launch.ts';
+import { serveClipboard } from './clipboard.ts';
 import { setMenu } from './menu.ts';
 import { endTerminals } from './terminal.ts';
 import { openWindow } from './window.ts';
@@ -72,6 +73,7 @@ async function openInstance(launch: Launch, directory: string): Promise<void> {
 delete process.env.ELECTRON_NO_ATTACH_CONSOLE;
 app.setAppUserModelId(APP_ID);
 setMenu();
+serveClipboard();
 app.on('window-all-closed', () => app.quit());
 // ChamTerm ends once its shells have, so that it leaves no program behind.
 app.on('will-quit', (event) => {

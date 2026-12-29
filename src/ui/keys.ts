@@ -1,7 +1,7 @@
 import type { Host } from './host.ts';
 import type { Direction, Side } from './tiles.ts';
 
-export type KeyAction = 'new' | 'close' | 'new group' | 'groups pane' | { /** From 0. */ select: number } | { split: Side } | { focus: Direction };
+export type KeyAction = 'new' | 'close' | 'new group' | 'groups pane' | 'copy' | 'paste' | { /** From 0. */ select: number } | { split: Side } | { focus: Direction };
 
 /** What a key does in ChamTerm (requirements 3.7); null for every key that belongs to the program in the terminal. */
 export function keyAction(event: Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'shiftKey' | 'altKey' | 'metaKey'>, platform: Host['platform']): KeyAction | null {
@@ -9,6 +9,10 @@ export function keyAction(event: Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' 
   const mac = platform === 'darwin';
   // The letter on the key, wherever the layout has it. A layout without Latin letters has the key where a US one has it.
   const letter = /^[a-z]$/i.test(event.key) ? event.key.toUpperCase() : event.code.replace('Key', '');
+  if (held === (mac ? 'meta' : 'ctrl')) {
+    if (letter === 'C') return 'copy';
+    if (letter === 'V') return 'paste';
+  }
   if (held === (mac ? 'meta' : 'ctrl shift')) {
     if (letter === 'T') return 'new';
     if (letter === 'W') return 'close';
