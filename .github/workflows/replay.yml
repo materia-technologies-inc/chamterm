@@ -1,0 +1,29 @@
+# Temporary: measures garbled output after quick resizes on the Windows runner (step 1.8).
+name: Replay
+on:
+  push:
+    paths: [.github/workflows/replay.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [as-is, pause, windows-pty, debounce]
+        copy: [1, 2]
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./materia-baseline/actions/setup-tools
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 52572168991 --name ChamTerm-Windows --dir setup
+          $setup = Get-ChildItem setup -Filter '*Setup*.exe' | Select-Object -First 1
+          Start-Process -Wait $setup.FullName -ArgumentList '/S'
+          [Environment]::OSVersion.VersionString
+          bun tests/window/replay.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe" ${{ matrix.kind }}
