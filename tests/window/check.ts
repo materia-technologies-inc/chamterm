@@ -71,8 +71,13 @@ try {
     assert.equal(asked.stdout.toString().trim(), expected, `the title macOS shows: ${asked.stderr}`);
   }
   if (process.platform === 'linux') {
-    const asked = Bun.spawnSync(['xprop', '-name', expected, 'WM_CLASS']);
-    assert.match(asked.stdout.toString(), /"tech\.materia\.chamterm"/, `the application ID Linux shows: ${asked.stderr}`);
+    // A line for each window: its ID, "title": ("name" "class"), and its place.
+    const windows = () => Bun.spawnSync(['xwininfo', '-root', '-tree']).stdout.toString();
+    const shown = () => windows().split('\n').some((line) => line.includes(`"${expected}"`) && line.includes('"tech.materia.chamterm")'));
+    for (const deadline = Date.now() + 10_000; !shown();) {
+      assert.ok(Date.now() < deadline, `no window has the title and the application ID:\n${windows()}`);
+      await Bun.sleep(100);
+    }
   }
   saw('title', expected);
 
