@@ -1,7 +1,9 @@
 import type { CwButton, CwCheckbox, CwSelect, CwSelectOption, CwTextField } from '@materia-technologies-inc/chameleon-components-web';
 import { DARK, LIGHT } from './colors.ts';
+import { defaultFont } from './fonts.ts';
 import { GROUP_COLORS } from './group-colors.ts';
 import type { Shell } from './host.ts';
+import { icon } from './icons.ts';
 import { keyOf, KEYS, readKey } from './keys.ts';
 import { colorKey, type Colors, FONT_SIZES, groupColorText, type Options } from './options.ts';
 
@@ -24,8 +26,9 @@ export class OptionsPane {
     const shell = this.select('Default shell', 'default-shell', ({ shell: id }, shells) => ({
       items: shells.map(({ id: value, name }) => ({ value, name })), chosen: shells.some((each) => each.id === id) ? id : shells[0]?.id ?? '',
     }));
-    const font = this.field('Font', 'font-family', (options) => options.fontFamily, (text) => text.trim());
-    font.placeholder = 'Cascadia Mono';
+    const font = this.field('Font', 'font-family', (options) => options.fontFamily || defaultFont(), (text) => text.trim() || defaultFont());
+    // Emptied, it has the default one again.
+    font.addEventListener('change', () => { font.value = font.value.trim() || defaultFont(); });
     const size = this.number('Font size', 'font-size', (options) => options.fontSize, FONT_SIZES.least, FONT_SIZES.most);
     const theme = this.select('Theme', 'theme', (options) => ({
       items: [{ value: 'system', name: 'System' }, { value: 'light', name: 'Light' }, { value: 'dark', name: 'Dark' }], chosen: options.theme,
@@ -81,6 +84,10 @@ export class OptionsPane {
           const option = document.createElement('cw-select-option') as CwSelectOption;
           option.value = value;
           option.textContent = name;
+          // In place of Chameleon's own, which is a letter of an icon font.
+          const check = icon('check');
+          check.slot = 'start';
+          option.append(check);
           return option;
         }));
       }

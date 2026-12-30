@@ -3,6 +3,7 @@ import type { CwIconButton } from '@materia-technologies-inc/chameleon-component
 // Material Symbols, drawn here because the icon font would have to be fetched or bundled whole.
 export const ICONS = {
   add: 'M11 13H5v-2h6V5h2v6h6v2h-6v6h-2z',
+  check: 'M9.55 18 3.85 12.3l1.42-1.42 4.28 4.27 9.18-9.17 1.42 1.42z',
   choose: 'M7 10h10l-5 5z',
   close: 'M6.4 19 5 17.6 10.6 12 5 6.4 6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4z',
   groups: 'M4 5h3v3H4zm5 .5h11v2H9zM4 10.500h3v3H4zm5 .5h11v2H9zM4 16h3v3H4zm5 .5h11v2H9z',

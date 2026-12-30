@@ -38,6 +38,9 @@ try {
   saw('file', 'what is wrong with the file is shown, and a file that is right again counts at once');
 
   await app.click('#nav-bar cw-toggle-icon-button:nth-child(2)');
+  // An installed one, on every system.
+  const font = await app.evaluate<string>(`document.querySelector('cw-text-field[data-key="font-family"]').value`);
+  assert.match(font, /^(Cascadia Mono|SF Mono|Menlo|Consolas|DejaVu Sans Mono|Liberation Mono)$/, 'the font in use');
   await app.click('cw-text-field[data-key="font-size"]');
   await app.evaluate(`document.querySelector('cw-text-field[data-key="font-size"]').select()`);
   await app.type('17');
@@ -49,6 +52,9 @@ try {
   saw('pane', 'a change in the pane is in the file, and in the other instance and its next terminal');
 
   await app.click('cw-select[data-key="theme"]');
+  // Chameleon's own mark would be the word "check": it is from an icon font, which ChamTerm does not bring.
+  await app.waitFor('the mark at the theme that is chosen', `[...document.querySelectorAll('cw-select[data-key="theme"] cw-select-option > svg[slot=start]')]
+    .map((mark) => getComputedStyle(mark).visibility + ' ' + mark.getBoundingClientRect().width).join() === 'hidden 24,hidden 24,visible 24'`);
   await app.click('cw-select[data-key="theme"] cw-select-option:nth-child(2)');
   for (const each of [app, other]) await each.waitFor('the light theme', `terminal.options.theme.background === '#fff7ff'`);
   await app.click('cw-checkbox[data-key="group-numbers-on-tabs"]');

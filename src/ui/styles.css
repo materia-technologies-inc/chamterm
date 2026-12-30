@@ -577,6 +577,16 @@ cw-secondary-tab.first-of-group:not(:first-child) {
   padding-block: 8px;
 }
 
+.options cw-select-option svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+.options cw-select-option:not([selected]) svg {
+  visibility: hidden;
+}
+
 .options h3,
 .options summary {
   margin: 4px 0 0;

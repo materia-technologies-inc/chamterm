@@ -3,6 +3,7 @@ import { WebglAddon } from '@xterm/addon-webgl';
 import { Terminal as Xterm } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import { Activity, type Finish } from './activity.ts';
+import { FONT_FAMILY } from './fonts.ts';
 import type { Host, Origin, SavedTerminal, Shell, Start } from './host.ts';
 import type { Options } from './options.ts';
 import { drawWithGpu } from './renderer.ts';
@@ -21,7 +22,6 @@ export type TerminalEvents = {
   finished(finish: Finish): void;
 };
 
-const FONT_FAMILY = '"Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';
 
 const fontFamily = ({ fontFamily: own }: Options) => own ? `${JSON.stringify(own)}, ${FONT_FAMILY}` : FONT_FAMILY;
 
