@@ -259,7 +259,7 @@ section[data-group].drop {
 
 .menu cw-text-field {
   width: 100%;
-  /* As in a tab, Chameleon's invisible layer is wider than the field, and the menu would scroll to it. */
+  /* As in a tab: the field's own layer is 30px beyond it, and the menu would scroll to that. */
   overflow-x: clip;
 }
 
@@ -315,7 +315,7 @@ cw-tabs {
 }
 
 cw-secondary-tab {
-  /* Chameleon's tab has an invisible layer wider than itself, to which the bar would scroll with room for every tab. */
+  /* Chameleon paints a button on a layer 30px beyond it, and to that of the close button the bar would scroll. */
   overflow-x: clip;
   --ct-secondary-tab-container-height: 34px;
   --ct-secondary-tab-active-indicator-color: transparent;
