@@ -44,7 +44,7 @@ async function launch(elevated: boolean): Promise<number> {
   if (elevated) spawn(line[0]!, line.slice(1), { stdio: ['ignore', 'ignore', 'pipe'] });
   else {
     // The basic user of the software restriction policies, which has no administrator rights.
-    const { status, stdout } = spawnSync('runas.exe', ['/trustlevel:0x20000', line.map((part) => `\\"${part}\\"`).join(' ')], { encoding: 'utf8', windowsVerbatimArguments: false });
+    const { status, stdout } = spawnSync('runas.exe', ['/trustlevel:0x20000', line.map((part) => `"${part}"`).join(' ')], { encoding: 'utf8' });
     assert.equal(status, 0, `runas: ${stdout}`);
   }
   return within(20, 'the launch to start', (async () => {

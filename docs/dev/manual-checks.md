@@ -53,6 +53,7 @@ A refusal needs an instance that hangs, which `tests/window/elevation.ts` makes 
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
+| 2026-12-30 | 1.8     | Mark Stega & Claude | **Checks for running as administrator** on Windows, step 1.14 |
 | 2026-12-28 | 1.7     | Mark Stega & Claude | **The checks run against ChamTerm**, not the spikes. The renderer and the frame rate are one check, since `tests/window/bench.ts` reports both |
 | 2026-12-26 | 1.6     | Mark Stega & Claude | **The checks run against the spikes** (Mark): each spike's own run command replaces `pnpm tauri dev`, and the frame-rate meter is always on |
 | 2026-12-10 | 1.5     | Mark Stega & Claude | **The change log is grouped by day** (Mark): one row per day, its entries newest first |
