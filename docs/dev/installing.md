@@ -1,8 +1,25 @@
 # Installing ChamTerm
 
-Download ChamTerm from the repository's [Releases](https://github.com/materia-technologies-inc/chamterm/releases) page.
-The releases are not signed yet, so Windows and macOS warn about them the first time. Go on only with a file from that
-page.
+While ChamTerm is in preview, nothing is published: build it from a copy of the repository.
+
+## From a copy of the repository
+
+Set the copy up as [`building.md`](building.md) says, its Chameleon license token included. Then run this in the copy, and again
+after each `git pull`:
+
+```sh
+pnpm install
+pnpm run package
+```
+
+The file to install is then in `release/`; go on with your system's section below. The warnings described there are for a
+file that was downloaded, so they may not appear. Close every ChamTerm window before you install a new build.
+
+## From a release
+
+Once there are releases, they are on the repository's
+[Releases](https://github.com/materia-technologies-inc/chamterm/releases) page. They are not signed yet, so Windows and macOS warn
+about them the first time. Go on only with a file from that page.
 
 | System | File |
 | :----- | :--- |

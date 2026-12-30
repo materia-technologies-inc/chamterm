@@ -73,7 +73,8 @@ by Chameleon's Rollup plugin, not its Vite plugin, whose inline script the polic
 
 ## 6. A release
 
-Materia makes it, and no one else:
+Materia makes it, and no one else. While ChamTerm is in preview, none is published (Mark): install from a copy of the
+repository instead, as `installing.md` says.
 
 1. Set `version` in `package.json` through a pull request. A version with a hyphen, such as `1.0.0-preview.1`, becomes a
    preview on GitHub.

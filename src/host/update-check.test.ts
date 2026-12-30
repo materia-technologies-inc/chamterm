@@ -2,7 +2,7 @@ import { afterAll, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isNewer, latestRelease } from './update-check.ts';
+import { isNewer, latestRelease, newest } from './update-check.ts';
 
 const folder = mkdtempSync(join(tmpdir(), 'chamterm-update-'));
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
@@ -17,10 +17,22 @@ test('versions are compared by their numbers', () => {
   expect(isNewer('v1.9.0', '1.10.0')).toBe(false);
 });
 
-test('a preview is older than its release, and no preview counts as a newer one', () => {
+test('a preview is older than its release, and only a preview is told of newer previews', () => {
   expect(isNewer('v1.0.0', '1.0.0-preview.2')).toBe(true);
   expect(isNewer('v1.1.0-preview.1', '1.0.0')).toBe(false);
+  expect(isNewer('v1.0.0-preview.2', '1.0.0-preview.1')).toBe(true);
+  expect(isNewer('v1.0.0-preview.10', '1.0.0-preview.9')).toBe(true);
+  expect(isNewer('v1.0.0-preview.1', '1.0.0-preview.1')).toBe(false);
+  expect(isNewer('v1.0.0-preview.1', '1.0.0-preview.2')).toBe(false);
   expect(isNewer('nightly', '1.0.0')).toBe(false);
+});
+
+test('the newest release is found in any order, whatever else is in the list', () => {
+  const releases = ['v1.0.0-preview.9', 'nightly', 'v1.0.0-preview.10', 'v0.9.0', 'v1.0.0-preview.2'];
+  expect(newest(releases, '1.0.0-preview.1')).toBe('v1.0.0-preview.10');
+  expect(newest(releases, '0.8.0')).toBe('v0.9.0');
+  expect(newest([...releases, 'v1.0.0'], '1.0.0-preview.1')).toBe('v1.0.0');
+  expect(newest([], '1.0.0')).toBeNull();
 });
 
 test('GitHub is asked at most once a day, by all instances together', async () => {

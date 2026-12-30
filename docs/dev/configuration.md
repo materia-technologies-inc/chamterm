@@ -32,7 +32,7 @@ key-new-terminal = "ctrl+alt+t"
 | `group-numbers-on-tabs` | `false` | Whether each tab shows the number of its group. |
 | `notifications` | `true` | Whether a desktop notification comes while the window is not focused: at once when a program waits for you or sends one itself, and when something finishes that ran long enough. |
 | `notify-after` | `10` | How long something has to run for that, in seconds. |
-| `check-for-updates` | `false` | Whether ChamTerm asks GitHub for its latest release, at most once a day, and says when there is a newer one. It downloads nothing. With `false`, ChamTerm reaches no network at all. |
+| `check-for-updates` | `false` | Whether ChamTerm asks GitHub for its latest release, at most once a day, and says when there is a newer one. Only a preview says so of newer previews. It downloads nothing. With `false`, ChamTerm reaches no network at all. |
 
 ```toml
 group-colors = [
