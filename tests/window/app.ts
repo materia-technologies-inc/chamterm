@@ -154,15 +154,21 @@ export class App {
     await this.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
   }
 
-  /** The middle of an element, once a click there reaches it: an element that is new has no size before it is drawn. */
+  /**
+   * The middle of an element, scrolled into view, once it stays there and a click reaches it: an element that is new has no
+   * size before it is drawn, and moves while what is above it gets its own.
+   */
   async middle(selector: string): Promise<{ x: number; y: number }> {
     return within(15, `${selector} to be there for a click`, this.evaluate(`(async () => {
-      for (;;) {
+      for (let last = '';;) {
         const element = document.querySelector(${JSON.stringify(selector)});
         if (element) {
           const { x, y, width, height } = element.getBoundingClientRect();
           const at = { x: x + width / 2, y: y + height / 2 };
-          if (element.contains(document.elementFromPoint(at.x, at.y))) return at;
+          const reached = element.contains(document.elementFromPoint(at.x, at.y));
+          if (reached && last === at.x + ' ' + at.y) return at;
+          last = at.x + ' ' + at.y;
+          if (!reached) element.scrollIntoView({ block: 'nearest' });
         }
         await new Promise(requestAnimationFrame);
       }

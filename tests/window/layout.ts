@@ -146,7 +146,6 @@ try {
   await start();
   assert.equal(await app.evaluate(START), false, 'a layout is saved again');
   await app.click('#nav-bar cw-toggle-icon-button:nth-child(2)');
-  await app.evaluate(`document.querySelector('.forget-layout').scrollIntoView()`);
   await app.click('.forget-layout');
   await app.click('cw-dialog [slot="actions"] cw-button:last-child');
   await within(10, 'the layout to go', (async () => { while (existsSync(file)) await Bun.sleep(20); })());
