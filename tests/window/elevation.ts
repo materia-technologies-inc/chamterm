@@ -36,17 +36,19 @@ const directory = newDirectory('elevation');
 const portFile = join(temporary, 'data', 'instances', directoryKey(directory), 'DevToolsActivePort');
 const started = new Set<number>();
 
+/** Starts a command line as the basic user of the software restriction policies, who has no administrator rights. */
+function startOrdinary(line: string): void {
+  const { status, stdout } = spawnSync('runas.exe', ['/trustlevel:0x20000', line], { encoding: 'utf8' });
+  assert.equal(status, 0, `runas: ${stdout}`);
+}
+
 /** Starts ChamTerm in the directory, as administrator or without those rights, and gives its process. */
 async function launch(elevated: boolean): Promise<number> {
   const before = processes();
   rmSync(portFile, { force: true });
   const line = [...command(executable), ...testOptions(0), directory];
   if (elevated) spawn(line[0]!, line.slice(1), { stdio: ['ignore', 'ignore', 'pipe'] });
-  else {
-    // The basic user of the software restriction policies, which has no administrator rights.
-    const { status, stdout } = spawnSync('runas.exe', ['/trustlevel:0x20000', line.map((part) => `"${part}"`).join(' ')], { encoding: 'utf8' });
-    assert.equal(status, 0, `runas: ${stdout}`);
-  }
+  else startOrdinary(line.map((part) => `"${part}"`).join(' '));
   return within(20, 'the launch to start', (async () => {
     for (;;) {
       const pid = processes().find((each) => !before.includes(each));
@@ -104,6 +106,14 @@ async function box(pid: number, what: string): Promise<number> {
 const press = (window: number, button: 0 | 1) => user32.SendMessageW(window as never, 0x400 + 102, 100 + button, 0);
 
 try {
+  const rights = join(temporary, 'rights.txt');
+  const system = join(process.env.SystemRoot!, 'System32');
+  startOrdinary(`"${system}\\cmd.exe" /c "${system}\\whoami.exe /groups > "${rights}" & echo end >> "${rights}""`);
+  await within(20, 'the rights of an ordinary launch', (async () => { while (!existsSync(rights) || !/end/.test(readFileSync(rights, 'utf8'))) await Bun.sleep(50); })());
+  const level = /Mandatory Label\\(\w+)/.exec(readFileSync(rights, 'utf8'))?.[1];
+  saw('rights', `an ordinary launch has integrity level ${level}`);
+  assert.equal(level, 'Medium', 'the integrity level of an ordinary launch');
+
   await launch(true);
   const first = await opened(true);
   await first.app.evaluate(`workspace.groups.rename(workspace.groups.list[0], 'kept')`);
