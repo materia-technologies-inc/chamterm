@@ -24,6 +24,7 @@
       "files": ["**/src/shell/**"],
       "rules": {
         "no-restricted-imports": ["error", { "patterns": [
+          { "group": ["http", "https", "http2", "net", "tls", "dgram", "dns", "dns/**", "node:http", "node:https", "node:http2", "node:net", "node:tls", "node:dgram", "node:dns", "node:dns/**"], "message": "Only src/host/update-check.ts reaches the network." },
           { "group": ["electron", "electron/**"], "message": "src/shell/ is Node only." },
           { "group": ["**/ui/**", "**/host/**"], "message": "src/shell/ imports no other layer." },
           { "group": ["bun", "bun:*", "!bun:test"], "message": "The product runs on Electron, not Bun." }
@@ -33,12 +34,40 @@
     {
       "files": ["**/src/host/**"],
       "rules": {
-        "no-restricted-imports": ["error", { "patterns": [
+        "no-restricted-imports": ["error", { "paths": [
+          { "name": "electron", "importNames": ["net", "autoUpdater"], "message": "Only src/host/update-check.ts reaches the network." }
+        ], "patterns": [
+          { "group": ["http", "https", "http2", "net", "tls", "dgram", "dns", "dns/**", "node:http", "node:https", "node:http2", "node:net", "node:tls", "node:dgram", "node:dns", "node:dns/**"], "message": "Only src/host/update-check.ts reaches the network." },
           // Every name but host.*. A negated group would cancel the next pattern, and Oxlint's regexes have no look-ahead.
           { "regex": "/ui/([^h]|h[^o]|ho[^s]|hos[^t]|host[^.])", "message": "src/host/ imports only the message types in src/ui/host.ts." },
           { "regex": "/ui/host\\.", "allowTypeImports": true, "message": "src/host/ imports only types from src/ui/host.ts." },
           { "group": ["bun", "bun:*", "!bun:test"], "message": "The product runs on Electron, not Bun." }
         ] }]
+      }
+    },
+    {
+      // Named pipes, which stay on the machine.
+      "files": ["**/src/host/elevation.ts"],
+      "rules": {
+        "no-restricted-imports": ["error", { "paths": [
+          { "name": "electron", "importNames": ["net", "autoUpdater"], "message": "Only src/host/update-check.ts reaches the network." }
+        ], "patterns": [
+          { "group": ["http", "https", "http2", "tls", "dgram", "dns", "dns/**", "node:http", "node:https", "node:http2", "node:tls", "node:dgram", "node:dns", "node:dns/**"], "message": "Only src/host/update-check.ts reaches the network." },
+          { "regex": "/ui/([^h]|h[^o]|ho[^s]|hos[^t]|host[^.])", "message": "src/host/ imports only the message types in src/ui/host.ts." },
+          { "regex": "/ui/host\\.", "allowTypeImports": true, "message": "src/host/ imports only types from src/ui/host.ts." },
+          { "group": ["bun", "bun:*", "!bun:test"], "message": "The product runs on Electron, not Bun." }
+        ] }]
+      }
+    },
+    {
+      "files": ["**/src/**"],
+      "excludeFiles": ["**/src/host/update-check.ts"],
+      "rules": {
+        "no-restricted-globals": ["error", "fetch", "XMLHttpRequest", "WebSocket", "EventSource", "WebTransport", "RTCPeerConnection"],
+        "no-restricted-properties": ["error",
+          { "property": "fetch", "message": "Only src/host/update-check.ts reaches the network." },
+          { "property": "sendBeacon", "message": "Only src/host/update-check.ts reaches the network." }
+        ]
       }
     }
   ]

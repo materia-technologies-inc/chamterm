@@ -32,6 +32,10 @@ const bridge: Host = {
   onConfigChanged: (listener) => void ipcRenderer.on('config:changed', (_, changed: Host['config']) => listener(changed)),
   setConfig: (changes) => ipcRenderer.invoke('config:set', changes),
   openConfig: () => ipcRenderer.invoke('config:open'),
+  onNewerVersion: (listener) => {
+    ipcRenderer.on('update:newer', (_, version: string | null) => listener(version));
+    void ipcRenderer.invoke('update:newer').then((version: string | null) => { if (version) listener(version); });
+  },
   shells: () => ipcRenderer.invoke('shells'),
   startTerminal: (id, cols, rows, from, shell) => ipcRenderer.invoke('terminal:start', id, cols, rows, from, shell),
   placesOf: (terminals) => ipcRenderer.invoke('terminal:places', terminals),

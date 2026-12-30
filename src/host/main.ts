@@ -8,6 +8,7 @@ import { directoryAt, type Launch, LaunchError, parseLaunch } from './launch.ts'
 import { forgetLayout } from '../shell/layout.ts';
 import { serveClipboard } from './clipboard.ts';
 import { setMenu } from './menu.ts';
+import { blockNetwork } from './network.ts';
 import { endTerminals, runningPrograms } from './terminal.ts';
 import { bringToFront, openWindow } from './window.ts';
 
@@ -122,6 +123,7 @@ async function openInstance(launch: Launch, directory: string): Promise<void> {
 // startDetached's, and not for the programs in the terminals.
 delete process.env.ELECTRON_NO_ATTACH_CONSOLE;
 app.setAppUserModelId(APP_ID);
+blockNetwork();
 setMenu();
 serveClipboard();
 app.on('window-all-closed', () => app.quit());

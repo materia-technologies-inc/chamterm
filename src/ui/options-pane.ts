@@ -38,6 +38,8 @@ export class OptionsPane {
       heading('Notifications'),
       this.flag('While the window is not focused', 'notifications', (options) => options.notifications),
       this.number('For what ran this many seconds', 'notify-after', (options) => options.notifyAfter, 0, 86_400),
+      heading('Updates'),
+      this.flag('Ask GitHub once a day', 'check-for-updates', (options) => options.checkForUpdates),
       section('Group colors', this.groupColors()),
       section('Terminal colors', this.colors()),
       section('Keys', this.keys()),

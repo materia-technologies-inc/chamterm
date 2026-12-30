@@ -16,12 +16,13 @@ export function firstConfig(): Config {
   return config;
 }
 
-/** Gives the page the config file, and each change to it, whichever instance or editor makes it. */
-export function serveConfig(window: BrowserWindow): void {
+/** Gives the page the config file, and each change to it, whichever instance or editor makes it. The host hears of it too. */
+export function serveConfig(window: BrowserWindow, changed: (config: Config) => void): void {
   const path = configPath();
   const page = window.webContents;
   const stop = watchConfig(path, (config) => {
     setTheme(config);
+    changed(config);
     page.send('config:changed', config);
   });
   window.on('closed', stop);

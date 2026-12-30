@@ -58,6 +58,9 @@ export const isElevated = () => process.platform === 'win32' && app.getAppMetric
 /** Where the layout is saved that the next instance here comes back with. Call it once the directory is claimed. */
 export const layoutPath = () => join(app.getPath('userData'), 'layout.json');
 
+/** Where all instances keep what the check for updates knows. */
+export const updatesPath = () => join(dataRoot(), 'update-check.db');
+
 /** Where an instance on Windows says which rights it has, and where a launch with others can ask it. */
 export const noticePath = () => join(app.getPath('userData'), 'instance.json');
 

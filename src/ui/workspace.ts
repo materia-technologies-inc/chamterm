@@ -32,8 +32,8 @@ export class Workspace {
   private readonly defaults: Options;
   private shells: Shell[] = [];
   private config: Config;
-  /** What the notice says: what is wrong with the config file, and with the saved layout. */
-  private problems: { config: string[]; layout: string } = { config: [], layout: '' };
+  /** What the notice says: what is wrong with the config file and with the saved layout, and which newer version there is. */
+  private notices: { config: string[]; layout: string; version: string } = { config: [], layout: '', version: '' };
   /** The layout that the host has, as text. */
   private kept = '';
   private looking = false;
@@ -76,6 +76,10 @@ export class Workspace {
     });
     this.sideBar = new SideBar(parts.nav, parts.pane, () => this.paneChanged());
     host.onConfigChanged((config) => this.configure(config));
+    host.onNewerVersion((version) => {
+      this.notices.version = version ?? '';
+      this.showNotices();
+    });
     host.onNotificationClicked((id) => this.select(id));
     setInterval(() => void this.look(), LOOK_MS);
     // Before the terminal has the key, which would send it to the program too.
@@ -136,24 +140,30 @@ export class Workspace {
 
   /** Shows problems with the config file above the terminals; none takes them away. */
   private warn(problems: string[]): void {
-    this.problems.config = problems;
-    this.showProblems();
+    this.notices.config = problems;
+    this.showNotices();
   }
 
-  private showProblems(): void {
-    const { config, layout } = this.problems;
-    this.notice.hidden = config.length === 0 && !layout;
-    const text = [layout, config.length ? `config.toml: ${config.join('; ')}.` : ''].filter(Boolean).join(' ');
+  private showNotices(): void {
+    const { config, layout, version } = this.notices;
+    this.notice.hidden = config.length === 0 && !layout && !version;
+    const text = [layout, config.length ? `config.toml: ${config.join('; ')}.` : '', version ? `ChamTerm ${version} is available.` : ''].filter(Boolean).join(' ');
     const parts: HTMLElement[] = [Object.assign(document.createElement('span'), { textContent: text, title: config.length ? this.config.path : '' })];
     if (config.length) {
       const open = Object.assign(document.createElement('button'), { textContent: 'Open config.toml' });
       open.addEventListener('click', () => this.openConfig());
       parts.push(open);
     }
+    if (version) {
+      const page = Object.assign(document.createElement('button'), { textContent: 'Open its page' });
+      page.addEventListener('click', () => void this.host.openLink(`https://github.com/materia-technologies-inc/chamterm/releases/tag/v${version}`));
+      parts.push(page);
+    }
     const close = iconButton('close', 'Close the notice');
     close.addEventListener('click', () => {
       this.notice.hidden = true;
-      this.problems.layout = '';
+      this.notices.layout = '';
+      this.notices.version = '';
       this.active?.xterm.focus();
     });
     this.notice.replaceChildren(...parts, close);
@@ -182,7 +192,7 @@ export class Workspace {
   /** Opens the groups and terminals of the saved layout, or the first terminal in the first group. Returns the selected one. */
   start(): Terminal {
     const { layout, setAside } = this.host.saved;
-    if (setAside) this.problems.layout = `The saved layout of this directory could not be read, and is set aside as ${setAside}.`;
+    if (setAside) this.notices.layout = `The saved layout of this directory could not be read, and is set aside as ${setAside}.`;
     void this.check();
     if (!layout) return this.add((id) => this.groups.create(id, this.host.groupName));
     const saved = this.groups.restore(layout, () => ++this.lastId);

@@ -55,7 +55,7 @@ The ones CI runs:
 | Lint, with the layer rules | `pnpm lint` |
 | Unit tests, on Bun, then the terminal session tests in `tests/pty/`, on Node | `pnpm test` |
 | In a real window, on `dist/` | `pnpm test:window` |
-| In a real window, on a packaged app | `bun tests/window/check.ts <executable>`, then the same with `tabs.ts`, `groups.ts`, `tiles.ts`, `paste.ts`, `activity.ts`, `options.ts`, `layout.ts`, `launch.ts` and `instances.ts` |
+| In a real window, on a packaged app | `bun tests/window/check.ts <executable>`, then the same with `tabs.ts`, `groups.ts`, `tiles.ts`, `paste.ts`, `activity.ts`, `options.ts`, `layout.ts`, `network.ts`, `launch.ts` and `instances.ts` |
 | Running as administrator, on Windows | `bun tests/window/elevation.ts [executable]`, in a PowerShell opened as administrator |
 | The scroll benchmark alone, on a real display | `bun tests/window/bench.ts` |
 | Sizes, launch times, frame rate and memory of a packaged app, on Windows and macOS | `bun tests/measure/measure.ts <executable> [<installer or disk image>]`; `--energy` adds the power used on a Mac |

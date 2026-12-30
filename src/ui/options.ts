@@ -21,6 +21,7 @@ export type Options = {
   notifications: boolean;
   /** In seconds. */
   notifyAfter: number;
+  checkForUpdates: boolean;
   /** The key of each action by its name in `KEYS`; empty for none. */
   keys: Record<string, string>;
   bindings: Bindings;
@@ -82,6 +83,7 @@ export function readOptions(values: Record<string, unknown>, platform: Host['pla
     numbersOnTabs: flag('group-numbers-on-tabs', false),
     notifications: flag('notifications', true),
     notifyAfter: number('notify-after', 10, 0, 86_400),
+    checkForUpdates: flag('check-for-updates', false),
     keys,
     bindings,
   };

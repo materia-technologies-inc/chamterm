@@ -13,7 +13,7 @@ test('without a config file every option has its default', () => {
   const { keys, bindings, ...rest } = options;
   expect(rest).toEqual({
     shell: '', fontFamily: '', fontSize: 14, theme: 'system', colors: { light: LIGHT, dark: DARK }, groupColors: GROUP_COLORS,
-    numbersInList: false, numbersOnTabs: false, notifications: true, notifyAfter: 10,
+    numbersInList: false, numbersOnTabs: false, notifications: true, notifyAfter: 10, checkForUpdates: false,
   });
   expect(bindings.size).toBe(KEYS.length);
   expect(keys['new-terminal']).toBe('ctrl+shift+t');
@@ -31,6 +31,7 @@ const EACH: [string, unknown, (options: ReturnType<typeof read>['options']) => u
   ['group-numbers-on-tabs', true, (options) => options.numbersOnTabs, true, ['true', 1]],
   ['notifications', false, (options) => options.notifications, false, ['false', 0]],
   ['notify-after', 0, (options) => options.notifyAfter, 0, [-1, '10', 86_401]],
+  ['check-for-updates', true, (options) => options.checkForUpdates, true, ['true', 1]],
   ...(['light', 'dark'] as const).flatMap((theme) => (Object.keys(LIGHT) as (keyof typeof LIGHT)[]).map((name): (typeof EACH)[number] =>
     [colorKey(theme, name), '#ABCDEF', (options) => options.colors[theme][name], '#abcdef', ['red', '#abc', 1]])),
   ...KEYS.map(({ name }): (typeof EACH)[number] => [`key-${name}`, 'Alt+Ctrl+Q', (options) => options.keys[name], 'ctrl+alt+q', ['q', 'shift+q', 1, ['ctrl+q']]]),

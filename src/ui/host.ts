@@ -61,6 +61,8 @@ export interface Host {
   setConfig(changes: Record<string, unknown>): Promise<void>;
   /** Opens the config file in the program that the system has for it. */
   openConfig(): Promise<void>;
+  /** Hears of a release that is newer than this ChamTerm, which only the check for updates finds; null when that is turned off. */
+  onNewerVersion(listener: (version: string | null) => void): void;
   /** The shells installed on this machine, the default one first. */
   shells(): Promise<Shell[]>;
   /**

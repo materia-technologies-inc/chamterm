@@ -1,10 +1,11 @@
 import { join } from 'node:path';
 import { app, BrowserWindow, nativeTheme } from 'electron';
 import { firstConfig, serveConfig } from './config.ts';
-import { isElevated } from './instance.ts';
+import { isElevated, updatesPath } from './instance.ts';
 import { type KeptLayout, serveLayout } from './layout.ts';
 import { serveNotifications } from './notifications.ts';
 import { placeAt, serveTerminals } from './terminal.ts';
+import { serveUpdateCheck } from './update-check.ts';
 
 /** Brings a window to the front, and gives it the keyboard. */
 export function bringToFront(window: BrowserWindow): void {
@@ -30,6 +31,7 @@ export async function openWindow(directory: string, savedIn: string): Promise<{ 
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      spellcheck: false,
       // For the preload script.
       additionalArguments: [`--chamterm-instance=${encodeURIComponent(JSON.stringify(instance))}`],
       // A terminal behind other windows still takes in its program's output at full speed.
@@ -40,7 +42,9 @@ export async function openWindow(directory: string, savedIn: string): Promise<{ 
   window.webContents.on('will-navigate', (event) => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   const layout = serveLayout(window, savedIn, serveTerminals(window.webContents, directory));
-  serveConfig(window);
+  const updates = serveUpdateCheck(window, updatesPath(), app.getVersion());
+  updates.configured(instance.config.values);
+  serveConfig(window, ({ values }) => updates.configured(values));
   serveNotifications(window, () => bringToFront(window));
   void window.loadFile(join(import.meta.dirname, '..', 'ui', 'index.html'));
   return { window, layout };

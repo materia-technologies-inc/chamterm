@@ -49,11 +49,21 @@ A build in `dist/` starts with `node_modules\.bin\electron . <directory>` from t
 
 A refusal needs an instance that hangs, which `tests/window/elevation.ts` makes in CI.
 
+## No network (step 1.15)
+
+With a network monitor: on Windows `resmon`, its Network tab, with `ChamTerm.exe` (or `electron.exe` for a build in `dist/`)
+ticked; on a Mac Activity Monitor's Network tab, or `nettop -p <process id>`. Close every other ChamTerm first.
+
+| # | Do | Expect |
+| :- | :- | :----- |
+| 17 | Start ChamTerm, open a few terminals and wait a minute | ChamTerm itself has no network activity. What runs in its terminals is listed under its own name |
+| 18 | Turn on Ask GitHub once a day in Options | One connection, to GitHub. Nothing more when it is turned off and on again, or at the next start that day |
+
 ## Change Log
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2026-12-30 | 1.8     | Mark Stega & Claude | **Checks for running as administrator** on Windows, step 1.14 |
+| 2026-12-30 | 1.8     | Mark Stega & Claude | **Checks for running as administrator** on Windows, step 1.14, and with a network monitor, step 1.15 |
 | 2026-12-28 | 1.7     | Mark Stega & Claude | **The checks run against ChamTerm**, not the spikes. The renderer and the frame rate are one check, since `tests/window/bench.ts` reports both |
 | 2026-12-26 | 1.6     | Mark Stega & Claude | **The checks run against the spikes** (Mark): each spike's own run command replaces `pnpm tauri dev`, and the frame-rate meter is always on |
 | 2026-12-10 | 1.5     | Mark Stega & Claude | **The change log is grouped by day** (Mark): one row per day, its entries newest first |
