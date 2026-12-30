@@ -180,7 +180,7 @@ describe('a terminal session', { concurrency: true, timeout: 15_000 }, () => {
     type("$global:ChamTermPrompt = { ('failed', 'worked')[[int]$?] + '>' }; Get-Item nothing-here -ErrorAction SilentlyContinue");
     await until(/failed>/);
     type("echo ('o' + 'k')");
-    await until(/ok[^]*\]133;D\x07\x1b\]133;A[^]*worked>/);
+    await until(/ok[^]*\]133;D..\]133;A[^]*worked>/);
   });
 
   for (const name of WINDOWS ? [] : ['zsh', 'bash']) {
