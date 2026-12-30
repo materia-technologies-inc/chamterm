@@ -1,6 +1,10 @@
-import { mkdirSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import process from 'node:process';
+
+/** How often, and how many ms apart, Windows is asked again to replace a file that another program reads. */
+const TRIES = 25;
+const PAUSE_MS = 20;
 
 /**
  * Writes all of a file at once, so that another instance never reads half of it, and a loss of power leaves the old one
@@ -16,5 +20,17 @@ export function replaceFile(path: string, text: string): void {
   }
   const next = `${target}.${process.pid}`;
   writeFileSync(next, text, { flush: true });
-  renameSync(next, target);
+  for (let tries = 1; ; tries++) {
+    try {
+      return renameSync(next, target);
+    } catch (error) {
+      // Windows does not replace a file while a virus scanner, a backup or another instance has it open.
+      if (process.platform === 'win32' && tries < TRIES && /^(EPERM|EACCES|EBUSY)$/.test((error as NodeJS.ErrnoException).code ?? '')) {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, PAUSE_MS);
+        continue;
+      }
+      rmSync(next, { force: true });
+      throw error;
+    }
+  }
 }
