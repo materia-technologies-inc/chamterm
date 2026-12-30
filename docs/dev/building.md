@@ -58,10 +58,10 @@ The ones CI runs:
 | In a real window, on a packaged app | `bun tests/window/check.ts <executable>`, then the same with `tabs.ts`, `groups.ts`, `tiles.ts`, `paste.ts`, `activity.ts`, `options.ts`, `layout.ts`, `network.ts`, `launch.ts` and `instances.ts` |
 | Running as administrator, on Windows | `bun tests/window/elevation.ts [executable]`, in a PowerShell opened as administrator |
 | The scroll benchmark alone, on a real display | `bun tests/window/bench.ts` |
-| Sizes, launch times, frame rate and memory of a packaged app, on Windows and macOS | `bun tests/measure/measure.ts <executable> [<installer or disk image>]`; `--energy` adds the power used on a Mac |
+| Sizes, launch times, frame rate and memory of a packaged app | `bun tests/measure/measure.ts <executable> [<installer or disk image>]`; `--energy` adds the power used on a Mac |
 
 The checks in a real window leave a picture of it in light and in dark in `release/window-check/`. CI installs the app
-from its own installer or disk image and checks that copy; both the installers and the pictures are kept with each run.
+from its own installer, disk image or `.deb` and checks that copy, and on Linux the AppImage's start too; both the installers and the pictures are kept with each run.
 
 ## 5. The content security policy
 

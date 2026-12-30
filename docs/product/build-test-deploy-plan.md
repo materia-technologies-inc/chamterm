@@ -3,7 +3,7 @@ kind: plan
 scope: product
 status: final
 confidence: medium
-version: '1.31'
+version: '1.32'
 created: 2026-12-28
 updated: 2026-12-30
 last-reviewed: 2026-12-28
@@ -370,8 +370,24 @@ such as `src/shell/profiles.ts` for which shells a platform offers.
 - **Build:** an AppImage and a `.deb`, the shells in `/etc/shells`, and a stable application ID so instances group.
 - **Test:** the Linux CI job, running since step 0.1, packages them and runs every check; it still reports and does
   not block (Tier 2).
+- **Figures,** from `tests/measure/measure.ts` on the installed `.deb`, on GitHub's `ubuntu-latest` runner (2026-12-30). A
+  runner has no real GPU, so they show no more than that nothing is far off:
+
+  | | Linux (runner) |
+  | :--- | :--- |
+  | Machine | AMD EPYC 9V74, 16 GB, Linux 7.0 |
+  | Download / installed | 99 MB / 279 MB, the `.deb` |
+  | Window open | 171 ms (155–195) |
+  | Window painted | 494 ms (455–531) |
+  | First prompt | 522 ms (479–560) |
+  | Scrolling | 59.9 fps (59.6–60.0), without WebGL |
+  | Memory, one idle instance | 117 MB |
+  | Memory, five idle instances | 584 MB, 117 MB each |
+  | Memory, one instance with ten terminals | 141 MB, 3 MB for each terminal after the first |
+
+  Memory is what only ChamTerm's processes use and have written.
 - **Done when:**
-  - [ ] The measurements of step 1.4 are recorded for Linux.
+  - [x] The measurements of step 1.4 are recorded for Linux. (2026-12-30)
 
 ### Step 1.17 — Release builds
 
@@ -418,6 +434,6 @@ forgotten.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2026-12-30 | 1.31    | Mark Stega & Claude | **The font in use shows in Options, and a list there marks what is chosen** (Mark): Chameleon's own mark needs an icon font<br><br>**Step 1.15 seen on Windows** (Mark): no network but the check for updates, whose option is `check-for-updates`, spelled as the others are; macOS (Simon) is left<br><br>**Step 1.14 done**: a launch as administrator asks to close the ordinary instance in its directory, and the other way around (Mark, and CI). It asks at a named pipe, since Windows blocks the message of Electron's instance lock to an administrator's instance. The window title says when an instance runs as administrator (Mark). An instance that has hung for 20 s is ended by Chromium without a question where the launch has the rights to<br><br>**Step 1.13 seen on Windows** (Mark): the layout came back after two restarts of the machine, one with ChamTerm open and one after closing it; macOS (Simon) is left<br><br>**Step 1.14 starts before the restart on macOS** (Mark)<br><br>**PowerShell on macOS and Linux reports its directory and finished commands** (Mark), as on Windows |
+| 2026-12-30 | 1.32    | Mark Stega & Claude | **Step 1.16 done**: an AppImage and a `.deb`, which pass the checks on Linux, and the measurements there, from a runner<br><br>**The font in use shows in Options, and a list there marks what is chosen** (Mark): Chameleon's own mark needs an icon font<br><br>**Step 1.15 seen on Windows** (Mark): no network but the check for updates, whose option is `check-for-updates`, spelled as the others are; macOS (Simon) is left<br><br>**Step 1.14 done**: a launch as administrator asks to close the ordinary instance in its directory, and the other way around (Mark, and CI). It asks at a named pipe, since Windows blocks the message of Electron's instance lock to an administrator's instance. The window title says when an instance runs as administrator (Mark). An instance that has hung for 20 s is ended by Chromium without a question where the launch has the rights to<br><br>**Step 1.13 seen on Windows** (Mark): the layout came back after two restarts of the machine, one with ChamTerm open and one after closing it; macOS (Simon) is left<br><br>**Step 1.14 starts before the restart on macOS** (Mark)<br><br>**PowerShell on macOS and Linux reports its directory and finished commands** (Mark), as on Windows |
 | 2026-12-29 | 1.26    | Mark Stega & Claude | **Step 1.13 built**: the layout comes back, also after ChamTerm was killed; the restart of a machine is to be seen on Windows and macOS<br><br>**Shells in WSL say when a command has finished too** (Mark). They and Command Prompt also report their directory, which Windows cannot look up and a saved layout needs<br><br>**Step 1.12 built**: the Options pane, `config.toml` and the menu of shells; a change reaches open terminals too<br><br>**Notifications are on by default, for what ran 10 seconds or more** (Mark), and at once for a program that waits for the user or sends one itself. If macOS refuses them because ChamTerm is unsigned, they wait there until it is signed (Mark)<br><br>**zsh and bash say when a command has finished** (Mark), as PowerShell does<br><br>**Claude Code reports its status with OSC 7501** (step 1.11): by its documentation it sends OSC 9 or 777 only to terminals it knows, and the Program Status Protocol to any terminal that supports it<br><br>**Step 1.10 built**: copy, paste, the right-click menu and images, green on Windows, macOS and Linux; Claude Code takes an image on Windows, and the same check on macOS is open<br><br>**Step 1.10: the key for an image is `Alt+V` on Windows**, as Claude Code's documentation says, and not `Ctrl+V`<br><br>**Step 1.9 done**: tiled groups, their splits, dividers and keys, green on Windows, macOS and Linux<br><br>**Step 1.8 done**: the nav bar, the side pane and the group control, green on Windows, macOS and Linux<br><br>**The keys for groups and splits are settled** (Mark), in requirements 3.7<br><br>**The window title is the instance's directory** (Mark), as in requirements 1.1<br><br>**Step 1.7 done**: the groups, their tabs and keys, green on Windows, macOS and Linux; Mark approved the look<br><br>**PowerShell reports its directory** (Claude): ChamTerm adds an invisible report to its prompt, and keeps the user's own prompt<br><br>**Step 1.6 done**: one instance for each directory, its checks green on Windows, macOS and Linux, and its taskbar buttons right in Start11 (Mark)<br><br>**Electron's instance lock instead of a lock file and socket of our own** (Claude): it survives crashes, and on Windows it hands over the right to come to the front<br><br>**Step 1.5 done**, before Simon's parts of steps 1.3 and 1.4 (Mark): the command line and the directory picker. On Windows, ChamTerm starts itself again apart from the shell's console, where Ctrl+C would have ended it<br><br>**Limits proposed to Simon** (Mark): a visible frame within 300 ms, 250 MB for an idle instance, 50 MB for each further terminal, and 60 fps<br><br>**Step 1.4 measured on Windows**: the script, its figures on a quiet machine, and why the first prompt can be late; macOS is left<br><br>**Step 1.4 starts before Simon's checks of step 1.3** (Mark)<br><br>**Step 1.3's manual checks pass on Windows** (Mark): macOS (Simon) is left |
 | 2026-12-28 | 1.6     | Mark Stega & Claude | **Step 1.3 built**: one terminal in the window, its checks green on Windows and macOS; the manual checks remain. The output has flow control, which the spike lacked: xterm.js throws output away once 50 MB are waiting<br><br>**Step 1.2 done**: the installed shells, and terminal sessions through node-pty, tested on Windows, macOS and Linux<br><br>**node-pty 1.2.0-beta.19 instead of 1.1.0** (Mark): 1.1.0 can crash when several terminals end at once<br><br>**The terminal session tests run on Node** (Mark): node-pty gives no output under Bun on macOS and Linux<br><br>**Step 1.1 done**: CI installs ChamTerm from its own installer and disk image, and the installed app passes the checks in a real window on Windows and macOS; a wrong window title turned both red, then was removed<br><br>**Step 1.1 built**: the window, the preload bridge, a themed `cw-button`, and an installer and a disk image from CI. Chameleon needs `blob:` and WebAssembly in the content security policy, and its grant comes from the Rollup plugin, since the policy blocks the Vite plugin's inline script<br><br>**Step 0.1 done**, and Phase 0 with it: CI green on Windows, macOS and Linux; a deliberately failing test turned all three red, then was removed<br><br>**Step 0.1 built**: `package.json`, the three layers with one module and one unit test each, and `ci.yml`. The lint is Oxlint, with one fixture per forbidden import, each seen to pass with its rule off<br><br>**Frozen** (Mark): the plan as drafted and decided through 2026-12-28, with no open questions. Earlier drafts are in Git history |
