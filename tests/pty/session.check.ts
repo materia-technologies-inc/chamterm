@@ -167,21 +167,21 @@ describe('a terminal session', { concurrency: true, timeout: 15_000 }, () => {
     for (let i = 1; i <= 10; i++) await until(new RegExp(`héllo €${i}:`));
   });
 
-  if (WINDOWS) {
-    test('PowerShell reports its directory, and keeps the prompt of the user', async () => {
-      const { type, until } = await start();
-      const seen = join(directory, 'my code');
-      mkdirSync(seen);
-      await until(/\]9;9;[^>]*chamterm-session-/);
-      type(`cd '${seen}'`);
-      await until(/\]9;9;[^>]*my code/);
-      // As a profile sets a prompt, which looks at whether the last command failed.
-      type("$global:ChamTermPrompt = { ('failed', 'worked')[[int]$?] + '>' }; Get-Item nothing-here -ErrorAction SilentlyContinue");
-      await until(/failed>/);
-      type("echo ('o' + 'k')");
-      await until(/ok[^]*worked>/);
-    });
-  }
+  test('PowerShell reports its directory and each finished command, and keeps the prompt of the user', async (t) => {
+    const shell = (await shellProfiles()).find(({ file }) => /[\\/]pwsh(\.exe)?$/.test(file));
+    if (!shell) return t.skip('no PowerShell 7 here: install it from https://aka.ms/powershell, then run this file');
+    const { type, until } = await start({ ...shell, args: [...shell.args, '; Set-PSReadLineOption -HistorySaveStyle SaveNothing'] });
+    const seen = join(directory, 'my code');
+    mkdirSync(seen);
+    await until(/\]9;9;[^>]*chamterm-session-/);
+    type(`cd '${seen}'`);
+    await until(/\]9;9;[^>]*my code/);
+    // As a profile sets a prompt, which looks at whether the last command failed.
+    type("$global:ChamTermPrompt = { ('failed', 'worked')[[int]$?] + '>' }; Get-Item nothing-here -ErrorAction SilentlyContinue");
+    await until(/failed>/);
+    type("echo ('o' + 'k')");
+    await until(/ok[^]*\]133;D\x07\x1b\]133;A[^]*worked>/);
+  });
 
   for (const name of WINDOWS ? [] : ['zsh', 'bash']) {
     test(`${name} says when a command has finished, and reads the startup files of the user`, async (t) => {

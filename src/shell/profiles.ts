@@ -4,7 +4,7 @@ import { userInfo } from 'node:os';
 import { posix, win32 } from 'node:path';
 import process from 'node:process';
 import { parseEtcShells } from './etc-shells.ts';
-import { integrated, integratedInWsl } from './integration.ts';
+import { integrated, integratedInWsl, POWERSHELL_ARGS } from './integration.ts';
 
 /** A shell that a terminal can start (requirements 3.2). */
 export type ShellProfile = {
@@ -17,19 +17,8 @@ export type ShellProfile = {
   env?: Record<string, string>;
 };
 
-/**
- * Has PowerShell report its directory with each prompt, as OSC 9;9: it does not on its own, and Windows cannot say where
- * it is. Before that it says that the last command has finished and that a prompt begins, as OSC 133 D and A. It runs
- * after the user's profile and keeps the prompt set there, which it calls first, so that the prompt still sees whether
- * the last command failed. Without double quotes, which would have to survive a command line.
- */
-const PROMPT = "$global:ChamTermPrompt = $function:prompt; function global:prompt { $prompt = & $global:ChamTermPrompt; "
-  + "$at = $executionContext.SessionState.Path.CurrentLocation; "
-  + "if ($at.Provider.Name -eq 'FileSystem') { $prompt = '' + [char]27 + ']9;9;' + $at.ProviderPath + [char]27 + '\\' + $prompt }; "
-  + "'' + [char]27 + ']133;D' + [char]7 + [char]27 + ']133;A' + [char]7 + $prompt }";
 /** Has Command Prompt report its directory too, in front of the user's own prompt or cmd's default one. */
 const cmdPrompt = (own = '$P$G') => `$E]9;9;$P$E\\${own}`;
-const POWERSHELL_ARGS = ['-NoLogo', '-NoExit', '-Command', PROMPT];
 
 /** What the discovery reads from the machine, so that a test can stand in for it. */
 export type Machine = {

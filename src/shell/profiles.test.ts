@@ -90,6 +90,12 @@ test('macOS: the login shell is the default, then the others in /etc/shells that
   expect([bash!.args[0], bash!.env]).toEqual(['--init-file', { CHAMTERM_LOGIN: '1' }]);
 });
 
+test('macOS and Linux: PowerShell reports from its prompt as on Windows, and is a login shell on macOS', async () => {
+  const args = async (platform: 'darwin' | 'linux') => (await shellProfiles(machine(platform, present('/usr/local/bin/pwsh'), { loginShell: () => '/usr/local/bin/pwsh' })))[0]!.args;
+  expect(await args('linux')).toEqual(['-NoLogo', '-NoExit', '-Command', expect.stringContaining(']133;D')]);
+  expect(await args('darwin')).toEqual(['-l', ...await args('linux')]);
+});
+
 test('macOS: the account\'s shell wins over SHELL, which is used when the account names none', async () => {
   const shells = { ...present('/bin/bash', '/bin/zsh') };
   expect(await names(machine('darwin', shells, { env: { SHELL: '/bin/bash' }, loginShell: () => '/bin/zsh' }))).toEqual(['zsh']);
