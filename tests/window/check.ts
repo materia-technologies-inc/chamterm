@@ -6,7 +6,7 @@
 // Leaves pictures of the window, in light, in dark and with text in the terminal, in release/window-check/.
 import { strict as assert } from 'node:assert';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { App, newDirectory, within } from './app.ts';
+import { App, newDirectory, TITLE, within } from './app.ts';
 import { scroll } from './scroll.ts';
 
 const PICTURES = `${import.meta.dir}/../../release/window-check`;
@@ -60,17 +60,17 @@ async function look(scheme: 'light' | 'dark'): Promise<Look> {
 }
 
 try {
-  const TITLE = `ChamTerm - ${newDirectory('work')}`;
-  await app.waitFor('the title', `document.title === ${JSON.stringify(TITLE)}`);
+  const expected = `${TITLE}${newDirectory('work')}`;
+  await app.waitFor('the title', `document.title === ${JSON.stringify(expected)}`);
   if (process.platform === 'win32') {
     const title = Bun.spawnSync(['powershell.exe', '-NoProfile', '-Command', `(Get-Process -Id ${app.process.pid}).MainWindowTitle`]).stdout.toString().trim();
-    assert.equal(title, TITLE, 'the title Windows shows');
+    assert.equal(title, expected, 'the title Windows shows');
   }
   if (process.platform === 'darwin') {
     const asked = Bun.spawnSync(['osascript', '-e', `tell application "System Events" to get name of window 1 of (first process whose unix id is ${app.process.pid})`]);
-    assert.equal(asked.stdout.toString().trim(), TITLE, `the title macOS shows: ${asked.stderr}`);
+    assert.equal(asked.stdout.toString().trim(), expected, `the title macOS shows: ${asked.stderr}`);
   }
-  saw('title', TITLE);
+  saw('title', expected);
 
   assert.equal(await app.evaluate('chamterm.platform'), process.platform);
   assert.equal(await app.evaluate('typeof require + typeof process + typeof module'), 'undefined'.repeat(3), 'the page must have no Node');

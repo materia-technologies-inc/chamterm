@@ -23,13 +23,13 @@ test('a notice that names anything but a pipe of ChamTerm on this machine is non
 
 test('the question names the directory, the rights and the programs that end', () => {
   const { message, detail } = question('D:\\code', true, ['claude', 'node (2)'], true);
-  expect(message).toBe('Close ChamTerm and reopen it as administrator?');
-  expect(detail).toContain('D:\\code');
+  expect(message).toBe('ChamTerm is already open here as an ordinary user');
+  expect(detail).toContain('again in D:\\code as administrator. Close this window and reopen it as administrator?');
   expect(detail).toContain('claude and node (2).');
   expect(detail).toContain('layout comes back');
   expect(question('D:\\code', false, [], false)).toEqual({
-    message: 'Close ChamTerm and reopen it without administrator rights?',
-    detail: 'It is open in D:\\code, and was started there again without administrator rights.',
+    message: 'ChamTerm is already open here as administrator',
+    detail: 'You started it again in D:\\code as an ordinary user. Close this window and reopen it as an ordinary user?',
   });
 });
 

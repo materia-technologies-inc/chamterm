@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { app, BrowserWindow, nativeTheme } from 'electron';
 import { firstConfig, serveConfig } from './config.ts';
+import { isElevated } from './instance.ts';
 import { type KeptLayout, serveLayout } from './layout.ts';
 import { serveNotifications } from './notifications.ts';
 import { placeAt, serveTerminals } from './terminal.ts';
@@ -16,9 +17,10 @@ export function bringToFront(window: BrowserWindow): void {
 /** Opens the instance window, whose shells start in `directory`, on the built page in dist/, with the layout saved in a file. */
 export async function openWindow(directory: string, savedIn: string): Promise<{ window: BrowserWindow; layout: KeptLayout }> {
   const place = await placeAt(directory);
-  const instance = { directory, groupName: place.repository?.name ?? place.directory, config: firstConfig() };
+  const elevated = isElevated();
+  const instance = { directory, elevated, groupName: place.repository?.name ?? place.directory, config: firstConfig() };
   const window = new BrowserWindow({
-    title: `ChamTerm - ${directory}`,
+    title: `${elevated ? 'Administrator: ' : ''}ChamTerm - ${directory}`,
     width: 960,
     height: 600,
     // The theme's surface, so that the window does not flash before the page paints.

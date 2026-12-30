@@ -7,7 +7,7 @@
 // Leaves a picture of three groups, in light and in dark, in release/window-check/.
 import { strict as assert } from 'node:assert';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { App, gone, newDirectory, within } from './app.ts';
+import { App, gone, newDirectory, TITLE, within } from './app.ts';
 
 const PICTURES = `${import.meta.dir}/../../release/window-check`;
 const windows = process.platform === 'win32';
@@ -40,7 +40,7 @@ async function expectShown(app: App, terminals: number[][], active: number): Pro
   assert.equal(seen.visible, 1, 'the terminals in view');
   assert.ok(seen.focused, 'the selected terminal does not have the keyboard');
   const group = terminals.findIndex((ids) => ids.includes(active)) + 1;
-  assert.equal(seen.title, `ChamTerm - ${newDirectory('work')}${group > 1 ? ` (${group})` : ''}`);
+  assert.equal(seen.title, `${TITLE}${newDirectory('work')}${group > 1 ? ` (${group})` : ''}`);
   return seen;
 }
 

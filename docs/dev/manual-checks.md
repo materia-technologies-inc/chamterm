@@ -42,10 +42,10 @@ A build in `dist/` starts with `node_modules\.bin\electron . <directory>` from t
 
 | # | Do | Expect |
 | :- | :- | :----- |
-| 13 | Start ChamTerm from the ordinary shell, leave `ping -t localhost` running in it, and start it again from the administrator's | ChamTerm comes to the front and asks whether to close and reopen as administrator, and names `PING` |
+| 13 | Start ChamTerm from the ordinary shell, leave `ping -t localhost` running in it, and start it again from the administrator's | ChamTerm comes to the front says that it is open as an ordinary user, asks whether to reopen as administrator, and names `PING` |
 | 14 | Keep open | Nothing changes, and no second window opens |
-| 15 | Start it from the administrator's shell again, then Close and reopen | The window closes, and one opens as administrator with the same layout |
-| 16 | Start it from the ordinary shell, then Close and reopen | The same the other way around: the new window has no administrator rights |
+| 15 | Start it from the administrator's shell again, then Close and reopen | The window closes, and one opens with the same layout, whose title starts with `Administrator:` |
+| 16 | Start it from the ordinary shell, then Close and reopen | The same the other way around: the title of the new window starts with `ChamTerm` |
 
 A refusal needs an instance that hangs, which `tests/window/elevation.ts` makes in CI.
 

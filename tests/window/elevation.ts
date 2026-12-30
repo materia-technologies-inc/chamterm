@@ -9,14 +9,13 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { directoryKey } from '../../src/host/directory-key.ts';
-import { App, command, gone, newDirectory, temporary, testOptions, within } from './app.ts';
+import { administrator, App, command, gone, newDirectory, temporary, testOptions, within } from './app.ts';
 import { startOrdinary } from './ordinary.ts';
 
 const executable = process.argv[2] && resolve(process.argv[2]);
 const saw = (check: string, detail: string) => console.log(`${check.padEnd(9)} ${detail}`);
 
-const { IsUserAnAdmin } = dlopen('shell32.dll', { IsUserAnAdmin: { args: [], returns: 'bool' } }).symbols;
-if (!IsUserAnAdmin()) {
+if (!administrator) {
   console.error('FAILED: run this check as administrator');
   process.exit(1);
 }
@@ -73,6 +72,7 @@ async function opened(elevated: boolean): Promise<{ app: App; pid: number }> {
   await app.shellReady();
   await app.type(`echo "admin:$([Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole('Administrators')):"`);
   assert.equal((await app.until('the shell to say its rights', /^admin:(True|False):$/m))[1], elevated ? 'True' : 'False');
+  assert.equal(await app.evaluate('document.title'), `${elevated ? 'Administrator: ' : ''}ChamTerm - ${directory}`);
   const [pid, ...others] = processes();
   assert.ok(pid && !others.length, 'the instance is not alone');
   started.add(pid);

@@ -18,7 +18,7 @@ function forget(id: number): void {
 
 /** How src/host/window.ts hands the page what it needs from the start. */
 const INSTANCE = '--chamterm-instance=';
-const { directory, groupName, config } = JSON.parse(decodeURIComponent(process.argv.find((arg) => arg.startsWith(INSTANCE))!.slice(INSTANCE.length))) as Pick<Host, 'directory' | 'groupName' | 'config'>;
+const { directory, elevated, groupName, config } = JSON.parse(decodeURIComponent(process.argv.find((arg) => arg.startsWith(INSTANCE))!.slice(INSTANCE.length))) as Pick<Host, 'directory' | 'elevated' | 'groupName' | 'config'>;
 
 const bridge: Host = {
   saved: ipcRenderer.sendSync('layout:saved') as Host['saved'],
@@ -26,6 +26,7 @@ const bridge: Host = {
   forgetLayout: () => ipcRenderer.invoke('layout:forget'),
   platform: process.platform as Host['platform'],
   directory,
+  elevated,
   groupName,
   config,
   onConfigChanged: (listener) => void ipcRenderer.on('config:changed', (_, changed: Host['config']) => listener(changed)),

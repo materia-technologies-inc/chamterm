@@ -94,14 +94,14 @@ export function askInstance(file: string, elevated: boolean, forgetLayout: boole
   return outcome;
 }
 
-/** What the instance asks. */
+/** What the instance asks about a launch, which is `elevated` when the instance is not (Mark). */
 export function question(directory: string, elevated: boolean, programs: string[], layoutKept: boolean): { message: string; detail: string } {
-  const how = elevated ? 'as administrator' : 'without administrator rights';
+  const [here, there] = elevated ? ['as an ordinary user', 'as administrator'] : ['as administrator', 'as an ordinary user'];
   const names = new Intl.ListFormat('en-US').format(programs);
   return {
-    message: `Close ChamTerm and reopen it ${how}?`,
+    message: `ChamTerm is already open here ${here}`,
     detail: [
-      `It is open in ${directory}, and was started there again ${how}.`,
+      `You started it again in ${directory} ${there}. Close this window and reopen it ${there}?`,
       ...(programs.length ? [`Still running, and ended when it closes: ${names}.`] : []),
       ...(layoutKept ? ['The layout comes back, with a new shell in each terminal.'] : []),
     ].join('\n\n'),

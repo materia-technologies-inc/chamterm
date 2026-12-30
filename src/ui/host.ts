@@ -43,6 +43,8 @@ export interface Host {
   readonly platform: 'win32' | 'darwin' | 'linux';
   /** The full path of the directory this instance is on. */
   readonly directory: string;
+  /** Whether it runs as administrator, on Windows. */
+  readonly elevated: boolean;
   /** The name that its first group gets: that of the repository it is in, else its own. */
   readonly groupName: string;
   /** The config file as it was when the window opened. */

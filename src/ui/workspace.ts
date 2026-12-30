@@ -419,7 +419,7 @@ export class Workspace {
     this.tabBar.show(this.groups, name, (group, terminal) => this.mark(group, terminal), this.options.numbersOnTabs);
     const active = this.activeGroup;
     if (active) this.view.label(active, name);
-    document.title = windowTitle(this.host.directory, active ? this.groups.list.indexOf(active) + 1 : 1);
+    document.title = windowTitle(this.host.directory, active ? this.groups.list.indexOf(active) + 1 : 1, this.host.elevated);
     if (this.sideBar.open === 'groups') {
       this.control.attach(this.sideBar.content);
       this.control.show(this.groups, name, (id) => this.places.get(id), this.options.numbersInList);

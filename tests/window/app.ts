@@ -1,4 +1,5 @@
 // Starts ChamTerm and drives its page through the Chrome DevTools Protocol, for the checks in a real window.
+import { dlopen } from 'bun:ffi';
 import { type ChildProcess, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -22,6 +23,12 @@ process.on('exit', () => {
 export const configFile = join(temporary, 'config', 'chamterm', 'config.toml');
 process.env[process.platform === 'win32' ? 'APPDATA' : 'XDG_CONFIG_HOME'] = join(temporary, 'config');
 mkdirSync(join(temporary, 'config', 'chamterm'), { recursive: true });
+
+/** Whether the check runs as administrator, as it does on GitHub's Windows runner. */
+export const administrator = process.platform === 'win32' && dlopen('shell32.dll', { IsUserAnAdmin: { args: [], returns: 'bool' } }).symbols.IsUserAnAdmin();
+
+/** What the window title starts with. */
+export const TITLE = `${administrator ? 'Administrator: ' : ''}ChamTerm - `;
 
 /** What makes ChamTerm listen for its debugger, and keep its data and its instances apart from the user's own. */
 export const testOptions = (port: number | string) => [`--remote-debugging-port=${port}`, `--user-data-dir=${join(temporary, 'data')}`];

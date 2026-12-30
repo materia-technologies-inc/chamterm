@@ -3,9 +3,9 @@ kind: requirements
 scope: product
 status: final
 confidence: high
-version: '1.3'
+version: '1.4'
 created: 2026-12-09
-updated: 2026-12-29
+updated: 2026-12-30
 last-reviewed: 2026-12-09
 owners:
   - Mark Stega
@@ -86,7 +86,8 @@ This document says what ChamTerm does, not how it is built. The technology is ch
   instance as its own entry; one that groups them shows a single ChamTerm entry. ChamTerm never forces either.
 * **Window Title:** The instance window's title is `ChamTerm - <directory>` (Mark), with the full path of the directory
   the instance was started in, and the number of the selected group behind it when that is not the first, as in
-  `ChamTerm - D:\code\api (2)`. Taskbar previews, the macOS Window and Dock menus, and Linux overviews tell instances
+  `ChamTerm - D:\code\api (2)`. An instance that runs as administrator on Windows says so first, as in
+  `Administrator: ChamTerm - D:\code\api` (Mark). Taskbar previews, the macOS Window and Dock menus, and Linux overviews tell instances
   apart by it. The title bar is the platform's own, so it carries the title only; the group's color shows in the line
   above the group's tabs (3.6). On Linux, instances share a stable application ID so they group correctly.
 
@@ -422,5 +423,6 @@ Opened with a right-click in a terminal. With an image on the clipboard, Paste g
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
+| 2026-12-30 | 1.4     | Mark Stega & Claude | **The window title says when an instance runs as administrator** (Mark), in 3.1 |
 | 2026-12-29 | 1.3     | Mark Stega & Claude | **A split makes a tabbed group tiled, and a new terminal in a tiled group splits the selected one** (Mark), on the side with more room<br><br>**The keys for groups and splits are settled** (Mark), in 3.7<br><br>**The window title is `ChamTerm - <directory>`** (Mark), with the number of the selected group from the second on, instead of the active tab's label<br><br>**A terminal can be named by the user** (Mark), in its menu; without that, its program's title or its shell's name<br><br>**A second group of the same name gets ` (2)`** (Mark) |
 | 2026-12-09 | 1.0     | Mark Stega & Claude | **Frozen** (Mark): the requirements as drafted and decided through 2026-12-09, with no open questions. Earlier drafts are in Git history |

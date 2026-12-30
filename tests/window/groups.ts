@@ -7,7 +7,7 @@
 import { strict as assert } from 'node:assert';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { App, newDirectory, within } from './app.ts';
+import { App, newDirectory, TITLE, within } from './app.ts';
 
 const PICTURES = `${import.meta.dir}/../../release/window-check`;
 const windows = process.platform === 'win32';
@@ -130,7 +130,7 @@ try {
   assert.deepEqual((await listed(app)).map(([group]) => group), ['api', 'api (2)']);
   await app.click(`${row(2, 1)} .choose`);
   assert.equal(await app.evaluate('workspace.groups.active'), 2);
-  assert.equal(await app.evaluate('document.title'), `ChamTerm - ${repository} (2)`);
+  assert.equal(await app.evaluate('document.title'), `${TITLE}${repository} (2)`);
   await answers(app);
   saw('groups', 'the control opens a group, opens a terminal in one, and selects a terminal');
 
