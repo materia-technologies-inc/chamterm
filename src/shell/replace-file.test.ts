@@ -15,7 +15,8 @@ if (process.platform === 'win32') {
     const reader = Bun.spawn(['powershell.exe', '-NoProfile', '-Command', `
       $open = [IO.File]::Open('${file}', 'Open', 'Read', 'Read'); 'open'
       while (-not [IO.File]::Exists('${file}.${process.pid}')) { }
-      Start-Sleep -Milliseconds 100
+      # Start-Sleep would first load its module, which can take longer than the tries.
+      [Threading.Thread]::Sleep(100)
       $open.Close()`], { stdout: 'pipe' });
     await reader.stdout.getReader().read();
     replaceFile(file, 'new');
