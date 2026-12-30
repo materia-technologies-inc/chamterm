@@ -43,7 +43,8 @@ asks for a directory (`src/host/desktop.ts` tells the two apart).
 - **macOS and Linux:** the command is `bin/chamterm` in the app's resources, a script that has Electron run
   `src/host/cli.ts` as plain Node.
 
-Step 1.17's installers put the command on PATH.
+The Windows installer (`build/installer.nsh`, `src/host/path.ps1`) and the `.deb` (`scripts/deb-scripts.ts`) put the command on
+PATH; on macOS and for the AppImage, `installing.md` says how.
 
 ## 4. Checks
 
@@ -61,7 +62,8 @@ The ones CI runs:
 | Sizes, launch times, frame rate and memory of a packaged app | `bun tests/measure/measure.ts <executable> [<installer or disk image>]`; `--energy` adds the power used on a Mac |
 
 The checks in a real window leave a picture of it in light and in dark in `release/window-check/`. CI installs the app
-from its own installer, disk image or `.deb` and checks that copy, and on Linux the AppImage's start too; both the installers and the pictures are kept with each run.
+from its own installer, disk image or `.deb`, checks that copy and removes it again, and on Linux checks the AppImage's start
+too. Both the installers and the pictures are kept with each run.
 
 ## 5. The content security policy
 
@@ -69,7 +71,26 @@ from its own installer, disk image or `.deb` and checks that copy, and on Linux 
 `'wasm-unsafe-eval'`, because its color code is WebAssembly started from a `blob:` script. The license grant is stamped
 by Chameleon's Rollup plugin, not its Vite plugin, whose inline script the policy blocks.
 
-## 6. The spikes
+## 6. A release
+
+Materia makes it, and no one else:
+
+1. Set `version` in `package.json` through a pull request. A version with a hyphen, such as `1.0.0-preview.1`, becomes a
+   preview on GitHub.
+2. Once it is in `main`, start the **Release** workflow there (**Actions > Release > Run workflow**). It runs every check
+   of CI, then drafts a release with the files that passed them. Linux does not block, so look whether its files are there.
+3. Install from the draft and check it.
+4. Publish the draft. GitHub sets the tag, `v` and the version, on the commit that was built.
+
+macOS builds have an ad-hoc signature, which names nobody. Without one, macOS calls a downloaded app damaged and offers
+no way to open it.
+
+## 7. The icon
+
+`build/icon.ico` (Windows), `build/icon-mac.png` and `build/icon.png` (Linux) are the Chameleon mark, drawn from Chameleon's
+`branding/marketing/logo.svg`. The macOS one has the margin that macOS icons have.
+
+## 8. The spikes
 
 Each proof of concept in `spikes/` builds from its own directory; its `notes.md` says how. `spikes/measure-mac.ts`
 builds and measures all three on a Mac, into `spikes/mac-results/`: from `spikes/`, `bun measure-mac.ts`.

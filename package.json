@@ -1,7 +1,7 @@
 {
   "name": "chamterm",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0-preview.1",
   "homepage": "https://github.com/materia-technologies-inc/chamterm",
   "author": "Materia Technologies, Inc.",
   "desktopName": "tech.materia.chamterm.desktop",
@@ -17,7 +17,7 @@
     "build": "bun scripts/build.ts",
     "start": "bun scripts/build.ts && electron .",
     "test:window": "bun tests/window/check.ts && bun tests/window/tabs.ts && bun tests/window/groups.ts && bun tests/window/tiles.ts && bun tests/window/paste.ts && bun tests/window/activity.ts && bun tests/window/options.ts && bun tests/window/layout.ts && bun tests/window/network.ts && bun tests/window/launch.ts && bun tests/window/instances.ts",
-    "package": "bun scripts/build.ts && electron-builder --publish never"
+    "package": "bun scripts/build.ts && bun scripts/deb-scripts.ts && electron-builder --publish never"
   },
   "devDependencies": {
     "@fontsource/noto-sans": "5.3.0",
@@ -53,6 +53,13 @@
       "appimage": "1.0.3"
     },
     "win": {
+      "icon": "build/icon.ico",
+      "extraResources": [
+        {
+          "from": "src/host/path.ps1",
+          "to": "path.ps1"
+        }
+      ],
       "target": [
         {
           "target": "nsis",
@@ -67,7 +74,8 @@
     },
     "nsis": {
       "oneClick": true,
-      "perMachine": false
+      "perMachine": false,
+      "artifactName": "ChamTerm-Setup-${version}.${ext}"
     },
     "mac": {
       "target": [
@@ -78,7 +86,9 @@
           ]
         }
       ],
-      "identity": null,
+      "icon": "build/icon-mac.png",
+      "identity": "-",
+      "hardenedRuntime": false,
       "files": [
         "!**/node_modules/node-pty/prebuilds/{win32-*,linux-*,darwin-x64}/**"
       ],
@@ -89,7 +99,12 @@
         }
       ]
     },
+    "deb": {
+      "afterInstall": "release/deb/after-install.tpl",
+      "afterRemove": "release/deb/after-remove.tpl"
+    },
     "linux": {
+      "icon": "build/icon.png",
       "target": [
         "AppImage",
         "deb"

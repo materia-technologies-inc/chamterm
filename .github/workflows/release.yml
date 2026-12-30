@@ -1,0 +1,43 @@
+# Builds and checks a release on the three systems, and leaves it on GitHub as a draft with the version in package.json.
+# Materia starts it, on main, and publishes the draft, which sets the tag (docs/dev/building.md, section 6).
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+    secrets:
+      CHAMELEON_LICENSE_TOKEN: ${{ secrets.CHAMELEON_LICENSE_TOKEN }}
+
+  draft:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ChamTerm-*
+          path: files
+          merge-multiple: true
+
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version package.json)
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "::error::There is already a release or a draft v$version: raise the version in package.json, or delete the draft"
+            exit 1
+          fi
+          case $version in *-*) preview=--prerelease ;; *) preview= ;; esac
+          gh release create "v$version" --draft $preview --title "ChamTerm $version" --target "$GITHUB_SHA" --generate-notes files/*

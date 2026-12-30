@@ -42,6 +42,7 @@ New to the repository, as a person or an agent? Read in this order:
 │   ├── pty/                The terminal session tests, in real shells; they run on Node
 │   ├── measure/            Measures a packaged app: sizes, launch, frame rate, memory, power
 │   └── window/             The checks in a real window
+├── build/                  The icons, and what ChamTerm adds to the Windows installer
 ├── scripts/                The build, and the setup this repository adds
 ├── package.json, pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.json, vite.config.ts
 ├── .oxlintrc.json          The lint, with the layer rules
@@ -51,6 +52,7 @@ New to the repository, as a person or an agent? Read in this order:
 │   ├── CODEOWNERS          Materia approves every pull request
 │   └── workflows/
 │       ├── ci.yml             Checks, packages and installs the product on Windows, macOS and Linux
+│       ├── release.yml        Drafts a release of what CI has checked; Materia starts it
 │       ├── electron-poc.yml   Builds the Electron spike and runs its checks on Windows and macOS
 │       ├── electrobun-poc.yml The same for the Electrobun spike
 │       ├── native-poc.yml     The same for the native clients spike

@@ -5,6 +5,11 @@ name: CI
 on:
   push:
   workflow_dispatch:
+  # A release is made of what these checks have passed (release.yml).
+  workflow_call:
+    secrets:
+      CHAMELEON_LICENSE_TOKEN:
+        required: true
 
 permissions:
   contents: read
@@ -60,6 +65,10 @@ jobs:
         run: |
           $setup = Get-ChildItem release -Filter '*Setup*.exe' | Select-Object -First 1
           Start-Process -Wait $setup.FullName -ArgumentList '/S'
+          # As a shell opened now has it.
+          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+          $found = (Get-Command chamterm).Source
+          if ($found -ne "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe") { throw "chamterm on PATH is $found" }
           bun tests/window/check.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           bun tests/window/tabs.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe"
@@ -97,6 +106,8 @@ jobs:
           hdiutil attach -nobrowse -mountpoint /tmp/chamterm release/*.dmg
           cp -R /tmp/chamterm/ChamTerm.app /Applications/
           hdiutil detach /tmp/chamterm
+          # Without a signature that holds, macOS calls a downloaded app damaged and offers no way to open it.
+          codesign --verify --deep --strict /Applications/ChamTerm.app
           test "$(defaults read /Applications/ChamTerm.app/Contents/Info CFBundleIdentifier)" = tech.materia.chamterm
           bun tests/window/check.ts /Applications/ChamTerm.app/Contents/MacOS/ChamTerm
           bun tests/window/tabs.ts /Applications/ChamTerm.app/Contents/MacOS/ChamTerm
@@ -120,6 +131,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq x11-utils ./release/*.deb
+          test "$(readlink -f "$(command -v chamterm)")" = /opt/ChamTerm/resources/bin/chamterm
           # One display for all: a second one can fail to start right after the first.
           xvfb-run sh -c 'bun tests/window/check.ts "$0" && bun tests/window/tabs.ts "$0" && bun tests/window/groups.ts "$0" && bun tests/window/tiles.ts "$0" && bun tests/window/paste.ts "$0" && bun tests/window/activity.ts "$0" && bun tests/window/options.ts "$0" && bun tests/window/layout.ts "$0" && bun tests/window/network.ts "$0" && bun tests/window/launch.ts "$0" && bun tests/window/instances.ts "$0"' /opt/ChamTerm/chamterm
 
@@ -130,6 +142,22 @@ jobs:
       - name: Measure (Linux)
         if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: xvfb-run bun tests/measure/measure.ts /opt/ChamTerm/chamterm release/*.deb
+
+      - name: Uninstall (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $directory = "$env:LOCALAPPDATA\Programs\chamterm"
+          # With _? the uninstaller stays where it is, and can be waited for.
+          Start-Process -Wait "$directory\Uninstall ChamTerm.exe" -ArgumentList '/S', "_?=$directory"
+          if (Test-Path "$directory\ChamTerm.exe") { throw 'ChamTerm.exe is still there' }
+          if ([Environment]::GetEnvironmentVariable('Path', 'User') -like '*chamterm*') { throw 'ChamTerm is still on PATH' }
+
+      - name: Uninstall (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get remove -y -qq chamterm
+          if test -L /usr/bin/chamterm; then echo 'chamterm is still on PATH'; exit 1; fi
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
