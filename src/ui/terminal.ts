@@ -6,6 +6,7 @@ import { Activity, type Finish } from './activity.ts';
 import { FONT_FAMILY } from './fonts.ts';
 import type { Host, Origin, SavedTerminal, Shell, Start } from './host.ts';
 import type { Options } from './options.ts';
+import { lineBreak } from './keys.ts';
 import { drawWithGpu } from './renderer.ts';
 import { resizeWithCursor } from './cursor-reflow.ts';
 import { whatToPaste } from './paste.ts';
@@ -83,6 +84,14 @@ export class Terminal {
     host.onTerminalOutput(id, (bytes) => {
       this.activity.output();
       this.xterm.write(bytes, () => host.terminalOutputTaken(id, bytes.length));
+    });
+    this.xterm.attachCustomKeyEventHandler((event) => {
+      const sent = lineBreak(event, host.platform, this.xterm.modes.bracketedPasteMode);
+      if (sent === null) return true;
+      // Else the browser types an Enter as well.
+      event.preventDefault();
+      if (event.type === 'keydown') this.xterm.input(sent);
+      return false;
     });
     this.xterm.onData((data) => {
       if (data.includes('\r')) this.activity.enter();

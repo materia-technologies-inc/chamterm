@@ -314,7 +314,7 @@ export class Workspace {
     const terminal = this.terminals.get(id);
     if (!terminal) return;
     openMenu(terminal.name, at, [
-      { name: terminal.givenName, placeholder: terminal.ownName, rename: (name) => { terminal.givenName = name; this.label(); } },
+      { name: terminal.givenName || terminal.ownName, placeholder: terminal.ownName, rename: (name) => { terminal.givenName = name; this.label(); } },
       { label: 'Close terminal', run: () => this.close(id) },
     ], () => this.active?.xterm.focus());
   }

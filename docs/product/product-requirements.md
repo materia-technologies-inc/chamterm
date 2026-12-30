@@ -3,7 +3,7 @@ kind: requirements
 scope: product
 status: final
 confidence: high
-version: '1.5'
+version: '1.6'
 created: 2026-12-09
 updated: 2026-12-30
 last-reviewed: 2026-12-09
@@ -113,6 +113,8 @@ This document says what ChamTerm does, not how it is built. The technology is ch
 * **Standard Terminal Input:** Keys go straight to the program, with no separate multiline input box, so
   interactive programs such as Claude Code, vim and htop work as they do in any terminal. ChamTerm keeps only the
   keys it binds (3.7); every other key belongs to the program.
+* **A New Line in a Prompt** (Mark): `Ctrl+Enter` and `Shift+Enter` start a new line in Claude Code, and do not send
+  the prompt.
 * **Copy and Paste:** Text pastes with `Ctrl+V` (`Cmd+V` on macOS); a selection copies with `Ctrl+C` while text is
   selected (`Cmd+C` on macOS). Pasted text arrives as one paste, not as typed keys, for programs that ask for
   bracketed paste.
@@ -425,6 +427,6 @@ Opened with a right-click in a terminal. With an image on the clipboard, Paste g
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2026-12-30 | 1.5     | Mark Stega & Claude | **A shell can be taken out of the menu** (Mark), in 3.2 and 3.8: a WSL distribution may not be meant for a person<br><br>**The window title says when an instance runs as administrator** (Mark), in 3.1 |
+| 2026-12-30 | 1.6     | Mark Stega & Claude | **Ctrl+Enter and Shift+Enter start a new line in Claude Code** (Mark), in 3.2<br><br>**A shell can be taken out of the menu** (Mark), in 3.2 and 3.8: a WSL distribution may not be meant for a person<br><br>**The window title says when an instance runs as administrator** (Mark), in 3.1 |
 | 2026-12-29 | 1.3     | Mark Stega & Claude | **A split makes a tabbed group tiled, and a new terminal in a tiled group splits the selected one** (Mark), on the side with more room<br><br>**The keys for groups and splits are settled** (Mark), in 3.7<br><br>**The window title is `ChamTerm - <directory>`** (Mark), with the number of the selected group from the second on, instead of the active tab's label<br><br>**A terminal can be named by the user** (Mark), in its menu; without that, its program's title or its shell's name<br><br>**A second group of the same name gets ` (2)`** (Mark) |
 | 2026-12-09 | 1.0     | Mark Stega & Claude | **Frozen** (Mark): the requirements as drafted and decided through 2026-12-09, with no open questions. Earlier drafts are in Git history |

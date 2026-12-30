@@ -171,6 +171,27 @@ try {
   await openMenu(app, 'cw-secondary-tab:nth-child(3) .label', 'right');
   await rename(app, '');
   assert.notEqual(await app.evaluate(label), 'build');
+  // The name that the program gave is there to be changed, and stays the program's until it is.
+  await openMenu(app, 'cw-secondary-tab:nth-child(3) .label', 'right');
+  const shown = await app.evaluate<string>(label);
+  assert.equal(await app.evaluate(`document.querySelector('.menu cw-text-field').value`), shown, 'the name in the field');
+  assert.equal(await app.evaluate('workspace.active.givenName'), '');
+  await app.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
+  await app.type('!');
+  await app.waitFor('the menu to close', `!document.querySelector('.menu')`);
+  assert.equal(await app.evaluate(label), `${shown}!`);
+  await openMenu(app, 'cw-secondary-tab:nth-child(3) .label', 'right');
+  await rename(app, '');
+
+  await app.evaluate(`new Promise((done) => { window.sent = []; terminal.onData((data) => sent.push(data)); terminal.focus(); terminal.write('\\x1b[?2004h', () => done(0)); })`);
+  for (const modifiers of [2, 8]) {
+    const enter = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, modifiers };
+    await app.send('Input.dispatchKeyEvent', { type: 'keyDown', text: '\r', ...enter });
+    await app.send('Input.dispatchKeyEvent', { type: 'keyUp', ...enter });
+  }
+  assert.deepEqual(await app.evaluate('sent'), ['\n', '\n'], 'Ctrl+Enter and Shift+Enter');
+  await app.evaluate(`new Promise((done) => terminal.write('\\x1b[?2004l', () => done(0)))`);
+  await app.press('c', 'KeyC', 'ctrl');
   await answers(app);
   saw('names', 'the menus name and color a group, and name a terminal, also from its tab');
 

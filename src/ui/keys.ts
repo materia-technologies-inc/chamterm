@@ -68,3 +68,14 @@ export function keyOf(event: Pressed): string | null {
 export function keyAction(event: Pressed, bindings: Bindings): KeyAction | null {
   return keysOf(event).map((key) => bindings.get(key)).find((action) => action !== undefined) ?? null;
 }
+
+/**
+ * What Ctrl+Enter and Shift+Enter send, for which xterm.js sends the same as for Enter; null for another key. Claude Code
+ * starts a new line at a line feed, a shell that knows no such key takes it for Enter, and ConPTY for Ctrl+Enter. A
+ * program on Windows without bracketed paste, such as PowerShell, reads keys, and gets Shift+Enter as the key it is.
+ */
+export function lineBreak({ key, ctrlKey, shiftKey, altKey, metaKey, isComposing }: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'shiftKey' | 'altKey' | 'metaKey' | 'isComposing'>, platform: Host['platform'], bracketedPaste: boolean): string | null {
+  if (key !== 'Enter' || !(ctrlKey || shiftKey) || altKey || metaKey || isComposing) return null;
+  // The key goes down and up: virtual key, scan code, character, down, Shift, count.
+  return platform === 'win32' && !ctrlKey && !bracketedPaste ? '\x1b[13;28;13;1;16;1_\x1b[13;28;13;0;16;1_' : '\n';
+}

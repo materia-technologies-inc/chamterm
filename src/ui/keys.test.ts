@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { keyAction as actionOf, keyOf, readKey } from './keys.ts';
+import { keyAction as actionOf, keyOf, lineBreak, readKey } from './keys.ts';
 import { readOptions } from './options.ts';
 
 const keyAction = (event: Parameters<typeof actionOf>[0], platform: 'win32' | 'darwin' | 'linux') => actionOf(event, readOptions({}, platform).options.bindings);
@@ -108,4 +108,16 @@ test('a key that is pressed in the Options pane is written as the config file ha
   expect(keyOf(key('alt+shift', '+', 'Equal'))).toBe('shift+alt+=');
   expect(keyOf(key('meta', 'ArrowUp', 'ArrowUp'))).toBe('cmd+up');
   for (const typed of [key('', 't', 'KeyT'), key('shift', 'T', 'KeyT'), key('ctrl', 'Control', 'ControlLeft'), key('ctrl', 'Escape', 'Escape')]) expect(keyOf(typed)).toBeNull();
+});
+
+test('Ctrl+Enter and Shift+Enter are not sent as Enter', () => {
+  const sent = (held: string, platform: 'win32' | 'darwin', bracketedPaste: boolean, isComposing = false) => lineBreak({ ...key(held, 'Enter', 'Enter'), isComposing }, platform, bracketedPaste);
+  for (const held of ['ctrl', 'shift']) for (const platform of ['win32', 'darwin'] as const) expect(sent(held, platform, true)).toBe('\n');
+  // PowerShell adds a line above with one, and below with the other.
+  expect(sent('ctrl', 'win32', false)).toBe('\n');
+  expect(sent('shift', 'win32', false)).toBe('\x1b[13;28;13;1;16;1_\x1b[13;28;13;0;16;1_');
+  expect(sent('shift', 'darwin', false)).toBe('\n');
+  for (const held of ['', 'alt', 'meta', 'shift+alt']) expect(sent(held, 'win32', true)).toBeNull();
+  expect(sent('shift', 'win32', true, true)).toBeNull();
+  expect(lineBreak({ ...key('ctrl', 'j', 'KeyJ'), isComposing: false }, 'win32', true)).toBeNull();
 });
