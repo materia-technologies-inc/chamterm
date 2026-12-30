@@ -2,9 +2,9 @@
 
 The checks a person runs on each operating system, because no test reaches them. A step of the
 [build, test and deploy plan](../product/build-test-deploy-plan.md) names the checks it needs; later steps repeat
-them. They run against ChamTerm itself: installed from a CI run's `ChamTerm-Windows` or `ChamTerm-macOS` artifact, or
-started with `pnpm start`. Record a result in the step's **Done when**, with who checked, the date, and the build (a CI
-run or a commit).
+them. They run against ChamTerm itself: installed from a copy of the repository, as [`installing.md`](installing.md) says, or
+started with `pnpm start`. Record a result in the step's **Done when**, with who checked, the date, and the build (a
+commit).
 
 ## The terminal (step 1.3)
 
@@ -63,7 +63,7 @@ ticked; on a Mac Activity Monitor's Network tab, or `nettop -p <process id>`. Cl
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2026-12-30 | 1.8     | Mark Stega & Claude | **Checks for running as administrator** on Windows, step 1.14, and with a network monitor, step 1.15 |
+| 2026-12-30 | 1.9     | Mark Stega & Claude | **Install from the repository** (Mark): CI no longer keeps the installers<br><br>**Checks for running as administrator** on Windows, step 1.14, and with a network monitor, step 1.15 |
 | 2026-12-28 | 1.7     | Mark Stega & Claude | **The checks run against ChamTerm**, not the spikes. The renderer and the frame rate are one check, since `tests/window/bench.ts` reports both |
 | 2026-12-26 | 1.6     | Mark Stega & Claude | **The checks run against the spikes** (Mark): each spike's own run command replaces `pnpm tauri dev`, and the frame-rate meter is always on |
 | 2026-12-10 | 1.5     | Mark Stega & Claude | **The change log is grouped by day** (Mark): one row per day, its entries newest first |

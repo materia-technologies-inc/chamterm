@@ -63,7 +63,8 @@ The ones CI runs:
 
 The checks in a real window leave a picture of it in light and in dark in `release/window-check/`. CI installs the app
 from its own installer, disk image or `.deb`, checks that copy and removes it again, and on Linux checks the AppImage's start
-too. Both the installers and the pictures are kept with each run.
+too. The pictures are kept with each run; the installers are not, since anyone signed in to GitHub could download them
+and previews are not public (Mark).
 
 ## 5. The content security policy
 

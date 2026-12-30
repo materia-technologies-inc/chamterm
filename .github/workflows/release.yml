@@ -12,6 +12,8 @@ jobs:
   check:
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yml
+    with:
+      keep-installers: true
     secrets:
       CHAMELEON_LICENSE_TOKEN: ${{ secrets.CHAMELEON_LICENSE_TOKEN }}
 
