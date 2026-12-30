@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from 'bun:test';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { directoryKey } from './directory-key.ts';
@@ -31,3 +31,17 @@ test('a path that cannot be resolved still has a name', () => {
   expect(directoryKey(directory, fail)).toBe(directoryKey(directory, fail));
   expect(directoryKey(directory, fail)).not.toBe(directoryKey(root, fail));
 });
+
+if (process.platform === 'win32') {
+  test('Windows: a drive that stands for a directory leads to that directory', () => {
+    const drive = [...'ZYXWVUTSRQPONMLKJIHGFE'].map((letter) => `${letter}:`).find((each) => !existsSync(`${each}\\`))!;
+    const subst = (...args: string[]) => expect(Bun.spawnSync(['subst.exe', drive, ...args]).exitCode).toBe(0);
+    const directory = realpathSync.native(tmpdir());
+    subst(directory);
+    try {
+      expect(directoryKey(`${drive}\\`)).toBe(directoryKey(directory));
+    } finally {
+      subst('/d');
+    }
+  });
+}

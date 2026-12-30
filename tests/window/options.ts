@@ -59,9 +59,22 @@ try {
   for (const each of [app, other]) await each.waitFor('the light theme', `terminal.options.theme.background === '#fff7ff'`);
   await app.click('cw-checkbox[data-key="group-numbers-on-tabs"]');
   await other.waitFor('the number on a tab', `document.querySelector('cw-secondary-tab .number').textContent === '1'`);
+  await app.click('cw-checkbox[data-key="group-numbers-in-list"]');
+  await other.waitFor('the option', 'workspace.options.numbersInList');
+  await other.click('#nav-bar cw-toggle-icon-button:nth-child(1)');
+  await other.waitFor('the number in the group list', `document.querySelector('.group-row .number').checkVisibility() && document.querySelector('.group-row .number').textContent.trim() === '1'`);
   saw('controls', 'a choice and a checkbox set their options');
 
   await app.evaluate(`document.querySelectorAll('.options details').forEach((details) => { details.open = true; })`);
+  // The system's own color dialog stands between a click and the change.
+  const choose = (input: string, color: string) => app.evaluate(`(() => { const input = document.querySelector('input[${input}]'); input.value = '${color}'; input.dispatchEvent(new Event('change')); })()`);
+  await choose('data-key="light-background"', '#fffbe6');
+  await other.waitFor('the background', `terminal.options.theme.background === '#fffbe6'`);
+  await choose('aria-label="Blue, light"', '#123456');
+  await other.waitFor('the color of the group', `getComputedStyle(document.querySelector('.group-row .dot')).backgroundColor === 'rgb(18, 52, 86)'`);
+  for (const at of [0, 1]) await app.evaluate(`document.querySelectorAll('.options .reset')[${at}].click()`);
+  await other.waitFor('the default colors', `terminal.options.theme.background === '#fff7ff' && getComputedStyle(document.querySelector('.group-row .dot')).backgroundColor === 'rgb(26, 95, 180)'`);
+  saw('colors', 'a color of a group and one of the terminals change in the other instance, and go back to the defaults');
   await app.evaluate(`document.querySelector('input[data-key="key-new-terminal"]').focus()`);
   // First a key that has an action already, which it must not do here.
   await app.press(mac ? 'b' : 'B', 'KeyB', mac ? 'meta' : 'ctrl shift');
