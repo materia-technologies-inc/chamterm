@@ -12,6 +12,8 @@ const FINISH_MS = 5000;
 export type KeptLayout = {
   /** Clears the saved layout, and saves none from now on. */
   forget(): void;
+  /** Whether it was forgotten. */
+  readonly forgotten: boolean;
   /** Saves the layout as it is at the end, while the shells still run and can say where they are. */
   finish(): Promise<void>;
 };
@@ -80,6 +82,7 @@ export function serveLayout(window: BrowserWindow, path: string, directoriesOf: 
 
   return {
     forget,
+    get forgotten() { return forgotten; },
     async finish() {
       if (forgotten || systemEnds) return;
       await Promise.race([write(), new Promise((resolve) => { setTimeout(resolve, FINISH_MS); })]);

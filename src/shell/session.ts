@@ -31,6 +31,8 @@ export type Session = {
   resume(): void;
   /** Whether a program other than the shell runs in the terminal, in front or in the background. */
   busy(): Promise<boolean>;
+  /** The process ids of those programs: on Windows all, and elsewhere those that the shell itself started. */
+  programs(): Promise<number[]>;
   /** Resolves with the exit code once the shell has ended and all its output has been passed on. */
   readonly exited: Promise<number>;
   /**
@@ -67,7 +69,8 @@ export function startSession({ shell, cwd, cols, rows, output }: SessionOptions)
     resize: (columns, lines) => { if (running) pty.resize(columns, lines); },
     pause: () => pty.pause(),
     resume: () => pty.resume(),
-    busy: async () => running && hasPrograms(pty),
+    busy: async () => running && (await programsIn(pty)).length > 0,
+    programs: async () => running ? programsIn(pty) : [],
     exited,
     end() {
       if (!running) return exited;
@@ -82,21 +85,23 @@ export function startSession({ shell, cwd, cols, rows, output }: SessionOptions)
   };
 }
 
-/** Whether the shell has started a program that still runs. */
-function hasPrograms(pty: IPty): Promise<boolean> {
+/** The programs that the shell has started and that still run. */
+function programsIn(pty: IPty): Promise<number[]> {
   if (process.platform === 'win32') {
     // A process can list only its own console, so node-pty's helper joins this one and lists it, itself included.
     return new Promise((resolve) => {
       const helper = fork(createRequire(import.meta.url).resolve('node-pty/lib/conpty_console_list_agent.js'), [String(pty.pid)], { timeout: 5000 });
       helper.on('message', ({ consoleProcessList }: { consoleProcessList: number[] }) => {
-        resolve(consoleProcessList.some((pid) => pid !== pty.pid && pid !== helper.pid));
+        resolve(consoleProcessList.filter((pid) => pid !== pty.pid && pid !== helper.pid));
       });
-      helper.on('error', () => resolve(false));
-      helper.on('exit', () => resolve(false));
+      helper.on('error', () => resolve([]));
+      helper.on('exit', () => resolve([]));
     });
   }
   return new Promise((resolve) => {
-    execFile('ps', ['-A', '-o', 'ppid='], (_, output) => resolve(output.split('\n').some((parent) => Number(parent) === pty.pid)));
+    execFile('ps', ['-A', '-o', 'ppid=,pid='], (_, output) => {
+      resolve(output.split('\n').map((line) => line.trim().split(/\s+/).map(Number)).flatMap(([parent, pid]) => parent === pty.pid ? [pid!] : []));
+    });
   });
 }
 

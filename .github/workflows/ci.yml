@@ -54,7 +54,7 @@ jobs:
 
       - name: Install and check in a real window (Windows)
         if: runner.os == 'Windows'
-        timeout-minutes: 6
+        timeout-minutes: 8
         shell: pwsh
         run: |
           $setup = Get-ChildItem release -Filter '*Setup*.exe' | Select-Object -First 1
@@ -78,6 +78,8 @@ jobs:
           bun tests/window/launch.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           bun tests/window/instances.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          bun tests/window/elevation.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       # Only checks that the script works: figures from a runner do not count.

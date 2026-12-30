@@ -134,8 +134,9 @@ describe('a terminal session', { concurrency: true, timeout: 15_000 }, () => {
     await until(/ready/);
     assert.equal(await session.busy(), false);
     type(inBackground('busy'));
-    await until(/busy=\d+:/);
+    const pid = Number((await until(/busy=(\d+):/))[1]);
     assert.equal(await session.busy(), true);
+    assert.ok((await session.programs()).includes(pid));
     await session.end();
     assert.equal(await session.busy(), false);
   });

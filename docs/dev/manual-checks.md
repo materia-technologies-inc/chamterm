@@ -35,6 +35,20 @@ window draws no frames. For an installed app, add its executable to the command.
 | :- | :- | :----- |
 | 12 | `pnpm build`, then `bun tests/window/bench.ts` in the repository | Text scrolls past for about three seconds, the window closes, and the shell shows the renderer (`webgl`, or `dom` on a machine without WebGL) and the frame rate. Record the line; 60 frames per second or better passes (a display's refresh rate caps it) |
 
+## Run as administrator (step 1.14, Windows)
+
+After `pnpm build`. Use one directory for all of them, with an ordinary PowerShell and one opened with Run as administrator.
+A build in `dist/` starts with `node_modules\.bin\electron . <directory>` from the repository.
+
+| # | Do | Expect |
+| :- | :- | :----- |
+| 13 | Start ChamTerm from the ordinary shell, leave `ping -t localhost` running in it, and start it again from the administrator's | ChamTerm comes to the front and asks whether to close and reopen as administrator, and names `PING` |
+| 14 | Keep open | Nothing changes, and no second window opens |
+| 15 | Start it from the administrator's shell again, then Close and reopen | The window closes, and one opens as administrator with the same layout |
+| 16 | Start it from the ordinary shell, then Close and reopen | The same the other way around: the new window has no administrator rights |
+
+A refusal needs an instance that hangs, which `tests/window/elevation.ts` makes in CI.
+
 ## Change Log
 
 | Date       | Version | Author | Change  |

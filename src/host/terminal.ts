@@ -3,6 +3,7 @@ import { ipcMain, shell, type WebContents } from 'electron';
 import { batch } from '../shell/batch.ts';
 import { firstDirectory, processDirectories, reportedPath } from '../shell/directory.ts';
 import { flowControl } from '../shell/flow.ts';
+import { programNames } from '../shell/program-names.ts';
 import { shellProfiles } from '../shell/profiles.ts';
 import { repositoryAt } from '../shell/repository.ts';
 import { type Session, startSession } from '../shell/session.ts';
@@ -104,6 +105,11 @@ ipcMain.handle('link:open', (_, url: string) => {
   if (!mayOpen(url)) throw new Error(`only http and https links open, not ${JSON.stringify(url)}`);
   return shell.openExternal(url);
 });
+
+/** The names of the programs that run in the terminals, besides their shells. Windows only. */
+export async function runningPrograms(): Promise<string[]> {
+  return programNames((await Promise.all([...running].map((session) => session.programs()))).flat());
+}
 
 /** Ends every shell still running and the programs in it; null when there is none. */
 export function endTerminals(): Promise<unknown> | null {

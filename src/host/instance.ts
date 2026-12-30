@@ -49,8 +49,11 @@ function oneAtATime<T>(folder: string, request: () => T): T {
   }
 }
 
-/** What a launch tells the instance that has its directory. */
-export type HandedOver = { args: string[]; forgetLayout: boolean };
+/** What a launch tells the instance that has its directory. On Windows it waits at the pipe for an answer. */
+export type HandedOver = { args: string[]; forgetLayout: boolean; elevated: boolean; pipe?: string };
+
+/** Whether this process runs as administrator, on Windows. */
+export const isElevated = () => process.platform === 'win32' && app.getAppMetrics().some(({ type, integrityLevel }) => type === 'Browser' && integrityLevel === 'high');
 
 /** Where the layout is saved that the next instance here comes back with. Call it once the directory is claimed. */
 export const layoutPath = () => join(app.getPath('userData'), 'layout.json');
