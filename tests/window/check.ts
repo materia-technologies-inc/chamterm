@@ -70,6 +70,10 @@ try {
     const asked = Bun.spawnSync(['osascript', '-e', `tell application "System Events" to get name of window 1 of (first process whose unix id is ${app.process.pid})`]);
     assert.equal(asked.stdout.toString().trim(), expected, `the title macOS shows: ${asked.stderr}`);
   }
+  if (process.platform === 'linux') {
+    const asked = Bun.spawnSync(['xprop', '-name', expected, 'WM_CLASS']);
+    assert.match(asked.stdout.toString(), /"tech\.materia\.chamterm"/, `the application ID Linux shows: ${asked.stderr}`);
+  }
   saw('title', expected);
 
   assert.equal(await app.evaluate('chamterm.platform'), process.platform);

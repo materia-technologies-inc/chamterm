@@ -45,7 +45,7 @@ test('what follows -- is a path', () => {
 });
 
 test('the options of the checks in a real window are not paths', () => {
-  expect(parseLaunch(['--remote-debugging-port=0', '--user-data-dir=/tmp/data', '/code'], mac)).toEqual({ directory: '/code', forgetLayout: false });
+  expect(parseLaunch(['--remote-debugging-port=0', '--user-data-dir=/tmp/data', '--no-sandbox', '/code'], mac)).toEqual({ directory: '/code', forgetLayout: false });
 });
 
 test('an unknown option, two paths and an empty path are mistakes', () => {

@@ -1,5 +1,6 @@
 // What a running ChamTerm uses: its processes, their memory, and on macOS the power of the whole machine.
 import { spawnSync } from 'node:child_process';
+import { readdirSync, readFileSync, readlinkSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 export type Process = { pid: number; parent: number; file: string; bytes: number };
@@ -38,13 +39,31 @@ export function parseMac(ps: string, top: string): Process[] {
     ({ pid: Number(pid), parent: Number(parent), file: file!.trim(), bytes: memory.get(Number(pid)) ?? 0 }));
 }
 
+/** Reads a process on Linux: its parent from `stat`, whose second field can hold anything, and its private memory from `smaps_rollup`. */
+export function parseLinux(pid: number, file: string, stat: string, smaps: string): Process {
+  const private_ = [...smaps.matchAll(/^Private_(?:Clean|Dirty):\s+(\d+) kB$/gm)].reduce((sum, [, kb]) => sum + Number(kb) * 1024, 0);
+  return { pid, parent: Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[1]), file, bytes: private_ };
+}
+
+function linuxProcesses(): Process[] {
+  return readdirSync('/proc').filter((name) => /^\d+$/.test(name)).flatMap((pid) => {
+    const read = (name: string) => readFileSync(`/proc/${pid}/${name}`, 'utf8');
+    try {
+      return [parseLinux(Number(pid), readlinkSync(`/proc/${pid}/exe`), read('stat'), read('smaps_rollup'))];
+    } catch {
+      // It has ended, or is another user's.
+      return [];
+    }
+  });
+}
+
 /**
- * Every process, with the memory only it uses: what Task Manager shows on Windows (the private working set), and what
- * Activity Monitor shows on macOS (the footprint).
+ * Every process, with the memory only it uses: what Task Manager shows on Windows (the private working set), what Activity
+ * Monitor shows on macOS (the footprint), and the private memory on Linux.
  */
 export function processes(): Process[] {
   if (process.platform === 'darwin') return parseMac(run('ps', ['-axo', 'pid=,ppid=,comm=']), run('top', ['-l', '1', '-stats', 'pid,mem']));
-  if (process.platform !== 'win32') throw new Error('measures on Windows and macOS only');
+  if (process.platform === 'linux') return linuxProcesses();
   const script = `$memory = @{}
 Get-CimInstance Win32_PerfRawData_PerfProc_Process -Property IDProcess,WorkingSetPrivate | ForEach-Object { $memory[[int]$_.IDProcess] = $_.WorkingSetPrivate }
 ConvertTo-Json -Compress @(Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,ExecutablePath,Name | ForEach-Object {

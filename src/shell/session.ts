@@ -3,6 +3,7 @@ import { execFile, fork } from 'node:child_process';
 import { createRequire } from 'node:module';
 import process from 'node:process';
 import { type IPty, spawn } from 'node-pty';
+import { appImage, withoutAppImage } from './app-image.ts';
 import type { ShellProfile } from './profiles.ts';
 
 /** How long a shell has to end after it is asked to, on macOS and Linux, before it is killed. */
@@ -143,7 +144,9 @@ function shellExit(pty: IPty): Promise<number> {
 const OTHER_TERMINALS = /^(WT_SESSION|WT_PROFILE_ID|TERM_PROGRAM_VERSION|TERM_SESSION_ID|LC_TERMINAL|LC_TERMINAL_VERSION|VTE_VERSION|TMUX|TMUX_PANE|STY|(ITERM|KITTY|WEZTERM|ALACRITTY|KONSOLE)_.*|ConEmu.*)$/i;
 
 /** The environment of a terminal's shell: ChamTerm's own, and what tells programs which terminal they are in. */
-export function sessionEnvironment(from: Record<string, string | undefined>, platform: NodeJS.Platform): Record<string, string> {
+export function sessionEnvironment(own: Record<string, string | undefined>, platform: NodeJS.Platform): Record<string, string> {
+  const image = appImage(own);
+  const from = image ? withoutAppImage(own, image.mounted) : own;
   const env: Record<string, string> = {};
   for (const [name, value] of Object.entries(from)) if (value !== undefined && !OTHER_TERMINALS.test(name)) env[name] = value;
   // An app opened from the Finder has no locale, and zsh then takes each byte of "é" for a character.

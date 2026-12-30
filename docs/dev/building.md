@@ -25,7 +25,7 @@ At the root. On Windows, use PowerShell, not Git Bash.
 | :--- | :------ |
 | Build into `dist/` and start it | `pnpm start` |
 | Build only | `pnpm build` |
-| Package | `pnpm run package`, into `release/`: an NSIS installer on Windows, a disk image on macOS, a folder on Linux |
+| Package | `pnpm run package`, into `release/`: an NSIS installer on Windows, a disk image on macOS, an AppImage and a `.deb` on Linux |
 
 `scripts/build.ts` builds the page (`src/ui/`) with Vite, and the main process and preload script (`src/host/`) with
 Bun's bundler.

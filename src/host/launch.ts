@@ -13,8 +13,11 @@ export type Launch = {
 /** A mistake in the command line, in words for the person who typed it. */
 export class LaunchError extends Error {}
 
-/** Chromium's own options, which only the checks in a real window use. */
-export const isChromiumOption = (arg: string) => /^--(remote-debugging-port|user-data-dir)=/.test(arg);
+/**
+ * Chromium's own options, which only the checks in a real window use, and an AppImage's starter: that turns the sandbox off
+ * where the system does not let a program have one.
+ */
+export const isChromiumOption = (arg: string) => /^--(remote-debugging-port=|user-data-dir=|no-sandbox$)/.test(arg);
 
 const USAGE = 'usage: chamterm [--forget-layout] [path]';
 

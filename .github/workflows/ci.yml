@@ -43,12 +43,13 @@ jobs:
           CHAMELEON_LICENSE_TOKEN: ${{ secrets.CHAMELEON_LICENSE_TOKEN }}
 
       - uses: actions/upload-artifact@v4
-        if: runner.os != 'Linux'
         with:
           name: ChamTerm-${{ runner.os }}
           path: |
             release/*.exe
             release/*.dmg
+            release/*.AppImage
+            release/*.deb
           if-no-files-found: error
           retention-days: 14
 
@@ -113,13 +114,22 @@ jobs:
         if: runner.os == 'macOS'
         run: bun tests/measure/measure.ts --quick /Applications/ChamTerm.app/Contents/MacOS/ChamTerm release/*.dmg
 
-      # Ubuntu's AppArmor stops Chromium's sandbox in an app that no package installed.
-      - name: Check in a real window (Linux)
+      # The package brings the AppArmor profile that lets Chromium's sandbox run on Ubuntu.
+      - name: Install and check in a real window (Linux)
         if: runner.os == 'Linux'
         run: |
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq x11-utils ./release/*.deb
           # One display for all: a second one can fail to start right after the first.
-          xvfb-run sh -c 'bun tests/window/check.ts "$0" && bun tests/window/tabs.ts "$0" && bun tests/window/groups.ts "$0" && bun tests/window/tiles.ts "$0" && bun tests/window/paste.ts "$0" && bun tests/window/activity.ts "$0" && bun tests/window/options.ts "$0" && bun tests/window/layout.ts "$0" && bun tests/window/network.ts "$0" && bun tests/window/launch.ts "$0" && bun tests/window/instances.ts "$0"' release/linux-unpacked/chamterm
+          xvfb-run sh -c 'bun tests/window/check.ts "$0" && bun tests/window/tabs.ts "$0" && bun tests/window/groups.ts "$0" && bun tests/window/tiles.ts "$0" && bun tests/window/paste.ts "$0" && bun tests/window/activity.ts "$0" && bun tests/window/options.ts "$0" && bun tests/window/layout.ts "$0" && bun tests/window/network.ts "$0" && bun tests/window/launch.ts "$0" && bun tests/window/instances.ts "$0"' /opt/ChamTerm/chamterm
+
+      - name: Check the AppImage in a real window (Linux)
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: xvfb-run sh -c 'bun tests/window/check.ts "$0" && bun tests/window/launch.ts "$0"' "$(ls release/*.AppImage)"
+
+      - name: Measure (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run bun tests/measure/measure.ts --quick /opt/ChamTerm/chamterm release/*.deb
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

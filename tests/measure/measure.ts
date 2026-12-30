@@ -1,4 +1,4 @@
-// Measures a packaged ChamTerm on Windows or macOS, and writes a report to release/measurements/.
+// Measures a packaged ChamTerm on Windows, macOS or Linux, and writes a report to release/measurements/.
 //
 //   bun tests/measure/measure.ts [--quick] [--energy] <executable> [<installer or disk image>]
 //
@@ -24,7 +24,7 @@ const energy = args.includes('--energy');
 const [executable, installer] = args.filter((arg) => !arg.startsWith('--')).map((file) => resolve(file));
 if (!executable) throw new Error('name the executable to measure');
 const mac = process.platform === 'darwin';
-if (!mac && process.platform !== 'win32') throw new Error('measures on Windows and macOS only');
+const linux = process.platform === 'linux';
 if (energy && !mac) throw new Error('--energy is for macOS');
 
 const LAUNCHES = quick ? 1 : 5;
@@ -106,7 +106,7 @@ if (mac) spawn('caffeinate', ['-dimsu', '-w', String(process.pid)], { stdio: 'ig
 
 say(`# ChamTerm measured, ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC${quick ? ' (quick: only checks the script)' : ''}`);
 say('');
-say(`- System: ${mac ? `macOS ${run('sw_vers', ['-productVersion']).trim()}, ${run('sysctl', ['-n', 'hw.model']).trim()}` : `Windows ${release()}`}, ${cpus()[0]?.model.trim()}, ${Math.round(totalmem() / 2 ** 30)} GB`);
+say(`- System: ${mac ? `macOS ${run('sw_vers', ['-productVersion']).trim()}, ${run('sysctl', ['-n', 'hw.model']).trim()}` : `${linux ? 'Linux' : 'Windows'} ${release()}`}, ${cpus()[0]?.model.trim()}, ${Math.round(totalmem() / 2 ** 30)} GB`);
 say(`- Script: ${run('git', ['-C', import.meta.dir, 'rev-parse', '--short', 'HEAD']).trim()}; app: ${executable}`);
 if (installer) say(`- Download: ${mb(size(installer))}`);
 say(`- Installed: ${mb(size(directory))}`);

@@ -2,6 +2,9 @@
   "name": "chamterm",
   "private": true,
   "version": "0.0.0",
+  "homepage": "https://github.com/materia-technologies-inc/chamterm",
+  "author": "Materia Technologies, Inc.",
+  "desktopName": "tech.materia.chamterm.desktop",
   "description": "A terminal for running CLI agents next to build and test sessions, organized into tab groups",
   "type": "module",
   "license": "MIT",
@@ -46,6 +49,9 @@
       "!**/*.{pdb,map,test.js}"
     ],
     "npmRebuild": false,
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
     "win": {
       "target": [
         {
@@ -85,9 +91,14 @@
     },
     "linux": {
       "target": [
-        "dir"
+        "AppImage",
+        "deb"
       ],
       "executableName": "chamterm",
+      "syncDesktopName": true,
+      "category": "System;TerminalEmulator",
+      "synopsis": "A terminal for running CLI agents",
+      "maintainer": "Materia Technologies, Inc.",
       "files": [
         "!**/node_modules/node-pty/prebuilds/{win32-*,darwin-*}/**"
       ],

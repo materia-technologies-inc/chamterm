@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { appDirectory, median, parseMac, parsePower, type Process, split, tree } from './processes.ts';
+import { appDirectory, median, parseLinux, parseMac, parsePower, type Process, split, tree } from './processes.ts';
 
 const one = (pid: number, parent: number, file = '', bytes = 0): Process => ({ pid, parent, file, bytes });
 
@@ -36,4 +36,9 @@ test('the power of each sample is read, and only the combined one', () => {
 test('the median', () => {
   expect(median([10, 9, 100])).toBe(10);
   expect(median([10, 2, 4, 100])).toBe(7);
+});
+
+test('Linux: the parent stands behind a name that can hold anything, and only private memory counts', () => {
+  const smaps = '5581a000-7ffd0000 ---p 00000000 00:00 0 [rollup]\nRss: 9000 kB\nShared_Clean: 5000 kB\nPrivate_Clean: 100 kB\nPrivate_Dirty: 200 kB\n';
+  expect(parseLinux(7, '/opt/ChamTerm/chamterm', '7 (a) S 1 (b) S 42 7 7 0 -1', smaps)).toEqual({ pid: 7, parent: 42, file: '/opt/ChamTerm/chamterm', bytes: 300 * 1024 });
 });
