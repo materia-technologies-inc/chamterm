@@ -33,14 +33,16 @@ export class OptionsPane {
     const theme = this.select('Theme', 'theme', (options) => ({
       items: [{ value: 'system', name: 'System' }, { value: 'light', name: 'Light' }, { value: 'dark', name: 'Dark' }], chosen: options.theme,
     }));
+    const least = this.number('Only after this many seconds', 'notify-after', (options) => options.notifyAfter, 0, 86_400);
+    least.supportingText = 'A command that finishes sooner does not notify you. A program that waits for you does so at once.';
     this.element.append(
       shell, font, size, theme,
       heading('Group numbers'),
       this.flag('In the group list', 'group-numbers-in-list', (options) => options.numbersInList),
       this.flag('On the tabs', 'group-numbers-on-tabs', (options) => options.numbersOnTabs),
       heading('Notifications'),
-      this.flag('While the window is not focused', 'notifications', (options) => options.notifications),
-      this.number('For what ran this many seconds', 'notify-after', (options) => options.notifyAfter, 0, 86_400),
+      this.flag('Notify me while I am in another window', 'notifications', (options) => options.notifications),
+      least,
       heading('Updates'),
       this.flag('Ask GitHub once a day', 'check-for-updates', (options) => options.checkForUpdates),
       section('Group colors', this.groupColors()),
