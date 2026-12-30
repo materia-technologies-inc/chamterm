@@ -36,14 +36,19 @@ const directory = newDirectory('elevation');
 /** Where Chromium writes which port it took. A launch and the instance that opens after it cannot have the same one. */
 const portFile = join(temporary, 'data', 'instances', directoryKey(directory), 'DevToolsActivePort');
 const started = new Set<number>();
+/** What Electron says for itself, and how the last ordinary launch goes, for a check that fails. */
+const log = join(temporary, 'electron.log');
+let lastOrdinary = () => 'none';
 
 /** Starts ChamTerm in the directory, as administrator or without those rights, and gives its process. */
 function launch(elevated: boolean): number {
   rmSync(portFile, { force: true });
   const [file, ...args] = [...command(executable), ...testOptions(0), directory] as [string, ...string[]];
   // As a launch from the desktop, which has no console to leave.
-  const env = { ...process.env, ELECTRON_NO_ATTACH_CONSOLE: '1' };
-  const pid = elevated ? spawn(file, args, { stdio: 'ignore', env }).pid! : startOrdinary([file, ...args], env);
+  const env = { ...process.env, ELECTRON_NO_ATTACH_CONSOLE: '1', ELECTRON_ENABLE_LOGGING: 'file', ELECTRON_LOG_FILE: elevated ? `${log}.elevated` : log };
+  let pid: number;
+  if (elevated) pid = spawn(file, args, { stdio: 'ignore', env }).pid!;
+  else ({ pid, state: lastOrdinary } = startOrdinary([file, ...args], env));
   started.add(pid);
   return pid;
 }
@@ -74,16 +79,23 @@ async function opened(elevated: boolean): Promise<{ app: App; pid: number }> {
   return { app, pid };
 }
 
-/** The message box that a process shows. */
-async function box(pid: number, what: string): Promise<number> {
+/** The message boxes on the screen, each with the process that shows it. */
+function boxes(): [window: number, owner: number][] {
   const className = Buffer.from('#32770\0', 'utf16le');
+  const owner = new Uint32Array(1);
+  const found: [number, number][] = [];
+  for (let at = user32.FindWindowExW(null, null, className, null); at; at = user32.FindWindowExW(null, at, className, null)) {
+    user32.GetWindowThreadProcessId(at, owner);
+    if (user32.IsWindowVisible(at)) found.push([at as number, owner[0]!]);
+  }
+  return found;
+}
+
+async function box(pid: number, what: string): Promise<number> {
   return within(45, what, (async () => {
     for (;;) {
-      const owner = new Uint32Array(1);
-      for (let at = user32.FindWindowExW(null, null, className, null); at; at = user32.FindWindowExW(null, at, className, null)) {
-        user32.GetWindowThreadProcessId(at, owner);
-        if (owner[0] === pid && user32.IsWindowVisible(at)) return at as number;
-      }
+      const found = boxes().find(([, owner]) => owner === pid);
+      if (found) return found[0];
       await Bun.sleep(100);
     }
   })());
@@ -128,6 +140,8 @@ try {
   saw('refused', 'a launch says that it cannot open when the instance does not answer, and leaves it alone');
 } catch (error) {
   console.error(`FAILED: ${error instanceof Error ? error.message : error}`);
+  console.error(`the last ordinary launch ${lastOrdinary()}; processes ${processes().join()}; message boxes of ${boxes().map(([, owner]) => owner).join()}`);
+  for (const file of [log, `${log}.elevated`]) if (existsSync(file)) console.error(`${file}:\n${readFileSync(file, 'utf8').slice(-3000)}`);
   process.exitCode = 1;
 }
 for (const pid of started) {

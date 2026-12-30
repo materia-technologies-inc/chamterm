@@ -9,17 +9,19 @@ const LUA_TOKEN = 4;
 const TOKEN_USER = 1, TOKEN_OWNER = 4, TOKEN_DEFAULT_DACL = 6, TOKEN_INTEGRITY_LEVEL = 25;
 const SE_GROUP_INTEGRITY = 0x20;
 const CREATE_UNICODE_ENVIRONMENT = 0x400;
+const STILL_ACTIVE = 259;
 
 const wide = (text: string) => Buffer.from(`${text}\0`, 'utf16le');
 /** Holds one pointer, or two numbers of 32 bits. */
 const cell = (...values: (number | bigint)[]) => BigUint64Array.from(values.length ? values.map(BigInt) : [0n]);
 
-/** Gives the process id. The program has no console, and `env` is its whole environment. */
-export function startOrdinary(command: string[], env: Record<string, string | undefined>): number {
+/** Gives the process id, and what tells whether it runs or how it ended. The program has no console, and `env` is its whole environment. */
+export function startOrdinary(command: string[], env: Record<string, string | undefined>): { pid: number; state(): string } {
   const { symbols: kernel32 } = dlopen('kernel32.dll', {
     GetCurrentProcess: { args: [], returns: 'ptr' },
     GetLastError: { args: [], returns: 'u32' },
     CloseHandle: { args: ['u64'], returns: 'bool' },
+    GetExitCodeProcess: { args: ['u64', 'ptr'], returns: 'bool' },
   });
   const { symbols: advapi32 } = dlopen('advapi32.dll', {
     OpenProcessToken: { args: ['ptr', 'u32', 'ptr'], returns: 'bool' },
@@ -62,6 +64,11 @@ export function startOrdinary(command: string[], env: Record<string, string | un
   const line = wide(command.map((part) => `"${part}"`).join(' '));
   const block = wide(Object.entries(env).flatMap(([name, value]) => value === undefined ? [] : [`${name}=${value}\0`]).join(''));
   done(advapi32.CreateProcessAsUserW(token[0]!, null, ptr(line), null, null, false, CREATE_UNICODE_ENVIRONMENT, block, null, startup, started), 'CreateProcessAsUser');
-  for (const handle of [started[0]!, started[1]!, token[0]!, own[0]!]) kernel32.CloseHandle(handle);
-  return Number(started[2]! & 0xffffffffn);
+  for (const handle of [started[1]!, token[0]!, own[0]!]) kernel32.CloseHandle(handle);
+  const state = () => {
+    const code = new Uint32Array(1);
+    kernel32.GetExitCodeProcess(started[0]!, code);
+    return code[0] === STILL_ACTIVE ? 'runs' : `ended with code 0x${code[0]!.toString(16)}`;
+  };
+  return { pid: Number(started[2]! & 0xffffffffn), state };
 }
