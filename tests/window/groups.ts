@@ -50,6 +50,7 @@ const processId = async (app: App) => {
 async function openMenu(app: App, selector: string, button: 'left' | 'right' = 'left'): Promise<void> {
   await app.click(selector, button);
   await app.waitFor('the menu\'s name field', `document.activeElement === document.querySelector('.menu cw-text-field')`);
+  assert.deepEqual(await app.evaluate(`(({ scrollWidth, clientWidth, scrollHeight, clientHeight }) => [scrollWidth - clientWidth, scrollHeight - clientHeight])(document.querySelector('.menu'))`), [0, 0], 'the menu scrolls');
 }
 
 /** Types into the name field of the open menu, over what it has, and closes the menu with Enter. */

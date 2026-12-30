@@ -259,6 +259,8 @@ section[data-group].drop {
 
 .menu cw-text-field {
   width: 100%;
+  /* As in a tab, Chameleon's invisible layer is wider than the field, and the menu would scroll to it. */
+  overflow-x: clip;
 }
 
 .colors {
