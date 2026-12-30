@@ -65,8 +65,8 @@ jobs:
         run: |
           $setup = Get-ChildItem release -Filter '*Setup*.exe' | Select-Object -First 1
           Start-Process -Wait $setup.FullName -ArgumentList '/S'
-          # As a shell opened now has it.
-          $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+          # What a shell opened now has, behind the runner's own.
+          $env:Path += ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
           $found = (Get-Command chamterm).Source
           if ($found -ne "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe") { throw "chamterm on PATH is $found" }
           bun tests/window/check.ts "$env:LOCALAPPDATA\Programs\chamterm\ChamTerm.exe"
