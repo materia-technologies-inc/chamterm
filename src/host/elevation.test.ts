@@ -1,13 +1,24 @@
-import { expect, test } from 'bun:test';
-import { answerAt, type Answer, awaitAnswer, question, refusal, respond } from './elevation.ts';
+import { afterAll, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { type Answer, askInstance, listen, question, readNotice, refusal } from './elevation.ts';
 
-test('an instance asks about a launch only when one of the two runs as administrator and the other does not', () => {
-  for (const elevated of [true, false]) {
-    expect(respond({ elevated }, { elevated, ending: false })).toBe('show');
-    expect(respond({ elevated }, { elevated, ending: true })).toBe('succeed');
-    expect(respond({ elevated }, { elevated: !elevated, ending: false })).toBe('ask');
-    expect(respond({ elevated }, { elevated: !elevated, ending: true })).toBe('close');
-  }
+const folder = mkdtempSync(join(tmpdir(), 'chamterm-elevation-'));
+afterAll(() => rmSync(folder, { recursive: true, force: true }));
+
+test('a notice that names anything but a pipe of ChamTerm on this machine is none', () => {
+  const file = join(folder, 'notice.json');
+  const read = (text: string) => {
+    writeFileSync(file, text);
+    return readNotice(file);
+  };
+  const pipe = '\\\\.\\pipe\\chamterm-0b0b0b0b-0000-4000-8000-000000000000';
+  expect(read(JSON.stringify({ pipe, elevated: true }))).toEqual({ pipe, elevated: true });
+  expect(read(JSON.stringify({ pipe: pipe.replace('.', 'server'), elevated: true }))).toBeNull();
+  expect(read(JSON.stringify({ pipe }))).toBeNull();
+  expect(read('{')).toBeNull();
+  expect(readNotice(join(folder, 'none.json'))).toBeNull();
 });
 
 test('the question names the directory, the rights and the programs that end', () => {
@@ -30,23 +41,21 @@ test('a refusal says why, and speaks of an administrator only to one', () => {
 // The pipes of Windows.
 if (process.platform === 'win32') {
   const LONG = { answer: 60_000, end: 60_000 };
-  /** What a launch does after the answers of an instance, which then ends when it is told to. */
+  let count = 0;
+  const newFile = () => join(folder, `instance ${++count}.json`);
+
+  /** A process that answers as an administrator's instance, so that its end closes the pipe. It ends after the last one if told. */
+  function instance(file: string, answers: Answer[], ends: boolean) {
+    return Bun.spawn([process.execPath, '-e', `
+      const { listen } = await import(${JSON.stringify(`${import.meta.dir}/elevation.ts`)});
+      listen(${JSON.stringify(file)}, true, (_, answer) => { for (const each of ${JSON.stringify(answers)}) answer(each); if (${ends}) setImmediate(() => process.exit()); });`]);
+  }
   async function after(answers: Answer[], ends: boolean, limits = LONG) {
-    const { pipe, outcome } = awaitAnswer(limits);
-    // A process of its own, so that its end closes the pipe as that of an instance does.
-    const instance = Bun.spawn([process.execPath, '-e', `
-      const { answerAt } = await import(${JSON.stringify(`${import.meta.dir}/elevation.ts`)});
-      const answer = answerAt(${JSON.stringify(pipe)});
-      for (const each of ${JSON.stringify(answers)}) answer(each);
-      process.stdin.on('data', () => process.exit()); console.log('said');`], { stdin: 'pipe', stdout: 'pipe' });
-    await instance.stdout.getReader().read();
-    if (ends) {
-      instance.stdin.write('end\n');
-      instance.stdin.flush();
-    }
-    const what = await outcome;
-    instance.kill();
-    await instance.exited;
+    const file = newFile();
+    const process = instance(file, answers, ends);
+    const what = await askInstance(file, false, false, limits);
+    process.kill();
+    await process.exited;
     return what;
   }
 
@@ -55,11 +64,8 @@ if (process.platform === 'win32') {
     expect(await after(['asks', 'stays'], false)).toBe('end');
   });
 
-  test('a launch opens once the instance that closes has ended', async () => {
+  test('a launch opens once the instance has ended, after it said so or while it asked', async () => {
     expect(await after(['asks', 'closes'], true)).toBe('open');
-  });
-
-  test('a launch opens when the instance ends while it asks', async () => {
     expect(await after(['asks'], true)).toBe('open');
   });
 
@@ -67,18 +73,36 @@ if (process.platform === 'win32') {
     expect(await after(['closes'], false, { answer: 60_000, end: 50 })).toBe('does not close');
   });
 
-  test('a launch does not open when no instance answers, and waits for as long as one asks', async () => {
-    expect(await awaitAnswer({ answer: 50, end: 60_000 }).outcome).toBe('no answer');
-    const { pipe, outcome } = awaitAnswer({ answer: 400, end: 60_000 });
-    const answer = answerAt(pipe);
-    answer('asks');
-    // Until the time to answer is over, and more.
-    await awaitAnswer({ answer: 500, end: 60_000 }).outcome;
-    answer('stays');
-    expect(await outcome).toBe('end');
+  test('a launch with the same rights asks nothing', async () => {
+    const file = newFile();
+    let asked = false;
+    const server = listen(file, true, () => { asked = true; });
+    expect(await askInstance(file, true, false, LONG)).toBe('end');
+    expect(asked).toBe(false);
+    server.close();
   });
 
-  test('an instance connects to no pipe but a launch\'s', () => {
-    expect(() => answerAt('\\\\server\\pipe\\chamterm-0')('asks')).not.toThrow();
+  test('a launch waits for as long as the instance asks, and says whether the layout is to be forgotten', async () => {
+    const file = newFile();
+    const { promise, resolve } = Promise.withResolvers<[boolean, (answer: Answer) => void]>();
+    const server = listen(file, false, (...request) => resolve(request));
+    const outcome = askInstance(file, true, true, { answer: 400, end: 60_000 });
+    const [forgetLayout, answer] = await promise;
+    expect(forgetLayout).toBe(true);
+    answer('asks');
+    // Until the time to answer is over, and more.
+    expect(await askInstance(newFile(), true, false, { answer: 500, end: 60_000 })).toBe('no answer');
+    answer('stays');
+    expect(await outcome).toBe('end');
+    server.close();
+  });
+
+  test('a launch finds an instance that starts a moment after it, behind the notice of one that is gone', async () => {
+    const file = newFile();
+    writeFileSync(file, JSON.stringify({ pipe: '\\\\.\\pipe\\chamterm-0b0b0b0b-0000-4000-8000-000000000000', elevated: true }));
+    const outcome = askInstance(file, false, false, LONG);
+    const process = instance(file, ['asks'], true);
+    expect(await outcome).toBe('open');
+    await process.exited;
   });
 }

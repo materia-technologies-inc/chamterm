@@ -1,9 +1,9 @@
 import { app, dialog } from 'electron';
 import { hasConsole, startedFromDesktop } from './desktop.ts';
 import { startDetached } from './detach.ts';
-import { answerAt, awaitAnswer, question, refusal, respond } from './elevation.ts';
+import { type Answer, askInstance, listen, question, refusal } from './elevation.ts';
 import { APP_ID } from './identity.ts';
-import { claimDirectory, type HandedOver, isElevated, layoutPath, useNoDirectory } from './instance.ts';
+import { claimDirectory, type HandedOver, isElevated, layoutPath, noticePath, useNoDirectory } from './instance.ts';
 import { directoryAt, type Launch, LaunchError, parseLaunch } from './launch.ts';
 import { forgetLayout } from '../shell/layout.ts';
 import { serveClipboard } from './clipboard.ts';
@@ -46,8 +46,9 @@ async function pickAndStart(launch: Launch): Promise<void> {
 /** The window of this instance, once it is open. */
 let instance: Awaited<ReturnType<typeof openWindow>> | undefined;
 
-/** Ends this launch as the instance in its directory says, or starts ChamTerm again there once that one has closed. */
-async function followInstance(launch: Launch, directory: string, elevated: boolean, { outcome }: ReturnType<typeof awaitAnswer>): Promise<void> {
+/** Ends this launch for the instance in its directory, or starts ChamTerm again there once that one has closed for it. */
+async function yieldTo(launch: Launch, directory: string, elevated: boolean): Promise<void> {
+  const outcome = askInstance(noticePath(), elevated, launch.forgetLayout);
   // The data folder is the other instance's.
   useNoDirectory();
   const what = await outcome;
@@ -60,12 +61,12 @@ async function followInstance(launch: Launch, directory: string, elevated: boole
 }
 
 /** Asks whether to close this instance for one that runs with other rights. */
-async function askToClose({ window, layout }: Awaited<ReturnType<typeof openWindow>>, directory: string, other: HandedOver): Promise<boolean> {
+async function askToClose({ window, layout }: Awaited<ReturnType<typeof openWindow>>, directory: string, elevated: boolean, forgetLayout: boolean): Promise<boolean> {
   bringToFront(window);
   const { response } = await dialog.showMessageBox(window, {
     type: 'question',
     title: 'ChamTerm',
-    ...question(directory, other.elevated, await runningPrograms(), !layout.forgotten && !other.forgetLayout),
+    ...question(directory, elevated, await runningPrograms(), !layout.forgotten && !forgetLayout),
     buttons: ['Close and reopen', 'Keep open'],
     defaultId: 1,
     cancelId: 1,
@@ -77,38 +78,36 @@ async function askToClose({ window, layout }: Awaited<ReturnType<typeof openWind
 /** Opens the window on a directory, or brings the window that is open on it to the front. */
 async function openInstance(launch: Launch, directory: string): Promise<void> {
   const elevated = isElevated();
-  const answer = process.platform === 'win32' ? awaitAnswer() : undefined;
-  if (!claimDirectory(directory, { args, forgetLayout: launch.forgetLayout, elevated, ...(answer ? { pipe: answer.pipe } : {}) })) {
-    return answer ? followInstance(launch, directory, elevated, answer) : app.exit(0);
+  if (!claimDirectory(directory, { args, forgetLayout: launch.forgetLayout, elevated })) {
+    return process.platform === 'win32' ? yieldTo(launch, directory, elevated) : app.exit(0);
   }
-  answer?.close();
   if (launch.forgetLayout) forgetLayout(layoutPath());
 
   let closed = false;
   let next: string[] | undefined;
-  let asking: Promise<boolean> | undefined;
-  app.on('second-instance', async (_event, _argv, _cwd, data) => {
+  app.on('second-instance', (_event, _argv, _cwd, data) => {
     const other = data as HandedOver;
-    const answer = other.pipe === undefined ? () => {} : answerAt(other.pipe);
-    const response = respond(other, { elevated, ending: closed });
-    if (response === 'close') return answer('closes');
-    if (response === 'ask') {
-      answer('asks');
-      const opened = await opening;
-      asking ??= askToClose(opened, directory, other).finally(() => { asking = undefined; });
-      // The window can also be closed while it asks.
-      if (!await asking && !closed) return answer('stays');
-      answer('closes');
-      return app.quit();
-    }
+    // It asks at the pipe.
+    if (other.elevated !== elevated) return;
     // Too late to show the window, while its shells still end: the launch gets an instance of its own after this one.
-    if (response === 'succeed') next = other.args;
+    if (closed) next = other.args;
     else if (instance) {
       if (other.forgetLayout) instance.layout.forget();
       bringToFront(instance.window);
     }
-    answer('stays');
   });
+  let asking: Promise<boolean> | undefined;
+  async function asked(forgetLayout: boolean, answer: (answer: Answer) => void): Promise<void> {
+    if (closed) return answer('closes');
+    answer('asks');
+    const opened = await opening;
+    asking ??= askToClose(opened, directory, !elevated, forgetLayout).finally(() => { asking = undefined; });
+    // The window can also be closed while it asks.
+    if (!await asking && !closed) return answer('stays');
+    answer('closes');
+    app.quit();
+  }
+  if (process.platform === 'win32') listen(noticePath(), elevated, (...request) => void asked(...request));
   app.on('window-all-closed', () => { closed = true; });
   app.on('quit', () => {
     if (!next) return;

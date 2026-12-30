@@ -49,14 +49,17 @@ function oneAtATime<T>(folder: string, request: () => T): T {
   }
 }
 
-/** What a launch tells the instance that has its directory. On Windows it waits at the pipe for an answer. */
-export type HandedOver = { args: string[]; forgetLayout: boolean; elevated: boolean; pipe?: string };
+/** What a launch tells the instance that has its directory. */
+export type HandedOver = { args: string[]; forgetLayout: boolean; elevated: boolean };
 
 /** Whether this process runs as administrator, on Windows. */
 export const isElevated = () => process.platform === 'win32' && app.getAppMetrics().some(({ type, integrityLevel }) => type === 'Browser' && integrityLevel === 'high');
 
 /** Where the layout is saved that the next instance here comes back with. Call it once the directory is claimed. */
 export const layoutPath = () => join(app.getPath('userData'), 'layout.json');
+
+/** Where an instance on Windows says which rights it has, and where a launch with others can ask it. */
+export const noticePath = () => join(app.getPath('userData'), 'instance.json');
 
 /**
  * Takes a directory for this instance. False when another instance has it, which is then told: it hears
