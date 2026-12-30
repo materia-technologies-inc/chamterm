@@ -144,7 +144,7 @@ try {
     void instance.evaluate('window.close()').catch(() => {});
     await within(15, 'a window to close', instance.exited);
   }
-  await within(15, 'every instance to end', Promise.all([a.ended, winner.ended, ...(windows ? [gone(b.pid)] : [])]));
+  await within(15, 'every instance to end', Promise.all([a.ended, winner.ended, ...(windows ? [b.ended] : [])]));
   assert.equal(started.size, 0, 'instances still running');
 } catch (error) {
   console.error(`FAILED: ${error instanceof Error ? error.message : error}`);
