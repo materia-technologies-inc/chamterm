@@ -38,7 +38,7 @@ test('the median', () => {
   expect(median([10, 2, 4, 100])).toBe(7);
 });
 
-test('Linux: the parent stands behind a name that can hold anything, and only private memory counts', () => {
+test('Linux: the parent stands behind a name that can hold anything, and only private memory that was written counts', () => {
   const smaps = '5581a000-7ffd0000 ---p 00000000 00:00 0 [rollup]\nRss: 9000 kB\nShared_Clean: 5000 kB\nPrivate_Clean: 100 kB\nPrivate_Dirty: 200 kB\n';
-  expect(parseLinux(7, '/opt/ChamTerm/chamterm', '7 (a) S 1 (b) S 42 7 7 0 -1', smaps)).toEqual({ pid: 7, parent: 42, file: '/opt/ChamTerm/chamterm', bytes: 300 * 1024 });
+  expect(parseLinux(7, '/opt/ChamTerm/chamterm', '7 (a) S 1 (b) S 42 7 7 0 -1', smaps)).toEqual({ pid: 7, parent: 42, file: '/opt/ChamTerm/chamterm', bytes: 200 * 1024 });
 });

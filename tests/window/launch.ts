@@ -6,12 +6,12 @@
 import { dlopen } from 'bun:ffi';
 import { strict as assert } from 'node:assert';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawn as spawnInConsole } from 'node-pty';
 import { directoryKey } from '../../src/host/directory-key.ts';
-import { App, command, findPage, freePort, gone, newDirectory, temporary, testOptions, within } from './app.ts';
+import { App, command, findPage, freePort, gone, newDirectory, portIn, temporary, testOptions, within } from './app.ts';
 
 const executable = process.argv[2] && resolve(process.argv[2]);
 const windows = process.platform === 'win32';
@@ -108,6 +108,25 @@ async function shellCommand(script: string): Promise<void> {
   saw('command', 'bin/chamterm starts ChamTerm, returns to the shell, and reports a missing directory');
 }
 
+/** An AppImage is its own command. A shell in it gets nothing of the image's own environment. */
+async function shellInImage(): Promise<void> {
+  const app = await App.start(executable, [], directory);
+  await shellDirectory(app);
+  // ChamTerm itself has it, or this would prove nothing.
+  const inImage = readdirSync('/proc').filter((id) => /^\d+$/.test(id)).some((id) => {
+    try {
+      return readFileSync(`/proc/${id}/environ`, 'utf8').split('\0').includes(`APPIMAGE=${executable}`);
+    } catch {
+      return false; // It has ended, or is another user's.
+    }
+  });
+  assert.ok(inImage, 'no process has the environment of the image');
+  await app.type('echo "image:$APPIMAGE$APPDIR:$(env | grep -c /tmp/.mount_):"');
+  assert.equal((await app.until('the shell to show its environment', /^image:(.*):$/m))[1], ':0');
+  await close(app);
+  saw('image', 'a shell in the AppImage has the environment that ChamTerm was started with');
+}
+
 const PICKER = 'Open a directory in ChamTerm';
 
 /** Starts ChamTerm on Windows as Explorer does, without a console, and gives its process id. */
@@ -174,7 +193,7 @@ async function fromDesktopOnWindows(): Promise<void> {
         const file = join(temporary, 'data', 'instances', directoryKey(homedir()), 'DevToolsActivePort');
         const port = await within(30, 'the instance that the picker started', (async () => {
           for (;;) {
-            const written = existsSync(file) && readFileSync(file, 'utf8').split('\n')[0];
+            const written = portIn(file);
             if (written) return written;
             await Bun.sleep(50);
           }
@@ -236,6 +255,7 @@ try {
   await fromShell();
   await wrongPath();
   if (windows) await outlivesConsole();
+  else if (executable?.endsWith('.AppImage')) await shellInImage();
   else if (script) {
     assert.ok(existsSync(script), `${script} is missing`);
     await shellCommand(script);

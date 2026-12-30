@@ -1,7 +1,7 @@
 // Starts ChamTerm and drives its page through the Chrome DevTools Protocol, for the checks in a real window.
 import { dlopen } from 'bun:ffi';
 import { type ChildProcess, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -247,6 +247,17 @@ export async function findPage(port: string | number): Promise<string | undefine
   const answer = await fetch(`http://127.0.0.1:${port}/json`, { signal: AbortSignal.timeout(5000) }).then((response) => response.json()).catch(() => null);
   const targets = (answer ?? []) as { type: string; url: string; webSocketDebuggerUrl: string }[];
   return targets.find(({ type, url }) => type === 'page' && url.startsWith('file:'))?.webSocketDebuggerUrl;
+}
+
+/** The port that Chromium took and wrote in this file; undefined while it has not, or is still writing. */
+export function portIn(file: string): string | undefined {
+  try {
+    return /^\d+(?=\n)/.exec(readFileSync(file, 'utf8'))?.[0];
+  } catch (error) {
+    // Windows refuses to open a file that another program is writing.
+    if (['ENOENT', 'EBUSY', 'EPERM', 'EACCES'].includes((error as NodeJS.ErrnoException).code!)) return undefined;
+    throw error;
+  }
 }
 
 /** A port that nothing listens on. */

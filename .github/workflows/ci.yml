@@ -129,7 +129,7 @@ jobs:
 
       - name: Measure (Linux)
         if: ${{ !cancelled() && runner.os == 'Linux' }}
-        run: xvfb-run bun tests/measure/measure.ts --quick /opt/ChamTerm/chamterm release/*.deb
+        run: xvfb-run bun tests/measure/measure.ts /opt/ChamTerm/chamterm release/*.deb
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

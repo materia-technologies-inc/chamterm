@@ -39,10 +39,13 @@ export function parseMac(ps: string, top: string): Process[] {
     ({ pid: Number(pid), parent: Number(parent), file: file!.trim(), bytes: memory.get(Number(pid)) ?? 0 }));
 }
 
-/** Reads a process on Linux: its parent from `stat`, whose second field can hold anything, and its private memory from `smaps_rollup`. */
+/**
+ * Reads a process on Linux: its parent from `stat`, whose second field can hold anything, and its memory from
+ * `smaps_rollup`: what only it uses and has written. What it has not is its program's files, which every instance shares.
+ */
 export function parseLinux(pid: number, file: string, stat: string, smaps: string): Process {
-  const private_ = [...smaps.matchAll(/^Private_(?:Clean|Dirty):\s+(\d+) kB$/gm)].reduce((sum, [, kb]) => sum + Number(kb) * 1024, 0);
-  return { pid, parent: Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[1]), file, bytes: private_ };
+  const written = Number(/^Private_Dirty:\s+(\d+) kB$/m.exec(smaps)?.[1] ?? 0);
+  return { pid, parent: Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[1]), file, bytes: written * 1024 };
 }
 
 function linuxProcesses(): Process[] {
@@ -59,7 +62,7 @@ function linuxProcesses(): Process[] {
 
 /**
  * Every process, with the memory only it uses: what Task Manager shows on Windows (the private working set), what Activity
- * Monitor shows on macOS (the footprint), and the private memory on Linux.
+ * Monitor shows on macOS (the footprint), and the private memory it has written on Linux.
  */
 export function processes(): Process[] {
   if (process.platform === 'darwin') return parseMac(run('ps', ['-axo', 'pid=,ppid=,comm=']), run('top', ['-l', '1', '-stats', 'pid,mem']));

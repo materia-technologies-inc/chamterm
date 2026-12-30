@@ -9,7 +9,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { directoryKey } from '../../src/host/directory-key.ts';
-import { administrator, App, command, gone, newDirectory, temporary, testOptions, within } from './app.ts';
+import { administrator, App, command, gone, newDirectory, portIn, temporary, testOptions, within } from './app.ts';
 import { startOrdinary } from './ordinary.ts';
 
 const executable = process.argv[2] && resolve(process.argv[2]);
@@ -63,7 +63,7 @@ function processes(): number[] {
 async function opened(elevated: boolean): Promise<{ app: App; pid: number }> {
   const port = await within(30, 'the instance to open', (async () => {
     for (;;) {
-      const written = existsSync(portFile) && /^\d+(?=\n)/.exec(readFileSync(portFile, 'utf8'))?.[0];
+      const written = portIn(portFile);
       if (written) return written;
       await Bun.sleep(50);
     }
