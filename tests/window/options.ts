@@ -103,6 +103,27 @@ try {
   await other.click('.menu .command:first-child');
   await other.waitFor('a second group', 'workspace.groups.list.length === 2');
   await other.waitFor('the shell chosen', `workspace.active.shell.name === ${JSON.stringify(shells[0]!.name)}`);
+
+  const box = (id: string) => `cw-checkbox[data-shell="${id}"]`;
+  const inMenu = async () => {
+    await other.click('.choose-shell');
+    await other.waitFor('the menu', `document.querySelector('.menu')`);
+    const labels = await other.evaluate<string[]>(`[...document.querySelectorAll('.menu .command:not(.check)')].map(({ textContent }) => textContent.trim())`);
+    await other.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await other.waitFor('the menu to close', `!document.querySelector('.menu')`);
+    return labels;
+  };
+  await app.waitFor('the default shell to stay', `document.querySelector('${box(last.id)}').disabled`);
+  await app.click(box(shells[0]!.id));
+  await other.waitFor('the hidden shell', 'workspace.options.hiddenShells.length === 1');
+  const offered = (all: typeof shells) => all.map(({ name }) => name === last.name ? `${name} (default)` : name);
+  assert.deepEqual(await inMenu(), offered(shells.slice(1)));
+  await picture(app, 'options-shells');
+  await app.click(box(shells[0]!.id));
+  await other.waitFor('the shell again', 'workspace.options.hiddenShells.length === 0');
+  assert.deepEqual(await inMenu(), offered(shells));
+  saw('hidden', `the menu leaves out ${shells[0]!.name} while its checkbox is off`);
+
   await app.evaluate(`chamterm.setConfig({ 'default-shell': 'nothing' })`);
   await app.waitFor('the notice', `/"nothing", which is not installed/.test(${NOTICE}.textContent)`);
   saw('shell', `the next terminal has ${last.name}, and the menu beside + starts ${shells[0]!.name} in a new group`);

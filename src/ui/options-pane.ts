@@ -5,7 +5,7 @@ import { GROUP_COLORS } from './group-colors.ts';
 import type { Shell } from './host.ts';
 import { icon } from './icons.ts';
 import { keyOf, KEYS, readKey } from './keys.ts';
-import { colorKey, type Colors, FONT_SIZES, groupColorText, type Options } from './options.ts';
+import { colorKey, type Colors, defaultShell, FONT_SIZES, groupColorText, offeredShells, type Options } from './options.ts';
 
 export type OptionsPaneEvents = {
   /** Sets keys of the config file; null takes one out, and its default counts again. */
@@ -23,8 +23,8 @@ export class OptionsPane {
 
   constructor(private readonly events: OptionsPaneEvents) {
     this.element.className = 'options';
-    const shell = this.select('Default shell', 'default-shell', ({ shell: id }, shells) => ({
-      items: shells.map(({ id: value, name }) => ({ value, name })), chosen: shells.some((each) => each.id === id) ? id : shells[0]?.id ?? '',
+    const shell = this.select('Default shell', 'default-shell', (options, shells) => ({
+      items: offeredShells(shells, options).map(({ id: value, name }) => ({ value, name })), chosen: defaultShell(shells, options)?.id ?? '',
     }));
     const font = this.field('Font', 'font-family', (options) => options.fontFamily || defaultFont(), (text) => text.trim() || defaultFont());
     // Emptied, it has the default one again.
@@ -37,6 +37,8 @@ export class OptionsPane {
     least.supportingText = 'A command that finishes sooner does not notify you. A program that waits for you does so at once.';
     this.element.append(
       shell, font, size, theme,
+      heading('Shells in the menu'),
+      this.shells(),
       heading('Group numbers'),
       this.flag('In the group list', 'group-numbers-in-list', (options) => options.numbersInList),
       this.flag('On the tabs', 'group-numbers-on-tabs', (options) => options.numbersOnTabs),
@@ -133,10 +135,37 @@ export class OptionsPane {
     box.setAttribute('aria-label', label);
     box.addEventListener('change', () => this.set(key, box.checked, of(this.defaults!)));
     this.followers.push((options) => { box.checked = of(options); });
-    const row = document.createElement('label');
-    row.className = 'flag';
-    row.append(box, label);
-    return row;
+    return flagRow(box, label);
+  }
+
+  /** A checkbox for each shell of this machine. That of the default one stays on. */
+  private shells(): HTMLElement {
+    const rows = document.createElement('div');
+    rows.className = 'shell-rows';
+    let made = '';
+    let hidden: readonly string[] = [];
+    this.followers.push((options, shells) => {
+      hidden = options.hiddenShells;
+      if (JSON.stringify(shells) !== made) {
+        made = JSON.stringify(shells);
+        rows.replaceChildren(...shells.map(({ id, name }) => {
+          const box = document.createElement('cw-checkbox') as CwCheckbox;
+          box.dataset.shell = id;
+          box.setAttribute('aria-label', name);
+          box.addEventListener('change', () => {
+            const others = hidden.filter((each) => each !== id);
+            this.set('hidden-shells', box.checked ? others : [...others, id], []);
+          });
+          return flagRow(box, name);
+        }));
+      }
+      const offered = offeredShells(shells, options);
+      for (const box of rows.querySelectorAll<CwCheckbox>('cw-checkbox')) {
+        box.checked = offered.some(({ id }) => id === box.dataset.shell);
+        box.disabled = box.dataset.shell === defaultShell(shells, options)?.id;
+      }
+    });
+    return rows;
   }
 
   private groupColors(): HTMLElement[] {
@@ -213,6 +242,13 @@ export class OptionsPane {
     button.addEventListener('click', () => this.events.set(Object.fromEntries(keys().map((key) => [key, null]))));
     return button;
   }
+}
+
+function flagRow(box: CwCheckbox, label: string): HTMLElement {
+  const row = document.createElement('label');
+  row.className = 'flag';
+  row.append(box, label);
+  return row;
 }
 
 function heading(label: string): HTMLElement {

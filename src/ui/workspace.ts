@@ -5,7 +5,7 @@ import type { Config, Host, Place, Shell, Start } from './host.ts';
 import { keyAction } from './keys.ts';
 import { confirm, openMenu } from './menu.ts';
 import { iconButton } from './icons.ts';
-import { type Options, readOptions } from './options.ts';
+import { defaultShell, offeredShells, type Options, readOptions } from './options.ts';
 import { OptionsPane } from './options-pane.ts';
 import { SideBar } from './side-bar.ts';
 import { TabBar } from './tab-bar.ts';
@@ -287,10 +287,10 @@ export class Workspace {
   /** The menu beside +, with the shells of this machine (requirements 6.5). */
   private async shellMenu(at: { x: number; y: number }): Promise<void> {
     this.shells = await this.host.shells();
-    const chosen = this.shells.find(({ id }) => id === this.options.shell) ?? this.shells[0];
+    const chosen = defaultShell(this.shells, this.options);
     let inNewGroup = false;
     openMenu('New terminal', at, [
-      ...this.shells.map((shell) => ({
+      ...offeredShells(this.shells, this.options).map((shell) => ({
         label: shell === chosen ? `${shell.name} (default)` : shell.name,
         run: () => { if (inNewGroup) void this.openGroup(shell.id); else this.open(undefined, shell.id); },
       })),

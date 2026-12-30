@@ -39,6 +39,13 @@ async function expectShown(app: App, terminals: number[][], active: number): Pro
   assert.equal(seen.selected, terminals.flat().indexOf(active), 'the selected tab');
   assert.equal(seen.visible, 1, 'the terminals in view');
   assert.ok(seen.focused, 'the selected terminal does not have the keyboard');
+  // Else the bar scrolls with room for every tab, and cuts the first one.
+  const [reach, end] = await app.evaluate<[number, number]>(`(() => {
+    const bar = document.querySelector('cw-tabs').tabsScrollerElement;
+    const { right } = document.querySelector('cw-secondary-tab:last-of-type').getBoundingClientRect();
+    return [bar.scrollWidth, Math.max(bar.clientWidth, right - bar.getBoundingClientRect().left + bar.scrollLeft)];
+  })()`);
+  assert.ok(reach <= end + 1, `the tab bar scrolls ${reach - end} px beyond the last tab`);
   const group = terminals.findIndex((ids) => ids.includes(active)) + 1;
   assert.equal(seen.title, `${TITLE}${newDirectory('work')}${group > 1 ? ` (${group})` : ''}`);
   return seen;

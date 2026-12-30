@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { DARK, LIGHT } from './colors.ts';
 import { GROUP_COLORS } from './group-colors.ts';
 import { KEYS } from './keys.ts';
-import { colorKey, groupColorText, readOptions } from './options.ts';
+import { colorKey, groupColorText, offeredShells, readOptions } from './options.ts';
 
 const read = (values: Record<string, unknown>, platform: 'win32' | 'darwin' = 'win32') => readOptions(values, platform);
 const DOCUMENT = await Bun.file(`${import.meta.dir}/../../docs/dev/configuration.md`).text();
@@ -12,7 +12,7 @@ test('without a config file every option has its default', () => {
   expect(problems).toEqual([]);
   const { keys, bindings, ...rest } = options;
   expect(rest).toEqual({
-    shell: '', fontFamily: '', fontSize: 14, theme: 'system', colors: { light: LIGHT, dark: DARK }, groupColors: GROUP_COLORS,
+    shell: '', hiddenShells: [], fontFamily: '', fontSize: 14, theme: 'system', colors: { light: LIGHT, dark: DARK }, groupColors: GROUP_COLORS,
     numbersInList: false, numbersOnTabs: false, notifications: true, notifyAfter: 10, checkForUpdates: false,
   });
   expect(bindings.size).toBe(KEYS.length);
@@ -23,6 +23,7 @@ test('without a config file every option has its default', () => {
 /** Each key with a value it takes, what that sets, and values it does not take. */
 const EACH: [string, unknown, (options: ReturnType<typeof read>['options']) => unknown, unknown, unknown[]][] = [
   ['default-shell', 'cmd', (options) => options.shell, 'cmd', [1, true]],
+  ['hidden-shells', ['cmd', 'wsl:runners'], (options) => options.hiddenShells, ['cmd', 'wsl:runners'], ['cmd', [1], true]],
   ['font-family', ' Fira Code ', (options) => options.fontFamily, 'Fira Code', [1]],
   ['font-size', 12.5, (options) => options.fontSize, 12.5, [5, 73, '12', Number.NaN]],
   ['theme', 'dark', (options) => options.theme, 'dark', ['Dark', 1]],
@@ -59,6 +60,16 @@ test('the document has no key that ChamTerm does not have, and the defaults that
   for (const [name, color] of Object.entries(LIGHT)) expect(DOCUMENT).toContain(`| \`${colorKey('light', name)}\` | \`"${color}"\` |`);
   for (const [name, color] of Object.entries(DARK)) expect(DOCUMENT).toContain(`| \`${colorKey('dark', name)}\` | \`"${color}"\` |`);
   for (const color of GROUP_COLORS) expect(DOCUMENT).toContain(`"${groupColorText(color)}"`);
+});
+
+test('a hidden shell is not offered, unless it is the default one', () => {
+  const shells = ['pwsh', 'cmd', 'wsl:runners'].map((id) => ({ id, name: id }));
+  const offered = (shell: string, hiddenShells: string[]) => offeredShells(shells, { shell, hiddenShells }).map(({ id }) => id);
+  expect(offered('', [])).toEqual(['pwsh', 'cmd', 'wsl:runners']);
+  expect(offered('', ['wsl:runners', 'gone'])).toEqual(['pwsh', 'cmd']);
+  expect(offered('cmd', ['pwsh', 'cmd', 'wsl:runners'])).toEqual(['cmd']);
+  // The default is not installed, so the first shell is it.
+  expect(offered('gone', ['pwsh', 'cmd'])).toEqual(['pwsh', 'wsl:runners']);
 });
 
 test('an unknown key is named, and changes nothing', () => {

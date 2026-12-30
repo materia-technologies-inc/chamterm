@@ -24,6 +24,7 @@ key-new-terminal = "ctrl+alt+t"
 | Key | Default | Meaning |
 | :-- | :------ | :------ |
 | `default-shell` | `""` | The shell of a new terminal, by its id: `pwsh`, `powershell`, `cmd` or `wsl:<distribution>` on Windows, and its path elsewhere, such as `/bin/zsh`. Empty is the first one found: PowerShell 7 or else Windows PowerShell, and the login shell elsewhere. |
+| `hidden-shells` | `[]` | The shells that the menu beside + leaves out, by their ids, such as `["cmd", "wsl:runners"]`. The default shell is always there. |
 | `font-family` | `""` | The font of the terminals, by its name. Empty is the first of Cascadia Mono, SF Mono, Menlo, Consolas, DejaVu Sans Mono and Liberation Mono that is there. |
 | `font-size` | `14` | The size of the font in pixels, from 6 to 72. |
 | `theme` | `"system"` | `"light"`, `"dark"`, or `"system"` for that of the operating system. |

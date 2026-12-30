@@ -313,6 +313,8 @@ cw-tabs {
 }
 
 cw-secondary-tab {
+  /* Chameleon's tab has an invisible layer wider than itself, to which the bar would scroll with room for every tab. */
+  overflow-x: clip;
   --ct-secondary-tab-container-height: 34px;
   --ct-secondary-tab-active-indicator-color: transparent;
   flex: 0 0 auto;
@@ -598,6 +600,11 @@ cw-secondary-tab.first-of-group:not(:first-child) {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.shell-rows {
+  display: grid;
+  gap: 12px;
 }
 
 .color-rows,

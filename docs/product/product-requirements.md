@@ -3,7 +3,7 @@ kind: requirements
 scope: product
 status: final
 confidence: high
-version: '1.4'
+version: '1.5'
 created: 2026-12-09
 updated: 2026-12-30
 last-reviewed: 2026-12-09
@@ -102,6 +102,8 @@ This document says what ChamTerm does, not how it is built. The technology is ch
 * **A Default Shell:** One shell profile is the default, set in Options; out of the box it is PowerShell 7 where
   installed (else Windows PowerShell) on Windows, and the login shell on macOS and Linux. A new terminal starts the
   default unless the user picks another.
+* **Shells in the Menu** (Mark): Options lists the shells found, each with a checkbox that takes it out of the menu
+  beside `+`; all are in it at first. The default shell always is.
 * **Name:** A terminal has the name that the user gives it in its menu, else the title that its program sets, as Claude
   Code does with `/rename`, else the name of its shell (Mark).
 * **Working Directory:** A new terminal starts in the working directory of the terminal it was opened from, or the
@@ -202,7 +204,7 @@ This document says what ChamTerm does, not how it is built. The technology is ch
 ### 3.8 Options & CLI
 
 * **CLI Entry Point:** `chamterm [path]`, and `chamterm --forget-layout [path]` (3.1).
-* **Options:** The Options pane, in the side pane (Mark), sets the default shell, the font family and size, the theme and colors, the group
+* **Options:** The Options pane, in the side pane (Mark), sets the default shell, the shells in the menu, the font family and size, the theme and colors, the group
   palette, whether group numbers show in the group control and on the tabs, and the keys, and forgets the
   directory's saved layout.
 * **A Flat Config File:** Options are saved in `config.toml` in the platform config directory
@@ -423,6 +425,6 @@ Opened with a right-click in a terminal. With an image on the clipboard, Paste g
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2026-12-30 | 1.4     | Mark Stega & Claude | **The window title says when an instance runs as administrator** (Mark), in 3.1 |
+| 2026-12-30 | 1.5     | Mark Stega & Claude | **A shell can be taken out of the menu** (Mark), in 3.2 and 3.8: a WSL distribution may not be meant for a person<br><br>**The window title says when an instance runs as administrator** (Mark), in 3.1 |
 | 2026-12-29 | 1.3     | Mark Stega & Claude | **A split makes a tabbed group tiled, and a new terminal in a tiled group splits the selected one** (Mark), on the side with more room<br><br>**The keys for groups and splits are settled** (Mark), in 3.7<br><br>**The window title is `ChamTerm - <directory>`** (Mark), with the number of the selected group from the second on, instead of the active tab's label<br><br>**A terminal can be named by the user** (Mark), in its menu; without that, its program's title or its shell's name<br><br>**A second group of the same name gets ` (2)`** (Mark) |
 | 2026-12-09 | 1.0     | Mark Stega & Claude | **Frozen** (Mark): the requirements as drafted and decided through 2026-12-09, with no open questions. Earlier drafts are in Git history |

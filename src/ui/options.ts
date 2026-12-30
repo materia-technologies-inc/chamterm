@@ -1,7 +1,7 @@
 // What the config file can set (requirements 3.8), each key with its default. docs/dev/configuration.md describes them.
 import { DARK, LIGHT } from './colors.ts';
 import { GROUP_COLORS, type GroupColor } from './group-colors.ts';
-import type { Host } from './host.ts';
+import type { Host, Shell } from './host.ts';
 import { type Bindings, defaultKey, KEYS, readKey } from './keys.ts';
 
 export type Theme = 'system' | 'light' | 'dark';
@@ -10,6 +10,8 @@ export type Colors = Record<keyof typeof LIGHT, string>;
 export type Options = {
   /** The id of a shell; empty for the first one found. */
   shell: string;
+  /** The ids of the shells that the menu beside + leaves out. */
+  hiddenShells: readonly string[];
   /** Empty for ChamTerm's own choice. */
   fontFamily: string;
   fontSize: number;
@@ -26,6 +28,13 @@ export type Options = {
   keys: Record<string, string>;
   bindings: Bindings;
 };
+
+/** The shell that a new terminal gets; undefined while none is known. */
+export const defaultShell = (shells: readonly Shell[], { shell }: Pick<Options, 'shell'>) => shells.find(({ id }) => id === shell) ?? shells[0];
+
+/** The shells to choose from: those not hidden, and the default one in any case. */
+export const offeredShells = (shells: readonly Shell[], options: Pick<Options, 'shell' | 'hiddenShells'>): Shell[] =>
+  shells.filter((shell) => shell === defaultShell(shells, options) || !options.hiddenShells.includes(shell.id));
 
 export const FONT_SIZES = { least: 6, most: 72 };
 export const COLOR = /^#[0-9a-f]{6}$/i;
@@ -74,6 +83,7 @@ export function readOptions(values: Record<string, unknown>, platform: Host['pla
 
   const options: Options = {
     shell: text('default-shell', 'the id of a shell, as text'),
+    hiddenShells: take<readonly string[]>('hidden-shells', [], 'a list of the ids of shells, such as ["cmd"]', (value) => Array.isArray(value) && value.every((id) => typeof id === 'string') ? value : undefined),
     fontFamily: text('font-family', 'the name of a font, as text'),
     fontSize: number('font-size', 14, FONT_SIZES.least, FONT_SIZES.most),
     theme: take<Theme>('theme', 'system', '"system", "light" or "dark"', (value) => value === 'system' || value === 'light' || value === 'dark' ? value : undefined),
