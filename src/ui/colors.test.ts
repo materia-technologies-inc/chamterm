@@ -11,7 +11,12 @@ function contrast(one: string, other: string) {
   return (high + 0.05) / (low + 0.05);
 }
 
-test.each([['light', LIGHT], ['dark', DARK]])('every color in %s is readable on the background', (_, { background, cursorAccent: _cursorAccent, ...colors }) => {
+test.each([['light', LIGHT], ['dark', DARK]])('every color in %s is readable on the background', (_, { background, cursorAccent: _cursorAccent, selectionBackground: _selectionBackground, ...colors }) => {
   expect(Object.keys(colors).length).toBe(18);
   expect(Object.entries(colors).filter(([, color]) => contrast(color, background) < 4.5)).toEqual([]);
+});
+
+test.each([['light', LIGHT], ['dark', DARK]])('selected text in %s stands out from the background, and is readable', (_, { background, foreground, selectionBackground }) => {
+  expect(contrast(selectionBackground, background)).toBeGreaterThan(1.5);
+  expect(contrast(foreground, selectionBackground)).toBeGreaterThan(4.5);
 });

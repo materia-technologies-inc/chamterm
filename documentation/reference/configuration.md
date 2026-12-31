@@ -3,7 +3,7 @@ kind: reference
 scope: cross-cutting
 status: active
 confidence: high
-version: '1.0'
+version: '1.1'
 created: 2026-12-29
 updated: 2026-12-31
 last-reviewed: 2026-12-30
@@ -111,6 +111,7 @@ Each is written as `#rrggbb`. The first table counts while the theme is light, t
 | `light-foreground` | `"#1e1a20"` |
 | `light-cursor` | `"#1e1a20"` |
 | `light-cursor-accent` | `"#fff7ff"` |
+| `light-selection-background` | `"#a9c8f8"` |
 | `light-black` | `"#1f1f1f"` |
 | `light-red` | `"#b3261e"` |
 | `light-green` | `"#116b00"` |
@@ -134,6 +135,7 @@ Each is written as `#rrggbb`. The first table counts while the theme is light, t
 | `dark-foreground` | `"#e9e0eb"` |
 | `dark-cursor` | `"#e9e0eb"` |
 | `dark-cursor-accent` | `"#120b1a"` |
+| `dark-selection-background` | `"#3f5486"` |
 | `dark-black` | `"#858585"` |
 | `dark-red` | `"#f2777a"` |
 | `dark-green` | `"#8fd06a"` |
@@ -155,4 +157,4 @@ Each is written as `#rrggbb`. The first table counts while the theme is light, t
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2026-12-31 | 1.0     | Mark Stega & Claude | **Moved to `documentation/`** (Mark), the layout that the Materia repositories share, with a header and this change log. Earlier changes are in Git history |
+| 2026-12-31 | 1.1     | Mark Stega & Claude | **The color of selected text**, `light-selection-background` and `dark-selection-background`<br><br>**Moved to `documentation/`** (Mark), the layout that the Materia repositories share, with a header and this change log. Earlier changes are in Git history |
