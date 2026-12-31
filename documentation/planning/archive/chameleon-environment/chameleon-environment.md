@@ -1,18 +1,19 @@
----
+﻿---
 kind: plan
-scope: materia
+scope: cross-cutting
 status: superseded
+superseded-by: materia-baseline/README.md
 confidence: medium
-version: '1.4'
+version: '1.5'
 created: 2026-11-28
-updated: 2026-12-28
+updated: 2026-12-31
 last-reviewed: 2026-11-28
 owners:
   - Mark Stega
 open-questions: []
 blocked-on: null
 related:
-  - docs/product/build-test-deploy-plan.md
+  - documentation/planning/build-test-deploy-plan/build-test-deploy-plan.md
 tags:
   - toolchain
   - bootstrap
@@ -30,6 +31,7 @@ exact copy of one release in `materia-baseline/`.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
+| 2026-12-31 | 1.5     | Mark Stega & Claude | **Moved to `documentation/`** (Mark), the layout that the Materia repositories share, into its archive |
 | 2026-12-28 | 1.4     | Mark Stega & Claude | **Replaced by materia-baseline** (Mark), which holds the toolchain and more. The earlier text is in git |
 | 2026-12-10 | 1.3     | Mark Stega & Claude | **The change log is grouped by day** (Mark): one row per day, its entries newest first |
 | 2026-11-28 | 1.2     | Mark Stega & Claude | **ChamTerm copies chameleon's `toolchain.jsonc`** (Mark) until this repository serves it; the copy is deleted in Phase 3<br><br>**Named `chameleon-environment`, public, MIT** (Mark); the checkout is `~/.materia/chameleon-environment/` and a repository's version file `.chameleon-environment`<br><br>**The Bun conversion finishes in chameleon first** (Mark), as the first item of Phase 1; ChamTerm never uses Deno<br><br>**Both TypeScript pins are in the standard** (Mark) until TypeScript 7 works everywhere<br><br>**Outside contributors are offered the script with its caveat** (Mark), or the versions the pinned files name. No open questions remain<br><br>**Created**, in ChamTerm until the repository exists. **One Materia standard** (Mark): one `toolchain.jsonc` for every repository, because some tools exist once per machine; repositories declare the lowest standard they build with; their own steps run as a hook; Bun replaces Deno; a GitHub Action for CI; `rust-toolchain.toml` and its kind kept in a repository and checked against the standard. Four phases, four open questions |

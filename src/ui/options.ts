@@ -1,4 +1,4 @@
-// What the config file can set (requirements 3.8), each key with its default. docs/dev/configuration.md describes them.
+// What the config file can set (requirements 3.8), each key with its default. documentation/reference/configuration.md describes them.
 import { DARK, LIGHT } from './colors.ts';
 import { GROUP_COLORS, type GroupColor } from './group-colors.ts';
 import type { Host, Shell } from './host.ts';

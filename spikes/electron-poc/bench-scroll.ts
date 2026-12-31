@@ -1,4 +1,4 @@
-// The scroll benchmark (step 1.4 of docs/product/build-test-deploy-plan.md).
+// The scroll benchmark (step 1.4 of documentation/planning/build-test-deploy-plan/build-test-deploy-plan.md).
 //
 //   bun bench-scroll.ts [file]
 //

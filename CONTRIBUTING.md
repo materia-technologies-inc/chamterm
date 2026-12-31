@@ -7,13 +7,13 @@ ChamTerm is open source under the [MIT license](LICENSE). Contributions are welc
 - **You need your own Chameleon license.** ChamTerm's interface is built from
   [Chameleon](https://chameleonui.io)'s web components (`@materia-technologies-inc/chameleon-components-web` on npm), and building ChamTerm
   needs a license of your own.
-- **Read the requirements and the plan:** [product requirements](docs/product/product-requirements.md) and
-  [build, test and deploy plan](docs/product/build-test-deploy-plan.md). Work follows the plan's steps in order.
+- **Read the requirements and the plan:** [product requirements](documentation/reference/product-requirements.md) and
+  [build, test and deploy plan](documentation/planning/build-test-deploy-plan/build-test-deploy-plan.md). Work follows the plan's steps in order.
 - **Discuss larger changes in an issue first,** so that nobody builds something the requirements rule out.
 
 ## Toolchain
 
-ChamTerm is built on Electron (ADR 0001). [`docs/dev/building.md`](docs/dev/building.md) says how to
+ChamTerm is built on Electron (ADR 0001). [`documentation/runbook/building/building.md`](documentation/runbook/building/building.md) says how to
 build, run and check it.
 
 | Tool | Version | Pinned in |
@@ -35,7 +35,7 @@ Materia's own: it changes machine-wide defaults and removes other Rust toolchain
 - CI must be green on Windows and macOS.
 - Every test that guards a behavior must have been seen to fail once, against a broken version.
 - Write in en-US: prose, code, comments and commits.
-- A change to a document in `docs/` updates its front matter and adds a row to its change log.
+- A change to a document in `documentation/` updates its header and adds a row to its change log.
 
 ## Releases
 

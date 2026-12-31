@@ -5,10 +5,10 @@ such as Claude Code next to build and test sessions. Terminals are kept in named
 shown either as a tab per terminal or tiled together in one tab.
 
 **Status:** requirements and plan frozen; the product opens an empty window. ChamTerm is built on Electron
-([ADR 0001](docs/adr/0001-use-electron.md), 2026-12-26), chosen among three proofs of concept in `spikes/`:
+([ADR 0001](documentation/reference/decisions/0001-use-electron.md), 2026-12-26), chosen among three proofs of concept in `spikes/`:
 Electron, Electrobun, and two native clients. The first trial, on Tauri and Rust, was removed on 2026-12-09.
 
-**Next up:** step 1.17 of the [build, test and deploy plan](docs/product/build-test-deploy-plan.md).
+**Next up:** step 1.17 of the [build, test and deploy plan](documentation/planning/build-test-deploy-plan/build-test-deploy-plan.md).
 Phase 0 and steps 1.1, 1.2, 1.5 to 1.9, 1.12, 1.14 and 1.16 are done, and steps 1.3, 1.4, 1.10, 1.11, 1.13 and 1.15 but for their
 checks on Simon's Mac.
 
@@ -18,9 +18,9 @@ New to the repository, as a person or an agent? Read in this order:
 
 1. **[`CLAUDE.md`](CLAUDE.md):** the rules every agent follows before touching anything: how to work, names,
    branch permissions, testing and document conventions. People should read it too.
-2. **[Product requirements](docs/product/product-requirements.md):** what ChamTerm does, ending with wireframes
+2. **[Product requirements](documentation/reference/product-requirements.md):** what ChamTerm does, ending with wireframes
    (section 6).
-3. **[Build, test and deploy plan](docs/product/build-test-deploy-plan.md):** the order the work happens in.
+3. **[Build, test and deploy plan](documentation/planning/build-test-deploy-plan/build-test-deploy-plan.md):** the order the work happens in.
 4. **[`CONTRIBUTING.md`](CONTRIBUTING.md):** licensing, toolchain, pull requests and releases.
 
 ## The tree
@@ -60,14 +60,11 @@ New to the repository, as a person or an agent? Read in this order:
 │       ├── native-poc.yml     The same for the native clients spike
 │       ├── baseline.yml       Checks the copy of the baseline and the tool versions
 │       └── measure-mac.yml    Runs spikes/measure-mac.ts on a macOS runner, to prove the script
-├── docs/
-│   ├── product/            What to build and in what order
-│   │   ├── product-requirements.md
-│   │   └── build-test-deploy-plan.md
-│   ├── adr/                Architecture decision records, one per decision, never rewritten
-│   ├── design/             User-interface specifications and mockups (empty so far)
-│   ├── plans/              Plans beyond the main one
-│   └── dev/                Building, manual checks, configuration and installing
+├── documentation/          One directory for each kind of document
+│   ├── planning/           The build, test and deploy plan; plans that are over in archive/
+│   ├── reference/          The requirements and the configuration
+│   │   └── decisions/      Architecture decision records, one per decision, never rewritten
+│   └── runbook/            Building, installing and the manual checks
 └── spikes/                 Throwaway experiments, never shipped
     ├── electron-poc/       ChamTerm's terminal on Electron, xterm.js and node-pty
     ├── electrobun-poc/     The same terminal on Electrobun: the system web view and Bun's own PTY
@@ -75,18 +72,20 @@ New to the repository, as a person or an agent? Read in this order:
     └── measure-mac.ts      Builds and measures all three on a real Mac, into spikes/mac-results/
 ```
 
-### `docs/`
+### `documentation/`
 
 | Path | What it holds |
 | :--- | :------------ |
-| `docs/product/product-requirements.md` | The requirements: concepts, instances, terminals, tab groups, the nav bar, display modes, keys, options, non-functional requirements and wireframes. Frozen at 1.0 on 2026-12-09. |
-| `docs/product/build-test-deploy-plan.md` | The steps to build, test and release ChamTerm on Electron, from the spike. Frozen at 1.0 on 2026-12-28. |
-| `docs/adr/` | Decision records, one per decision, never rewritten or deleted. The first, 0001, chooses Electron. |
-| `docs/dev/building.md` | How to build, run, check and package ChamTerm. |
-| `docs/dev/manual-checks.md` | The checks a person runs on each operating system, against the spikes for now. |
+| `documentation/reference/product-requirements.md` | The requirements: concepts, instances, terminals, tab groups, the nav bar, display modes, keys, options, non-functional requirements and wireframes. Frozen at 1.0 on 2026-12-09. |
+| `documentation/planning/build-test-deploy-plan/build-test-deploy-plan.md` | The steps to build, test and release ChamTerm on Electron, from the spike. Frozen at 1.0 on 2026-12-28. |
+| `documentation/reference/decisions/` | Decision records, one per decision, never rewritten or deleted. The first, 0001, chooses Electron. |
+| `documentation/runbook/building/building.md` | How to build, run, check and package ChamTerm. |
+| `documentation/runbook/manual-checks/manual-checks.md` | The checks a person runs on each operating system, against ChamTerm itself. |
+| `documentation/runbook/installing/installing.md` | How to install ChamTerm, whose releases are not signed yet. |
+| `documentation/reference/configuration.md` | Every key in `config.toml`. |
 
-Every planning and requirements document carries YAML front matter (`kind`, `status`, `version`, `open-questions`
-and more) and ends with a change log, newest first. `CLAUDE.md` section 7 has the rules.
+Every document but a `README.md` carries a YAML header (`kind`, `status`, `version`, `open-questions` and more) and
+ends with a change log, newest first. `CLAUDE.md` section 7 has the rules.
 
 ### `spikes/electron-poc/`
 

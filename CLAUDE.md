@@ -4,7 +4,7 @@
 
 The agent rulebook for ChamTerm. The rules every Materia repository shares are imported above, and this file adds
 ChamTerm's. **It holds only what an agent must know before touching anything.** Rationale and
-detail live in `docs/`. Before adding a paragraph here, ask: *would an agent do the wrong thing without this, on a
+detail live in `documentation/`. Before adding a paragraph here, ask: *would an agent do the wrong thing without this, on a
 task it has not started yet?* If not, it belongs in a code comment or a document.
 
 ## 1. What ChamTerm is
@@ -12,12 +12,12 @@ task it has not started yet?* If not, it belongs in a code comment or a document
 A cross-platform terminal (Windows and macOS first, Linux later) for running CLI agents such as Claude Code next to
 build and test sessions, with its terminals organized into named, colored tab groups.
 
-- **What to build:** `docs/product/product-requirements.md`
-- **The order to build it in:** `docs/product/build-test-deploy-plan.md`. Work follows its steps, one at a time;
-  do not start a step whose predecessor is not done.
-- **The technology is Electron:** [ADR 0001](docs/adr/0001-use-electron.md), 2026-12-26 (Mark, after Simon's
-  review). `spikes/electron-poc` is the starting point; the other spikes stay as evidence. Product code goes
-  in `src/`, in the plan's three layers.
+- **What to build:** `documentation/reference/product-requirements.md`
+- **The order to build it in:** `documentation/planning/build-test-deploy-plan/build-test-deploy-plan.md`. Work
+  follows its steps, one at a time; do not start a step whose predecessor is not done.
+- **The technology is Electron:** [ADR 0001](documentation/reference/decisions/0001-use-electron.md), 2026-12-26 (Mark,
+  after Simon's review). `spikes/electron-poc` is the starting point; the other spikes stay as evidence. Product code
+  goes in `src/`, in the plan's three layers.
 - **The layout of the tree:** `README.md`.
 
 ## 2. How to work
@@ -77,8 +77,21 @@ The Electron spike's, run in `spikes/electron-poc/`; each other spike's `notes.m
 
 ## 7. Documents
 
-Planning and requirements documents in `docs/` carry YAML front matter (`kind`, `status`, `version`, `created`,
-`updated`, `owners`, `open-questions`, `related`) and end with a **Change Log** table, newest first:
+Documents live in `documentation/<directory>/`, which says their `kind`:
+
+| `kind` | Directory | What it is | Form |
+| :----- | :-------- | :--------- | :--- |
+| `plan` | `planning` | Work to be done, in steps | `<name>/<name>.md` |
+| `runbook` | `runbook` | A procedure that a person follows | `<name>/<name>.md` |
+| `reference` | `reference` | What is looked up: requirements, configuration, and decisions in `decisions/` | `<name>.md` |
+
+One that is over moves to `archive/` directly below its directory. Names are lower case, with hyphens. The files are
+UTF-8 **with a BOM**, and no formatter runs on them.
+
+Each document but a `README.md` carries a YAML header (`kind`, `scope: cross-cutting`, `status`, `confidence`,
+`version`, `created`, `updated`, `last-reviewed`, `owners`, `open-questions`, `related`, `tags`) and ends with a
+**Change Log** table, newest first. `status` is `draft`, `active`, `superseded` or `archived`; a superseded one names
+its successor in `superseded-by`.
 
 ```markdown
 | Date       | Version | Author              | Change  |
@@ -94,7 +107,7 @@ Any change to a document updates `updated`, raises `version`, and adds or extend
 session's git user, plus `& Claude` when AI-assisted. A decision records who made it, in parentheses.
 
 **Draft, then freeze.** A requirements or plan document is drafted and changed iteratively, each change a new
-version and change-log row, until Mark says to freeze it. Freezing sets `status: final`, `version: '1.0'`,
+version and change-log row, until Mark says to freeze it. Freezing sets `status: active`, `version: '1.0'`,
 `created` and `updated` to that day, empties `open-questions`, and replaces the change log with a single 1.0 row
 dated that day. The product requirements were frozen on 2026-12-09, and the build, test and deploy plan on 2026-12-28.
 

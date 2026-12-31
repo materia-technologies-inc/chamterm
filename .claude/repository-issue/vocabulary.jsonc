@@ -7,7 +7,7 @@
     "host": { "display": "Host", "description": "Electron and the system: windows, launch, links, notifications, updates (src/host)" },
     "build": { "display": "Build", "description": "Scripts, packaging, installers, releases and CI" },
     "testing": { "display": "Testing", "description": "The harnesses in tests/: terminal sessions, window checks, measuring" },
-    "docs": { "display": "Docs", "description": "docs/, README, CONTRIBUTING and CLAUDE.md" }
+    "docs": { "display": "Docs", "description": "documentation/, README, CONTRIBUTING and CLAUDE.md" }
   },
   // Who raised the issue, by GitHub login; the skill allows only lower case.
   "sources": {

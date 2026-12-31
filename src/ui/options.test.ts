@@ -5,7 +5,7 @@ import { KEYS } from './keys.ts';
 import { colorKey, groupColorText, offeredShells, readOptions } from './options.ts';
 
 const read = (values: Record<string, unknown>, platform: 'win32' | 'darwin' = 'win32') => readOptions(values, platform);
-const DOCUMENT = await Bun.file(`${import.meta.dir}/../../docs/dev/configuration.md`).text();
+const DOCUMENT = await Bun.file(`${import.meta.dir}/../../documentation/reference/configuration.md`).text();
 
 test('without a config file every option has its default', () => {
   const { options, problems } = read({});

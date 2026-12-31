@@ -15,7 +15,7 @@ export function configPath(platform: NodeJS.Platform = process.platform, env: Re
   return posix.join(base && posix.isAbsolute(base) ? base : posix.join(home, '.config'), 'chamterm', 'config.toml');
 }
 
-const HEADER = '# ChamTerm\'s options. Every key is described in docs/dev/configuration.md; one that is not here has its default.\n';
+const HEADER = '# ChamTerm\'s options. Every key is described in documentation/reference/configuration.md; one that is not here has its default.\n';
 
 /** The text of the file; empty when there is none. */
 function textAt(path: string): string {

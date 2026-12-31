@@ -1,10 +1,28 @@
+﻿---
+kind: runbook
+scope: cross-cutting
+status: active
+confidence: high
+version: '1.0'
+created: 2026-12-30
+updated: 2026-12-31
+last-reviewed: 2026-12-30
+owners:
+  - Mark Stega
+open-questions: []
+related:
+  - documentation/runbook/building/building.md
+tags:
+  - install
+---
+
 # Installing ChamTerm
 
 While ChamTerm is in preview, nothing is published: build it from a copy of the repository.
 
 ## From a copy of the repository
 
-Set the copy up as [`building.md`](building.md) says, its Chameleon license token included. Then run this in the copy, and again
+Set the copy up as [`building.md`](../building/building.md) says, its Chameleon license token included. Then run this in the copy, and again
 after each `git pull`:
 
 ```sh
@@ -61,3 +79,9 @@ To remove it, drag ChamTerm to the Trash and delete `/usr/local/bin/chamterm`.
 
 Options, and the layouts that come back, stay when ChamTerm is updated or removed. `configuration.md` says where the config
 file is.
+
+## Change Log
+
+| Date       | Version | Author              | Change  |
+| :--------- | :------ | :------------------ | :------ |
+| 2026-12-31 | 1.0     | Mark Stega & Claude | **Moved to `documentation/`** (Mark), the layout that the Materia repositories share, with a header and this change log. Earlier changes are in Git history |

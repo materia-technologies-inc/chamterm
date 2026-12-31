@@ -1,5 +1,5 @@
 # Builds and checks a release on the three systems, and leaves it on GitHub as a draft with the version in package.json.
-# Materia starts it, on main, and publishes the draft, which sets the tag (docs/dev/building.md, section 6).
+# Materia starts it, on main, and publishes the draft, which sets the tag (documentation/runbook/building/building.md, section 6).
 name: Release
 
 on:

@@ -1,3 +1,24 @@
+﻿---
+kind: runbook
+scope: cross-cutting
+status: active
+confidence: high
+version: '1.0'
+created: 2026-12-09
+updated: 2026-12-31
+last-reviewed: 2026-12-30
+owners:
+  - Mark Stega
+open-questions: []
+related:
+  - documentation/runbook/installing/installing.md
+  - CONTRIBUTING.md
+tags:
+  - build
+  - packaging
+  - release
+---
+
 # Building ChamTerm
 
 ## 1. The toolchain
@@ -14,7 +35,7 @@ Nothing else is needed on any operating system.
 ## 2. The Chameleon license token
 
 The build exchanges a Chameleon build token for a license grant and puts the grant into the page. Set your own token in
-`CHAMELEON_LICENSE_TOKEN` (see [`CONTRIBUTING.md`](../../CONTRIBUTING.md)); without one, the build stops. CI has Materia's as
+`CHAMELEON_LICENSE_TOKEN` (see [`CONTRIBUTING.md`](../../../CONTRIBUTING.md)); without one, the build stops. CI has Materia's as
 a secret. `dist/` and `release/` hold a live grant, so neither is committed.
 
 ## 3. Build and run
@@ -96,3 +117,9 @@ no way to open it.
 
 Each proof of concept in `spikes/` builds from its own directory; its `notes.md` says how. `spikes/measure-mac.ts`
 builds and measures all three on a Mac, into `spikes/mac-results/`: from `spikes/`, `bun measure-mac.ts`.
+
+## Change Log
+
+| Date       | Version | Author              | Change  |
+| :--------- | :------ | :------------------ | :------ |
+| 2026-12-31 | 1.0     | Mark Stega & Claude | **Moved to `documentation/`** (Mark), the layout that the Materia repositories share, with a header and this change log. Earlier changes are in Git history |

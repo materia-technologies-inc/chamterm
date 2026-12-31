@@ -1,3 +1,22 @@
+﻿---
+kind: reference
+scope: cross-cutting
+status: active
+confidence: high
+version: '1.0'
+created: 2026-12-26
+updated: 2026-12-31
+last-reviewed: 2026-12-26
+owners:
+  - Mark Stega
+open-questions: []
+related:
+  - documentation/planning/build-test-deploy-plan/build-test-deploy-plan.md
+tags:
+  - decision
+  - electron
+---
+
 # 0001. Build ChamTerm on Electron
 
 - **Status:** accepted
@@ -45,4 +64,10 @@ clients were the smallest and also passed everything, but mean two hosts and a t
 - **The shell is found where it is installed,** not on an inherited PATH: the spikes lost typed `€` when they started
   Windows PowerShell 5.1 in place of PowerShell 7.
 - **Tests** drive the app through the Chrome DevTools Protocol on both platforms, as the spike's `check.ts` does.
-- The plan (`docs/product/build-test-deploy-plan.md`) is rewritten for Electron next; product code waits for it.
+- The plan (`documentation/planning/build-test-deploy-plan/build-test-deploy-plan.md`) is rewritten for Electron next; product code waits for it.
+
+## Change Log
+
+| Date       | Version | Author              | Change  |
+| :--------- | :------ | :------------------ | :------ |
+| 2026-12-31 | 1.0     | Mark Stega & Claude | **Moved to `documentation/`** (Mark), the layout that the Materia repositories share, with a header and this change log. Earlier changes are in Git history |

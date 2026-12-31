@@ -1,5 +1,5 @@
 {
-  // The layers of docs/product/build-test-deploy-plan.md. tests/lint/layers.test.ts proves each rule on its fixtures.
+  // The layers of documentation/planning/build-test-deploy-plan/build-test-deploy-plan.md. tests/lint/layers.test.ts proves each rule on its fixtures.
   // An override replaces the rule rather than adding to it, so each layer names everything it may not import.
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc"],

@@ -1,4 +1,4 @@
-# Architecture decision records
+﻿# Architecture decision records
 
 One file per decision, numbered in order: `NNNN-short-title.md`. A record is never rewritten or deleted once
 accepted; a later record supersedes it and says so.

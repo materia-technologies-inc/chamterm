@@ -1,3 +1,22 @@
+﻿---
+kind: reference
+scope: cross-cutting
+status: active
+confidence: high
+version: '1.0'
+created: 2026-12-29
+updated: 2026-12-31
+last-reviewed: 2026-12-30
+owners:
+  - Mark Stega
+open-questions: []
+related:
+  - documentation/reference/product-requirements.md
+tags:
+  - configuration
+  - options
+---
+
 # Configuration
 
 ChamTerm's options are in one file, `config.toml`. The Options pane changes it, and has a link that opens it; it can be
@@ -131,3 +150,9 @@ Each is written as `#rrggbb`. The first table counts while the theme is light, t
 | `dark-bright-magenta` | `"#e8b0ff"` |
 | `dark-bright-cyan` | `"#8ff0f0"` |
 | `dark-bright-white` | `"#ffffff"` |
+
+## Change Log
+
+| Date       | Version | Author              | Change  |
+| :--------- | :------ | :------------------ | :------ |
+| 2026-12-31 | 1.0     | Mark Stega & Claude | **Moved to `documentation/`** (Mark), the layout that the Materia repositories share, with a header and this change log. Earlier changes are in Git history |
