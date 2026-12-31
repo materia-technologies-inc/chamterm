@@ -8,5 +8,10 @@
     "build": { "display": "Build", "description": "Scripts, packaging, installers, releases and CI" },
     "testing": { "display": "Testing", "description": "The harnesses in tests/: terminal sessions, window checks, measuring" },
     "docs": { "display": "Docs", "description": "docs/, README, CONTRIBUTING and CLAUDE.md" }
+  },
+  // Who raised the issue, by GitHub login; the skill allows only lower case.
+  "sources": {
+    "markstega": { "display": "MarkStega", "description": "Raised by Mark Stega" },
+    "simonziegler": { "display": "simonziegler", "description": "Raised by Simon Ziegler" }
   }
 }
