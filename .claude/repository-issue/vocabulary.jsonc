@@ -1,0 +1,12 @@
+{
+  // The parts of ChamTerm that a fix can land in. The first three are the layers of src/, with their unit tests.
+  // This repository is public, and so is everything here.
+  "areas": {
+    "ui": { "display": "UI", "description": "What the window shows: tabs, groups, tiles, terminal view, menus, Options (src/ui)" },
+    "shell": { "display": "Shell", "description": "Shells and their sessions, the configuration and the saved layout (src/shell)" },
+    "host": { "display": "Host", "description": "Electron and the system: windows, launch, links, notifications, updates (src/host)" },
+    "build": { "display": "Build", "description": "Scripts, packaging, installers, releases and CI" },
+    "testing": { "display": "Testing", "description": "The harnesses in tests/: terminal sessions, window checks, measuring" },
+    "docs": { "display": "Docs", "description": "docs/, README, CONTRIBUTING and CLAUDE.md" }
+  }
+}
