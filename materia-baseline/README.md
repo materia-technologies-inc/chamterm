@@ -9,6 +9,8 @@ in this repository's own files.
 | :--- | :--------- |
 | `guide/` | The style guide, starting with `30-style-guide.md` |
 | `rules/agents.md` | The rules for coding agents. Import it in `CLAUDE.md`: `@materia-baseline/rules/agents.md` |
+| `skills/repository-issue` | The skill that files GitHub issues. [Set it up](skills/repository-issue/references/setup.md) once in each repository |
+| `skills/style-review` | The skill that reviews a document against the style guide |
 | `toolchain.jsonc` | The one set of tool versions every Materia repository uses |
 | `startup.ps1`, `startup.sh` | Set up a machine and a checkout |
 | `actions/setup-tools` | Installs the pinned Bun, Node and PNPM on a CI runner |
@@ -21,6 +23,15 @@ bun materia-baseline/scripts/baseline.ts check --release   # the same, compared 
 bun materia-baseline/scripts/baseline.ts update            # move to the newest release
 bun materia-baseline/scripts/verify-pins.ts --apply        # then write the pins it moved into the repository's files
 ```
+
+## The skills
+
+Claude Code finds a skill only in `.claude/skills/`, so `update` also writes each skill's `SKILL.md` there, and `check`
+compares it. Commit both. The rest of a skill stays in this directory. What is particular to a repository goes in files of
+its own: `.claude/repository-issue/` for issues, and `.claude/style-review.md` for style reviews.
+
+**Coming from `1.0.0-preview.5` or older,** run `update` twice. The first run uses the older tool, which does not write
+the skills, and `check` fails until the second one has.
 
 ## Setting up a machine
 
@@ -44,6 +55,10 @@ bash materia-baseline/startup.sh      # macOS and Linux
 - **A CI runner that is kept between jobs** uses `startup.sh --ci`. It installs exactly the versions this copy pins,
   whatever the runner had, and leaves out the shell profiles and the repository's own steps. Proto versions unused for
   30 days are removed, except inside a job.
+- **Proto's plugins come from a new address.** Proto's makers renamed themselves, and Proto 0.64.0 still asks the old
+  one, which refuses downloads. The scripts write the new address into `~/.proto/.prototools`, which is enough to run the
+  tools in every checkout. `proto install`, `regen`, `clean` and `status` do not read it there: before running one
+  yourself, set `PROTO_BUILTIN_REGISTRY_NAMESPACE=titon`.
 - **Superseded .NET SDKs and Playwright browsers** are listed on macOS and Linux, and deleted only when
   `MATERIA_PRUNE_TOOLCHAINS` or the first line of `~/.materia/prune-toolchains` is `delete`; `off` skips the step.
 - **A repository's own steps** go in its `scripts/setup-repository.ts`, which runs last.

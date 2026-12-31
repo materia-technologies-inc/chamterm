@@ -24,8 +24,25 @@ type Pins = Pick<ToolchainConfig, 'bun' | 'dotnet' | 'node' | 'pnpm' | 'rust'>;
 
 const PINNED_FILE = /(?:^|\/)(?:\.node-version|\.nvmrc|rust-toolchain\.toml|package\.json|global\.json)$/;
 
-/** The `sdk.version` of a global.json, and what comes before it. Another `version` in the file is not the SDK's. */
-const SDK_VERSION = /("sdk"\s*:\s*\{[^{}]*?"version"\s*:\s*")([^"]*)/;
+/** The `sdk.version` of a global.json and where it starts, or null. The file may have comments and other versions. */
+function sdkVersion(text: string): { value: string; start: number } | null {
+  const objects: string[] = [];
+  let key = '';
+  let inValue = false;
+  for (const match of text.matchAll(/"((?:[^"\\]|\\.)*)"|\/\/.*|\/\*[\s\S]*?\*\/|[{}[\],:]/g)) {
+    const token = match[0];
+    if (token.startsWith('/')) continue;
+    if (token === '{' || token === '[') objects.push(key);
+    if (token === '}' || token === ']') objects.pop();
+    if (token.startsWith('"')) {
+      if (!inValue) key = match[1]!;
+      else if (key === 'version' && objects.length === 2 && objects[1] === 'sdk') return { value: match[1]!, start: match.index + 1 };
+    } else {
+      inValue = token === ':';
+    }
+  }
+  return null;
+}
 
 /** The pin for a .NET SDK: itself when it is pinned, else the last one pinned of its major, or null when none is. */
 function pinnedSdk(sdk: string, pins: Pins): string | null {
@@ -44,7 +61,7 @@ export function pinProblems(path: string, text: string, pins: Pins): string[] {
     case 'rust-toolchain.toml':
       return expect('Rust', /^\s*channel\s*=\s*"([^"]*)"/m.exec(text)?.[1], pins.rust);
     case 'global.json': {
-      const sdk = SDK_VERSION.exec(text)?.[2];
+      const sdk = sdkVersion(text)?.value;
       if (sdk === undefined) return [`${path}: it names no .NET SDK version, so any SDK is used. Name one of ${pins.dotnet}`];
       return expect('the .NET SDK', sdk, pinnedSdk(sdk, pins) ?? `one of ${pins.dotnet}`);
     }
@@ -67,8 +84,10 @@ export function withPins(path: string, text: string, pins: Pins): string {
       return text.replace(/\S+/, pins.node);
     case 'rust-toolchain.toml':
       return text.replace(/^(\s*channel\s*=\s*")[^"]*/m, (_, before: string) => before + pins.rust);
-    case 'global.json':
-      return text.replace(SDK_VERSION, (_, before: string, sdk: string) => before + (pinnedSdk(sdk, pins) ?? sdk));
+    case 'global.json': {
+      const sdk = sdkVersion(text);
+      return sdk ? text.slice(0, sdk.start) + (pinnedSdk(sdk.value, pins) ?? sdk.value) + text.slice(sdk.start + sdk.value.length) : text;
+    }
     case 'package.json':
       return text.replace(/("packageManager"\s*:\s*")([^"]*)/, (whole, before: string, manager: string) => manager.split('+')[0] === `pnpm@${pins.pnpm}` ? whole : `${before}pnpm@${pins.pnpm}`)
         .replace(/("@types\/bun"\s*:\s*")[^"]*/g, (_, before: string) => before + pins.bun);

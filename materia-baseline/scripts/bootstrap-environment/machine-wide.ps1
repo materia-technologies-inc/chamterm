@@ -45,6 +45,20 @@ function Find-DotnetRoot([string[]]$Sdks) {
     return $null
 }
 
+# A key that sorts SDK versions as text, oldest first: numbers padded, and a preview before its release, because -zz
+# sorts after -preview and -rc.
+function Get-SdkSortKey([string]$Version) {
+    if ($Version -notlike '*-*') { $Version += '-zz' }
+    return [regex]::Replace($Version, '\d+', { param($number) $number.Value.PadLeft(10, '0') })
+}
+
+# Whether the .NET root has an SDK newer than $Sdk, whose dotnet program must then stay.
+function Test-NewerSdk([string]$Root, [string]$Sdk) {
+    $newer = @(Get-ChildItem "$Root\sdk" -ErrorAction SilentlyContinue | Where-Object {
+        $_.Name -match '^\d' -and [string]::CompareOrdinal((Get-SdkSortKey $_.Name), (Get-SdkSortKey $Sdk)) -gt 0 })
+    return $newer.Count -gt 0
+}
+
 function Test-WasmTools([string]$Root) {
     $ErrorActionPreference = 'Continue'
     # The list includes what Visual Studio installed, and keeps it after the files are gone, so the files are checked too.
@@ -84,7 +98,8 @@ function Install-MachineWide([string[]]$Sdks, [string[]]$PathEntries, [switch]$D
             foreach ($sdk in $Sdks) {
                 if (Test-Path "$root\sdk\$sdk") { continue }
                 Write-Host "Installing the .NET SDK $sdk into $root"
-                & $installer -Version $sdk -InstallDir $root -NoPath
+                # An older dotnet program could not run the newer SDK.
+                & $installer -Version $sdk -InstallDir $root -NoPath -SkipNonVersionedFiles:(Test-NewerSdk $root $sdk)
             }
         }
         finally {

@@ -16,6 +16,8 @@
  *
  * The copy is exact, so `update` refuses when a file was edited, removed or added, and changes nothing. It never merges:
  * a fix belongs in materia-baseline, and a repository's additions belong in its own files.
+ *
+ * A skill's SKILL.md is also written to .claude/skills/, the only place Claude Code finds it, and checked there too.
  */
 
 import { createHash } from 'node:crypto';
@@ -58,6 +60,19 @@ function listFiles(directory: string, root = directory): string[] {
 
 function hashAll(directory: string): Record<string, string> {
   return Object.fromEntries(listFiles(directory).sort().map((file) => [file, hash(join(directory, file))]));
+}
+
+/** The files that must also sit elsewhere in the repository: path from its root, to the SHA-256 of the content. */
+function placed(files: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(files).filter(([file]) => /^skills\/[^/]+\/SKILL\.md$/.test(file)).map(([file, sum]) => [`.claude/${file}`, sum]));
+}
+
+/** What differs between the placed files a release has and the ones that are here. */
+function placedDifferences(files: Record<string, string>): string[] {
+  return Object.entries(placed(files)).flatMap(([path, sum]) => {
+    if (!existsSync(path)) return [`missing: ${path}`];
+    return hash(path) === sum ? [] : [`edited: ${path}`];
+  });
 }
 
 function readManifest(): Manifest | null {
@@ -127,6 +142,13 @@ function check(releasedAt: string | null): void {
         `Undo the change, and make it in materia-baseline or in this repository's own files instead.`
     );
   }
+  const misplaced = placedDifferences(expected);
+  if (misplaced.length > 0) {
+    throw new Error(
+      `Files that ${manifest.release} puts outside ${COPY}/ are not as it released them:\n  ${misplaced.join('\n  ')}\n` +
+        `Undo an edit, or remove the file; then write what is missing with: update ${manifest.release}`
+    );
+  }
   console.log(`${COPY}/ is an exact copy of ${manifest.release}${releasedAt !== null ? ', compared with the release itself' : ''}.`);
 }
 
@@ -142,6 +164,17 @@ function update(tag: string | undefined, from: string | undefined): void {
   const release = tag ?? newestRelease(source, current?.release);
   withRelease(source, release, (directory) => {
     const files = hashAll(directory);
+    const before = placed(current?.files ?? {});
+    const after = placed(files);
+    // A file there that is neither release's is the repository's own, or an edit. An absent one is written: an update made
+    // by a baseline.ts from before files were placed leaves it out.
+    const clashes = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((path) => existsSync(path) && ![before[path], after[path]].includes(hash(path)));
+    if (clashes.length > 0) throw new Error(`Nothing was updated, because these files are not from the baseline and would be lost:\n  ${clashes.join('\n  ')}`);
+    for (const path of Object.keys(before)) if (!(path in after)) rmSync(path, { force: true });
+    for (const path of Object.keys(after)) {
+      mkdirSync(dirname(path), { recursive: true });
+      cpSync(join(directory, path.slice('.claude/'.length)), path);
+    }
     for (const file of Object.keys(current?.files ?? {})) if (!(file in files)) rmSync(join(COPY, file), { force: true });
     for (const file of Object.keys(files)) {
       mkdirSync(dirname(join(COPY, file)), { recursive: true });

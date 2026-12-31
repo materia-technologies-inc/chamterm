@@ -551,6 +551,18 @@ export function sleepSync(ms: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 
+/**
+ * Where Proto loads the plugin of each tool it manages. Proto's makers renamed themselves in December 2026, and Proto
+ * 0.64.0 still asks their old address, which refuses downloads, for any plugin it has not cached. The versions are the
+ * ones Proto 0.64.0 names itself (`proto debug config`): check them, or drop this, when the Proto pin moves.
+ */
+export const PROTO_PLUGINS: Readonly<Record<string, string>> = {
+  bun: 'registry://ghcr.io/titon/bun_tool:0.17.0',
+  node: 'registry://ghcr.io/titon/node_tool:0.18.0',
+  pnpm: 'registry://ghcr.io/titon/node_depman_tool:0.21.0',
+  moon: 'registry://ghcr.io/titon/moon_tool:0.5.0',
+};
+
 /** The pause after each failed `proto install` but the last: a growing delay, then the third and final try. */
 export const PROTO_INSTALL_RETRY_DELAYS_MS: readonly number[] = [5_000, 15_000];
 

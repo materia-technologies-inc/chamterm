@@ -45,16 +45,34 @@ PROTO_DIR="${PROTO_HOME:-$HOME/.proto}"
 # Proto's shim runs this Bun whatever .prototools says; a new checkout has none.
 PROTO_BUN_VERSION="$(pin bun)"
 export PROTO_BUN_VERSION
+# Proto's makers renamed themselves, and the address this Proto has for its plugins refuses downloads.
+# bootstrap-environment.ts records the new one for the four tools; this covers what comes before, and Proto's own plugins.
+export PROTO_BUILTIN_REGISTRY_NAMESPACE=titon
 export PATH="$PROTO_DIR/shims:$PROTO_DIR/bin:$PATH"
 
 # Proto's shims can print another line first.
 bun_version() { "$PROTO_DIR/shims/bun" --version 2>/dev/null | grep -E '^[0-9]+[.][0-9]+[.][0-9]+' | head -n 1 || true; }
 proto_version() { "$PROTO_DIR/bin/proto" --version 2>/dev/null | sed -n 's/^proto //p' || true; }
 
+# Runs a download up to three times, waiting longer each time.
+with_retries() {
+  local pause
+  for pause in 5 15; do
+    "$@" && return
+    echo "That failed; trying again in $pause seconds." >&2
+    sleep "$pause"
+  done
+  "$@"
+}
+
+install_proto() {
+  curl -fsSL https://moonrepo.dev/install/proto.sh | bash -s -- "$PROTO_VERSION" --yes
+}
+
 install_pinned_bun() {
   [ "$(bun_version)" = "$PROTO_BUN_VERSION" ] && return
   echo "=== Installing Bun $PROTO_BUN_VERSION ==="
-  "$PROTO_DIR/bin/proto" install bun "$PROTO_BUN_VERSION"
+  with_retries "$PROTO_DIR/bin/proto" install bun "$PROTO_BUN_VERSION"
   [ "$(bun_version)" = "$PROTO_BUN_VERSION" ] || { echo "Bun $PROTO_BUN_VERSION is not there after installing it." >&2; exit 1; }
 }
 
@@ -65,6 +83,16 @@ SDKS="$(pin dotnet | tr ',' ' ')"
 missing_sdks() {
   local sdk
   for sdk in $SDKS; do [ -d "$1/sdk/$sdk" ] || printf '%s ' "$sdk"; done
+}
+
+# SDK versions, one a line, oldest first. A preview comes before its release: -zz sorts after -preview and -rc.
+sort_sdks() { sed -e '/^$/d' -e '/-/!s/$/-zz/' | sort -V | sed 's/-zz$//'; }
+
+# Whether directory $1 has an SDK newer than $2, whose dotnet program must then stay.
+has_newer_sdk() {
+  local newest
+  newest="$({ ls "$1/sdk" 2>/dev/null | grep '^[0-9]'; echo "$2"; } | sort_sdks | tail -n 1)"
+  [ "$newest" != "$2" ]
 }
 
 # The directory of the dotnet that PATH finds, with links followed.
@@ -79,7 +107,7 @@ dotnet_on_path() {
 }
 
 require_dotnet() {
-  local root target as_root sdk
+  local root target as_root sdk keep
   while IFS= read -r root; do
     if [ -n "$root" ] && [ -x "$root/dotnet" ] && [ -z "$(missing_sdks "$root")" ]; then
       export DOTNET_ROOT="$root"
@@ -102,7 +130,12 @@ require_dotnet() {
       echo "Install the missing ones, then run this again:"
       echo
       echo "  curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh"
-      for sdk in $(missing_sdks "$target"); do echo "  ${as_root}bash /tmp/dotnet-install.sh --version $sdk --install-dir \"$target\""; done
+      # Oldest first, so that the newest SDK's dotnet program is the one that stays.
+      for sdk in $(missing_sdks "$target" | tr ' ' '\n' | sort_sdks); do
+        keep=""
+        if has_newer_sdk "$target" "$sdk"; then keep=" --skip-non-versioned-files"; fi
+        echo "  ${as_root}bash /tmp/dotnet-install.sh --version $sdk --install-dir \"$target\"$keep"
+      done
       echo "  ${as_root}\"$target/dotnet\" workload install wasm-tools --skip-sign-check --skip-manifest-update"
       if [ ! -d "$target" ]; then
         echo
@@ -139,7 +172,7 @@ require_dotnet
 if [ "$SCOPE" = full ]; then
   if [ "$(proto_version)" != "$PROTO_VERSION" ]; then
     echo "=== Installing Proto $PROTO_VERSION ==="
-    curl -fsSL --retry 3 --retry-delay 5 https://moonrepo.dev/install/proto.sh | bash -s -- "$PROTO_VERSION" --yes
+    with_retries install_proto
     [ "$(proto_version)" = "$PROTO_VERSION" ] || { echo "Proto $PROTO_VERSION is not there after installing it." >&2; exit 1; }
   fi
   install_pinned_bun

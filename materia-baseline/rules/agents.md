@@ -46,6 +46,11 @@ to it. **Where the two disagree, the repository's own rule wins.**
   to approve a prompt. When it names a step that needs administrator rights, ask the person to run the plain form.
 - **Toolchain versions change only on purpose,** in materia-baseline, by a person's decision.
 
+## Issues
+
+- **File a GitHub issue only with the `repository-issue` skill,** and only after a person approves it. Never run
+  `gh issue create`, which leaves out the issue type.
+
 ## Testing
 
 - **A test that has never failed proves nothing.** Break the behavior once and see the test go red.

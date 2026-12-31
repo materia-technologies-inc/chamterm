@@ -48,6 +48,8 @@ export interface PruneCandidate {
   path: string;
   bytes: number;
   reason: string;
+  /** Goes with the candidate before it, as a pack's workload record does: a later run would not find it alone. */
+  withPrevious?: boolean;
 }
 
 export interface PrunePlan {
@@ -284,6 +286,7 @@ async function planDotnet(inputs: PruneInputs, plan: PrunePlan): Promise<void> {
             path: recordDir,
             bytes: await diskBytes(recordDir),
             reason: `workload record of the pack above (bands ${bands.join(', ')}, none installed)`,
+            withPrevious: true,
           });
         }
       }
@@ -425,13 +428,20 @@ export async function executePlan(
   mode: PruneMode,
   log: (line: string) => void = console.log,
   warn: (line: string) => void = console.warn,
+  /** After this time, in Date.now()'s milliseconds, no further removal starts. */
+  deadline = Infinity,
 ): Promise<{ removedBytes: number; failures: number }> {
   let removedBytes = 0;
   let failures = 0;
+  let left = 0;
   for (const note of plan.notes) log(`[PRUNE] ${note}`);
   for (const c of plan.candidates) {
     if (mode !== 'delete') {
       log(`[PRUNE] would remove ${formatBytes(c.bytes).padStart(10)}  ${c.path}  (${c.reason})`);
+      continue;
+    }
+    if (left > 0 || (Date.now() >= deadline && !c.withPrevious)) {
+      left++;
       continue;
     }
     try {
@@ -445,7 +455,7 @@ export async function executePlan(
   }
   const planned = plan.candidates.reduce((sum, c) => sum + c.bytes, 0);
   if (mode === 'delete') {
-    log(`[PRUNE] removed ${formatBytes(removedBytes)} in ${plan.candidates.length - failures} path(s)${failures ? `; ${failures} failed` : ''}`);
+    log(`[PRUNE] removed ${formatBytes(removedBytes)} in ${plan.candidates.length - failures - left} path(s)${failures ? `; ${failures} failed` : ''}${left ? `; ${left} left for the next run, for lack of time` : ''}`);
   } else {
     log(`[PRUNE] dry run: ${plan.candidates.length} path(s), ${formatBytes(planned)}, would be removed. Nothing was deleted.`);
     if (plan.candidates.length > 0) {
@@ -472,7 +482,7 @@ export function resolveMode(env: string | undefined, home: string, warn: (line: 
   }
 }
 
-async function main(): Promise<void> {
+async function main(deadline: number): Promise<void> {
   const home = homedir();
   const { mode, source } = resolveMode(process.env.MATERIA_PRUNE_TOOLCHAINS, home);
   console.log(`[PRUNE] mode: ${mode} (from ${source})`);
@@ -488,7 +498,7 @@ async function main(): Promise<void> {
     // '0' keeps browsers inside each package; the default cache is then pruned as usual.
     playwrightBrowsersPath: browsers && browsers !== '0' ? browsers : undefined,
   });
-  await executePlan(plan, mode);
+  await executePlan(plan, mode, console.log, console.warn, deadline);
 }
 
 /** Rejects when `work` takes longer than `limitMs`. */
@@ -506,8 +516,9 @@ export async function withTimeLimit<T>(work: Promise<T>, limitMs: number): Promi
 
 if (import.meta.main) {
   try {
-    // A disk that stops answering must not hold up the setup, or a runner's start. The exit below ends what still runs.
-    await withTimeLimit(main(), 15 * 60_000);
+    // A disk that stops answering must not hold up the setup, or a runner's start. The exit below ends what still runs,
+    // so no removal starts in the last five minutes: one cut short would leave part of an SDK.
+    await withTimeLimit(main(Date.now() + 10 * 60_000), 15 * 60_000);
   } catch (error) {
     console.warn(`[WARN] [PRUNE] pruning failed and was skipped: ${error instanceof Error ? error.message : String(error)}`);
   }
