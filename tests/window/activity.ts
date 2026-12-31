@@ -99,6 +99,16 @@ try {
   await marked(1, 'finished');
   saw('command', 'the shell says when a command has finished');
 
+  // A program that ends without giving the mouse back.
+  await app.evaluate(`void (workspace.select(2), globalThis.took = false, terminal.parser.registerCsiHandler({ prefix: '?', final: 'h' }, (modes) => { took ||= modes.includes(1003); return false; }))`);
+  await app.type(`node -e "process.stdout.write('\\x1b[?1003h' + 'mouse' + 'taken')"`);
+  await app.waitFor('the program to take the mouse, and the prompt to give it back', `took && terminal.modes.mouseTrackingMode === 'none'`);
+  const { x, y } = await app.evaluate<{ x: number; y: number }>(`(({ x, y }) => ({ x, y }))([...document.querySelectorAll('.xterm-screen')].find((screen) => screen.offsetParent).getBoundingClientRect())`);
+  await app.drag({ x: x + 5, y: y + 5 }, { x: x + 200, y: y + 60 });
+  assert.notEqual(await app.evaluate('terminal.getSelection().trim()'), '', 'a drag selects nothing');
+  await app.evaluate('terminal.clearSelection()');
+  saw('mouse', 'a drag selects text at the prompt, after a program that kept the mouse');
+
   // The other terminal of the group is the one that its tab selects.
   await app.evaluate(`void (workspace.select(2), workspace.tile(workspace.groups.list[0], true), workspace.openGroup())`);
   await app.waitFor('the second group', 'workspace.groups.active === 3');

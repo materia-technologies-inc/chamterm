@@ -2,6 +2,9 @@ import type { Terminal } from '@xterm/xterm';
 import type { Activity } from './activity.ts';
 import { ANSWER, parseReport, QUERY } from './program-status.ts';
 
+/** What a program sends when it no longer wants the mouse. */
+const MOUSE_OFF = '\x1b[?1000;1002;1003;1006l';
+
 /** Tells `activity` what the program in `xterm` signals. xterm.js puts together a signal that is split between two reads. */
 export function hearSignals(xterm: Terminal, activity: Activity, answer: (reply: string) => void): void {
   const { parser } = xterm;
@@ -20,8 +23,11 @@ export function hearSignals(xterm: Terminal, activity: Activity, answer: (reply:
   });
   parser.registerOscHandler(133, (data) => {
     const mark = data.split(';')[0];
-    if (mark === 'A') activity.prompt();
-    else if (mark === 'C') activity.commandStarted();
+    if (mark === 'A') {
+      activity.prompt();
+      // A program that ended without this, as one that was killed does, would keep the user from selecting text.
+      if (xterm.modes.mouseTrackingMode !== 'none') xterm.write(MOUSE_OFF);
+    } else if (mark === 'C') activity.commandStarted();
     else if (mark === 'D') activity.commandFinished();
     return true;
   });

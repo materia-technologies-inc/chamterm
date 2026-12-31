@@ -24,6 +24,7 @@ function hidden() {
       timers = timers.filter(({ at }) => at > now);
       for (const { run } of due) run();
     },
+    xterm,
     write: (data: string | Uint8Array) => new Promise<void>((done) => xterm.write(data, done)),
   };
 }
@@ -99,6 +100,17 @@ test('a program that works on takes the mark of its last finish away; one that w
   expect(activity.mark).toBeNull();
   await write('\x1b]7501;state=blocked\x07\x1bc');
   expect(activity.mark).toBeNull();
+});
+
+test('the mouse is the user\'s again at the prompt, after a program that kept it, and a later program can have it', async () => {
+  const { write, xterm } = hidden();
+  for (const mode of ['1000', '1002', '1003;1006']) {
+    await write(`\x1b[?${mode}h`);
+    expect(xterm.modes.mouseTrackingMode).not.toBe('none');
+    await write('\x1b]133;D\x07\x1b]133;A\x07');
+    await write('PS> ');
+    expect(xterm.modes.mouseTrackingMode).toBe('none');
+  }
 });
 
 test('a state that is reported again is no second finish', async () => {
