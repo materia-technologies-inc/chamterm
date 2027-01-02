@@ -20,6 +20,33 @@ tags:
 
 # ChamTerm Product Requirements
 
+## Table of Contents
+
+- [1. Overview & Vision](#1-overview--vision)
+- [2. Concepts](#2-concepts)
+- [3. Functional Requirements (Phase 1)](#3-functional-requirements-phase-1)
+  - [3.1 Instances](#31-instances)
+  - [3.2 Terminals](#32-terminals)
+  - [3.3 Tab Groups](#33-tab-groups)
+  - [3.4 The Primary Nav Bar and Side Pane](#34-the-primary-nav-bar-and-side-pane)
+  - [3.5 The Group Control](#35-the-group-control)
+  - [3.6 Display Modes](#36-display-modes)
+  - [3.7 Keys](#37-keys)
+  - [3.8 Options & CLI](#38-options--cli)
+- [4. Future Roadmap](#4-future-roadmap)
+- [5. Non-Functional Requirements](#5-non-functional-requirements)
+- [6. Wireframes](#6-wireframes)
+  - [6.1 Tabbed Mode, Group Control Open, Numbers Shown](#61-tabbed-mode-group-control-open-numbers-shown)
+  - [6.2 Tiled Mode](#62-tiled-mode)
+  - [6.3 Side Pane Closed (the Default)](#63-side-pane-closed-the-default)
+  - [6.4 A Group's Menu](#64-a-groups-menu)
+  - [6.5 Choosing a Shell](#65-choosing-a-shell)
+  - [6.6 Options](#66-options)
+  - [6.7 Nav Bar on the Right Edge](#67-nav-bar-on-the-right-edge)
+  - [6.8 The Right-Click Menu](#68-the-right-click-menu)
+
+---
+
 ## 1. Overview & Vision
 
 A fast, open-source (MIT), cross-platform terminal for running CLI-based AI agents such as Claude Code alongside
@@ -429,7 +456,7 @@ Opened with a right-click in a terminal. With an image on the clipboard, Paste g
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2027-01-02 | 1.4     | Mark Stega & Claude | **A program can put text on the clipboard, and cannot read it** (Mark), in 3.2 |
+| 2027-01-02 | 1.4     | Mark Stega & Claude | **A table of contents** (Mark); no requirement changes<br><br>**A program can put text on the clipboard, and cannot read it** (Mark), in 3.2 |
 | 2026-12-31 | 1.3     | Mark Stega & Claude | **Moved to `documentation/`** (Mark), the layout that the Materia repositories share, whose kind for requirements is `reference` and whose status for a frozen document is `active` |
 | 2026-12-30 | 1.2     | Mark Stega & Claude | **Ctrl+Enter and Shift+Enter start a new line in Claude Code** (Mark), in 3.2<br><br>**A shell can be taken out of the menu** (Mark), in 3.2 and 3.8: a WSL distribution may not be meant for a person<br><br>**The window title says when an instance runs as administrator** (Mark), in 3.1 |
 | 2026-12-29 | 1.1     | Mark Stega & Claude | **A split makes a tabbed group tiled, and a new terminal in a tiled group splits the selected one** (Mark), on the side with more room<br><br>**The keys for groups and splits are settled** (Mark), in 3.7<br><br>**The window title is `ChamTerm - <directory>`** (Mark), with the number of the selected group from the second on, instead of the active tab's label<br><br>**A terminal can be named by the user** (Mark), in its menu; without that, its program's title or its shell's name<br><br>**A second group of the same name gets ` (2)`** (Mark) |

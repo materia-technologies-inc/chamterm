@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "materia-docs": { "command": "materia-docs", "args": ["mcp"] }
+  }
+}

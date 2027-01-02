@@ -77,39 +77,13 @@ The Electron spike's, run in `spikes/electron-poc/`; each other spike's `notes.m
 
 ## 7. Documents
 
-Documents live in `documentation/<directory>/`, which says their `kind`:
-
-| `kind` | Directory | What it is | Form |
-| :----- | :-------- | :--------- | :--- |
-| `plan` | `planning` | Work to be done, in steps | `<name>/<name>.md` |
-| `runbook` | `runbook` | A procedure that a person follows | `<name>/<name>.md` |
-| `reference` | `reference` | What is looked up: requirements, configuration, and decisions in `decisions/` | `<name>.md` |
-
-One that is over moves to `archive/` directly below its directory. Names are lower case, with hyphens. The files are
-UTF-8 **with a BOM**, and no formatter runs on them.
-
-Each document but a `README.md` carries a YAML header (`kind`, `scope: cross-cutting`, `status`, `confidence`,
-`version`, `created`, `updated`, `last-reviewed`, `owners`, `open-questions`, `related`, `tags`) and ends with a
-**Change Log** table, newest first. `status` is `draft`, `active`, `superseded` or `archived`; a superseded one names
-its successor in `superseded-by`.
-
-```markdown
-| Date       | Version | Author              | Change  |
-| :--------- | :------ | :------------------ | :------ |
-| YYYY-MM-DD | 1.2     | Mark Stega & Claude | **What changed** (who decided it): detail<br><br>**A second change that day**: detail |
-```
-
-**One row per day.** Each entry opens with its title or key point in bold. A day's entries share one row, separated by
-`<br><br>`, newest first, so that the log reads ever earlier going down, within a row and across rows.
-
-A document's first change on a day updates `updated`, raises `version` by one step and adds the row; a later one that day
-extends the row and keeps the version. The author is the session's git user, plus `& Claude` when AI-assisted. A decision
-records who made it, in parentheses.
+Documents follow `materia-baseline/rules/documentation.md`. ChamTerm adds two rules.
 
 **Draft, then freeze.** A requirements or plan document is drafted and changed iteratively until Mark says to
 freeze it. Freezing sets `status: active`, `version: '1.0'`,
 `created` and `updated` to that day, empties `open-questions`, and replaces the change log with a single 1.0 row
 dated that day. The product requirements were frozen on 2026-12-09, and the build, test and deploy plan on 2026-12-28.
+Replacing the change log is a deliberate exception to the shared rules, which only ever add to one (Mark).
 
 **A finished step is dated.** Each **Done when** item in the plan ends with the date it was checked, as in
 (2026-12-28) (Mark).

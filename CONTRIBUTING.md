@@ -25,6 +25,11 @@ build, run and check it.
 **Install those three yourself.** `materia-baseline/` also has a script that sets up a whole machine, but it is meant for
 Materia's own: it changes machine-wide defaults and removes other Rust toolchains.
 
+## The documentation server
+
+`.mcp.json` names an MCP server, `materia-docs`, which searches the documentation of Materia's repositories. It is Materia's
+own and is not available outside it. Claude Code asks whether to use it, and you can decline: nothing here needs it.
+
 ## Pull requests
 
 - **Materia reviews and approves every pull request.** `main` cannot be pushed to directly, and a pull request

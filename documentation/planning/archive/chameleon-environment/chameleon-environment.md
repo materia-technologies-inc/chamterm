@@ -2,7 +2,7 @@
 kind: plan
 scope: cross-cutting
 status: superseded
-superseded-by: materia-baseline/README.md
+superseded-by: materia-baseline:README.md
 confidence: medium
 version: '1.6'
 created: 2026-11-28
@@ -31,7 +31,7 @@ exact copy of one release in `materia-baseline/`.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2027-01-02 | 1.6     | Mark Stega & Claude | **No file of a private repository is named** (Mark)<br><br>**The link to the plan that replaced this one** follows its move |
+| 2027-01-02 | 1.6     | Mark Stega & Claude | **The header names its successor in the shared form**, `repository:path`<br><br>**No file of a private repository is named** (Mark)<br><br>**The link to the plan that replaced this one** follows its move |
 | 2026-12-31 | 1.5     | Mark Stega & Claude | **Moved to `documentation/`** (Mark), the layout that the Materia repositories share, into its archive |
 | 2026-12-28 | 1.4     | Mark Stega & Claude | **Replaced by materia-baseline** (Mark), which holds the toolchain and more. The earlier text is in git |
 | 2026-12-10 | 1.3     | Mark Stega & Claude | **The change log is grouped by day** (Mark): one row per day, its entries newest first |

@@ -47,6 +47,7 @@ New to the repository, as a person or an agent? Read in this order:
 ├── build/                  The icons, and what ChamTerm adds to the Windows installer
 ├── scripts/                The build, and the setup this repository adds
 ├── package.json, pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.json, vite.config.ts
+├── .mcp.json               The MCP server that Claude Code offers here: Materia's documentation
 ├── .oxlintrc.json          The lint, with the layer rules
 ├── source-headers.jsonc    The license that the header of every source file names
 ├── .node-version           Node's pin
@@ -86,7 +87,8 @@ New to the repository, as a person or an agent? Read in this order:
 | `documentation/reference/configuration.md` | Every key in `config.toml`. |
 
 Every document but a `README.md` carries a YAML header (`kind`, `status`, `version`, `open-questions` and more) and
-ends with a change log, newest first. `CLAUDE.md` section 7 has the rules.
+ends with a change log, newest first. `materia-baseline/rules/documentation.md` has the rules, and `CLAUDE.md` section 7
+adds two of ChamTerm's own.
 
 ### `spikes/electron-poc/`
 

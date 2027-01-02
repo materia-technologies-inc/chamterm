@@ -3,9 +3,9 @@ kind: reference
 scope: cross-cutting
 status: active
 confidence: high
-version: '1.1'
+version: '1.2'
 created: 2026-12-29
-updated: 2026-12-31
+updated: 2027-01-02
 last-reviewed: 2026-12-30
 owners:
   - Mark Stega
@@ -37,6 +37,14 @@ font-size = 13
 theme = "dark"
 key-new-terminal = "ctrl+alt+t"
 ```
+
+## Table of Contents
+
+- [Options](#options)
+- [Keys](#keys)
+- [Terminal colors](#terminal-colors)
+
+---
 
 ## Options
 
@@ -157,4 +165,5 @@ Each is written as `#rrggbb`. The first table counts while the theme is light, t
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
+| 2027-01-02 | 1.2     | Mark Stega & Claude | **A table of contents** |
 | 2026-12-31 | 1.1     | Mark Stega & Claude | **The color of selected text**, `light-selection-background` and `dark-selection-background`<br><br>**Moved to `documentation/`** (Mark), the layout that the Materia repositories share, with a header and this change log. Earlier changes are in Git history |
