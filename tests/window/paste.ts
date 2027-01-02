@@ -110,6 +110,10 @@ try {
     saw('interrupt', 'Ctrl+C with no text selected interrupts the program');
   }
 
+  await app.type(`node -e "process.stdout.write('\\x1b]52;c;${Buffer.from('from a program ✓').toString('base64')}\\x07')"`);
+  await app.waitFor('the copy of a program', `await chamterm.readClipboard().then(({ text }) => text === 'from a program ✓')`);
+  saw('request', 'a program puts text on the clipboard with OSC 52');
+
   await rightClick(app);
   await choose(app, 'Split Down');
   await app.waitFor('the split', 'workspace.terminals.size === 2');

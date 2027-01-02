@@ -10,6 +10,7 @@ import { lineBreak } from './keys.ts';
 import { drawWithGpu } from './renderer.ts';
 import { resizeWithCursor } from './cursor-reflow.ts';
 import { whatToPaste } from './paste.ts';
+import { hearCopyRequests } from './copy-request.ts';
 import { hearSignals } from './signals.ts';
 import { terminalName } from './terminal-name.ts';
 
@@ -117,6 +118,7 @@ export class Terminal {
       return true;
     });
     hearSignals(this.xterm, this.activity, (answer) => host.writeTerminal(id, answer));
+    hearCopyRequests(this.xterm, (text) => void host.copyText(text).catch(this.report));
     this.resized.observe(element);
     host.startTerminal(id, this.xterm.cols, this.xterm.rows, from, shell).then((started) => {
       this.shell = started;
