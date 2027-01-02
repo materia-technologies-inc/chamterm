@@ -18,7 +18,7 @@ runs:
           [ -n "$version" ] || { echo "toolchain.jsonc has no '$tool' pin." >&2; exit 1; }
           echo "$tool=$version" >> "$GITHUB_OUTPUT"
         done
-    - uses: pnpm/action-setup@v4
+    - uses: pnpm/action-setup@v6
       with:
         version: ${{ steps.pins.outputs.pnpm }}
     - uses: actions/setup-node@v5

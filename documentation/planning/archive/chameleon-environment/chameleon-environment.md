@@ -4,9 +4,9 @@ scope: cross-cutting
 status: superseded
 superseded-by: materia-baseline/README.md
 confidence: medium
-version: '1.5'
+version: '1.6'
 created: 2026-11-28
-updated: 2026-12-31
+updated: 2027-01-02
 last-reviewed: 2026-11-28
 owners:
   - Mark Stega
@@ -23,7 +23,7 @@ tags:
 # Chameleon environment
 
 **This plan is replaced by
-[materia-baseline](https://github.com/materia-technologies-inc/materia-baseline/blob/main/docs/plans/materia-baseline.md).**
+[materia-baseline](https://github.com/materia-technologies-inc/materia-baseline/blob/main/documentation/planning/materia-baseline/materia-baseline.md).**
 That repository holds the tool versions, the setup scripts, the style guide and the common agent rules. ChamTerm keeps an
 exact copy of one release in `materia-baseline/`.
 
@@ -31,6 +31,7 @@ exact copy of one release in `materia-baseline/`.
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
+| 2027-01-02 | 1.6     | Mark Stega & Claude | **The link to the plan that replaced this one** follows its move |
 | 2026-12-31 | 1.5     | Mark Stega & Claude | **Moved to `documentation/`** (Mark), the layout that the Materia repositories share, into its archive |
 | 2026-12-28 | 1.4     | Mark Stega & Claude | **Replaced by materia-baseline** (Mark), which holds the toolchain and more. The earlier text is in git |
 | 2026-12-10 | 1.3     | Mark Stega & Claude | **The change log is grouped by day** (Mark): one row per day, its entries newest first |

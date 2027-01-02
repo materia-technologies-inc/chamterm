@@ -117,4 +117,4 @@ This style guide draws on principles from _The Economist Pocket Style Book_ (13t
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2026-12-28 | 1.0     | Mark Stega & Claude | **Moved here from Chameleon's documentation**, with what was only Chameleon's left there |
+| 2026-12-28 | 1.0     | Mark Stega & Claude | **Moved here**, without what was only about one product |

@@ -244,4 +244,4 @@ Our goals for Q4:
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2026-12-28 | 1.0     | Mark Stega & Claude | **Moved here from Chameleon's documentation**, with what was only Chameleon's left there |
+| 2026-12-28 | 1.0     | Mark Stega & Claude | **Moved here**, without what was only about one product |

@@ -24,6 +24,8 @@ to it. **Where the two disagree, the repository's own rule wins.**
 - **en-US everywhere:** prose, code, comments, commits, identifiers and interface text. The exception is text that
   something outside the repository parses, which keeps the spelling that program expects.
 - Prose follows the style guide in `materia-baseline/guide/`, starting with `30-style-guide.md`.
+- **Before you create, move or edit a document, read `materia-baseline/rules/documentation.md`.** It says where the
+  document goes, what header it carries and how its changes are recorded.
 
 ## Branches
 

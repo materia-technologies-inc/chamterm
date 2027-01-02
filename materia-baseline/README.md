@@ -9,6 +9,7 @@ in this repository's own files.
 | :--- | :--------- |
 | `guide/` | The style guide, starting with `30-style-guide.md` |
 | `rules/agents.md` | The rules for coding agents. Import it in `CLAUDE.md`: `@materia-baseline/rules/agents.md` |
+| `rules/documentation.md` | The rules for documents: where one goes, its header and its change log |
 | `skills/repository-issue` | The skill that files GitHub issues. [Set it up](skills/repository-issue/references/setup.md) once in each repository |
 | `skills/style-review` | The skill that reviews a document against the style guide |
 | `toolchain.jsonc` | The one set of tool versions every Materia repository uses |
@@ -16,6 +17,7 @@ in this repository's own files.
 | `actions/setup-tools` | Installs the pinned Bun, Node and PNPM on a CI runner |
 | `scripts/baseline.ts` | Checks this copy and moves it to another release |
 | `scripts/verify-pins.ts` | Checks that `package.json`, `global.json`, `.node-version` and `rust-toolchain.toml` name the pinned versions; `--apply` writes them |
+| `tsconfig.json` | Type-checks the scripts here by their own settings, not the repository's. It needs `@types/bun` installed |
 
 ```bash
 bun materia-baseline/scripts/baseline.ts check             # is every file as it was released?
@@ -32,6 +34,9 @@ its own: `.claude/repository-issue/` for issues, and `.claude/style-review.md` f
 
 **Coming from `1.0.0-preview.5` or older,** run `update` twice. The first run uses the older tool, which does not write
 the skills, and `check` fails until the second one has.
+
+**If the repository checks its own spelling,** exempt `skills/style-review/scripts/word-map.ts`. It lists British spellings
+so that the style review can find them.
 
 ## Setting up a machine
 
