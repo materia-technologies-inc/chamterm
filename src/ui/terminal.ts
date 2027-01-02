@@ -8,6 +8,9 @@
 /*
  *  2026-12-28  Mark Stega & Claude
  *              Created
+ *
+ *  2027-01-02  Mark Stega & Claude
+ *              Leaves a click on a link to a program that has the mouse, since Claude Code opened the link as well
  */
 
 import { FitAddon } from '@xterm/addon-fit';
@@ -19,6 +22,7 @@ import { FONT_FAMILY } from './fonts.ts';
 import type { Host, Origin, SavedTerminal, Shell, Start } from './host.ts';
 import type { Options } from './options.ts';
 import { lineBreak } from './keys.ts';
+import { opensLink } from './link-click.ts';
 import { drawWithGpu } from './renderer.ts';
 import { resizeWithCursor } from './cursor-reflow.ts';
 import { whatToPaste } from './paste.ts';
@@ -83,9 +87,8 @@ export class Terminal {
       // ConPTY wraps the prompt anew when the width changes; elsewhere the shell draws it again.
       reflowCursorLine: host.platform === 'win32',
       linkHandler: {
-        // A plain click belongs to the program.
         activate: (event, url) => {
-          if (host.platform === 'darwin' ? event.metaKey : event.ctrlKey) host.openLink(url).catch(this.report);
+          if (opensLink(event, host.platform, this.xterm.modes.mouseTrackingMode !== 'none')) host.openLink(url).catch(this.report);
         },
       },
     });

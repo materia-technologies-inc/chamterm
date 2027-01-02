@@ -3,9 +3,9 @@ kind: runbook
 scope: cross-cutting
 status: active
 confidence: high
-version: '1.7'
+version: '1.8'
 created: 2026-11-28
-updated: 2026-12-31
+updated: 2027-01-02
 last-reviewed: 2026-12-30
 owners:
   - Mark Stega
@@ -43,7 +43,7 @@ check: there the pseudo-console waits until xterm.js answers its cursor-position
 | 8 | Paste a few lines of text | They arrive as typed, in order. The shell runs each line: text with an unclosed quote leaves PowerShell waiting at `>>` for the rest, as it would typed |
 | 9 | `exit` | The shell ends and the window closes |
 | 10 | Look at colored output (PowerShell's commands are yellow, its strings cyan) in light and dark mode | Every color is easy to read on the background |
-| 11 | In Claude Code, click a link, then Ctrl+click it (Cmd+click on macOS) | The click does nothing to the window; the Ctrl+click opens the link in the default browser, and the terminal keeps working |
+| 11 | In Claude Code, click a link, then Ctrl+click it (Cmd+click on macOS) | The click does nothing to the window; the Ctrl+click opens the link once in the default browser, and the terminal keeps working |
 
 ## Rendering (step 1.4)
 
@@ -82,6 +82,7 @@ ticked; on a Mac Activity Monitor's Network tab, or `nettop -p <process id>`. Cl
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
+| 2027-01-02 | 1.8     | Mark Stega & Claude | **A Ctrl+click opens a link once** (found by Mark): Claude Code opened it as well |
 | 2026-12-31 | 1.7     | Mark Stega & Claude | **Moved to `documentation/`** (Mark), the layout that the Materia repositories share, with a header |
 | 2026-12-30 | 1.6     | Mark Stega & Claude | **Install from the repository** (Mark): CI no longer keeps the installers<br><br>**Checks for running as administrator** on Windows, step 1.14, and with a network monitor, step 1.15 |
 | 2026-12-28 | 1.5     | Mark Stega & Claude | **The checks run against ChamTerm**, not the spikes. The renderer and the frame rate are one check, since `tests/window/bench.ts` reports both |
