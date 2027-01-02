@@ -8,13 +8,23 @@
 /*
  *  2026-12-28  Mark Stega & Claude
  *              Created
+ *
+ *  2027-01-02  Mark Stega & Claude
+ *              Checks the header of every source file first, as every Materia build does
  */
 
 // Builds ChamTerm into dist/: the page with Vite, and the main process and the preload script with Bun's bundler.
-import { cpSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, rmSync } from 'node:fs';
 import { build as buildPage } from 'vite';
 
 process.chdir(`${import.meta.dir}/..`);
+
+// The check asks Git for the files, so a source archive builds without it.
+if (existsSync('.git')) {
+  const { exitCode } = Bun.spawnSync([process.execPath, 'materia-baseline/scripts/source-headers.ts'], { stdio: ['ignore', 'inherit', 'inherit'] });
+  if (exitCode !== 0) process.exit(exitCode);
+}
+
 rmSync('dist', { recursive: true, force: true });
 
 const host = { outdir: 'dist/host', target: 'node' as const, external: ['electron', 'node-pty'] };

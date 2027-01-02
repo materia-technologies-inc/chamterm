@@ -12,6 +12,7 @@ say what each one holds. `materia-baseline/scripts/source-headers.ts` checks the
 - [Other owners' work](#other-owners-work)
 - [What carries no header](#what-carries-no-header)
 - [The script](#the-script)
+- [In the build and in CI](#in-the-build-and-in-ci)
 - [Setting it up](#setting-it-up)
 
 ## The license block
@@ -49,19 +50,19 @@ It is the first thing in the file. Only a line that a program needs first, such 
 - **A file added this year has one year:** `Copyright 2027`.
 - **A baseline release moves the last year.** `--apply` then updates every file, so no check starts to fail on January 1.
 - The same form is used wherever a file names our copyright: `LICENSE`, package metadata, and the text that a generator
-  writes.
+  writes. A document, such as `License.md`, is changed by hand.
 
 ## The change log
 
-- **These need one:** `.ts`, `.tsx`, `.mts`, `.cts`, `.cs`, `.rs` and `.swift`. Declaration files (`.d.ts`) and
+- **These need one:** `.ts`, `.tsx`, `.mts`, `.cts`, `.cs`, `.java`, `.rs` and `.swift`. Declaration files (`.d.ts`) and
   program-generated files do not. Any other source file may have one.
 - **It comes right after the license block,** with a blank line between them.
 - **An entry is a date and an author, then what changed on the lines below.** The newest entry is last, and a blank line
   separates entries.
 - **The first entry says `Created`,** with the date the file was added and who added it. After a squash merge, Git knows
   only the day of the merge: correct the date by hand if you know the real one.
-- **Every change to the code adds an entry.** A change to the license block alone does not. Say what changed and why, for
-  someone who has the code but not the history.
+- **Every change to the code adds an entry.** A change to the license block alone does not, and neither does a bot's
+  commit. Say what changed and why, for someone who has the code but not the history.
 - **The author is the Git user who makes the change.** Add `& Claude` when Claude helped.
 
 ## Other languages
@@ -71,13 +72,14 @@ The text is the same everywhere, and the comment marks are the language's own.
 | Files | License block | Change log |
 | :---- | :------------ | :--------- |
 | `.ts`, `.tsx`, `.mts`, `.cts` | `/** … */` with `@license` | Required, in `/* … */` |
+| `.java` | `/** … */` with `@license` | Required, in `/* … */` |
 | `.js`, `.jsx`, `.mjs`, `.cjs` | `/** … */` with `@license` | Optional |
 | `.cs`, `.rs`, `.swift` | `//`, with an empty `//` first and last | Required, in `//` |
 | `.scss` | `//`, with an empty `//` first and last | Optional |
 | `.css` | `/* … */` | Optional |
 | `.razor` | `@* … *@` | Optional |
 | `.svelte`, `.vue` | `<!-- … -->` with `@license` | Optional |
-| `.ps1`, `.psm1`, `.sh`, `.py` | `#`, with an empty `#` first and last | Optional |
+| `.ps1`, `.psm1`, `.sh`, `.py`, `Dockerfile` | `#`, with an empty `#` first and last | Optional |
 
 ## Other owners' work
 
@@ -103,12 +105,20 @@ Run it from the root of the repository:
 bun materia-baseline/scripts/source-headers.ts                      # Checks every file
 bun materia-baseline/scripts/source-headers.ts --base origin/main   # And that each file this branch changed has an entry
 bun materia-baseline/scripts/source-headers.ts --apply              # Writes what it can
+bun materia-baseline/scripts/source-headers.ts website tests        # Checks only the files in those folders
 ```
 
 `--apply` writes the license blocks, the years, and the `Created` entry of a file with no change log, which it dates from
 Git. It needs the full history, not a shallow clone. It names what is left for a person: a log in the wrong place,
 entries that run together, and a file that starts with another owner's notice. Read the difference before you commit it,
 and run the repository's own build and tests: a generator or a test can hold the header's text.
+
+## In the build and in CI
+
+- **Every build checks the headers.** A repository's build command runs the script after its generators, and fails when
+  the script does. A build of one project can name that project's folder.
+- **CI runs it with `--base`,** which also asks for the change log entries. A repository with no build command relies on
+  this check alone.
 
 ## Setting it up
 
@@ -119,8 +129,12 @@ Write `source-headers.jsonc` at the root of the repository:
   // What follows "SPDX-License-Identifier:".
   "license": "MIT",
   // Optional. Files that carry no header, as globs, each with a comment that says why.
-  "exclude": []
+  "exclude": [],
+  // Optional. Generated files that Git ignores, as globs. Their license block is checked when they are there.
+  "generated": ["app/.generated/**"],
+  // Optional. The notices that a file derived from someone else's work may carry, line by line. Any other fails.
+  "notices": [["Original source: https://example.com/library", "Original copyright: Copyright 2021 Example"]]
 }
 ```
 
-Then run the script with `--apply`, and add the check to CI. `--base` needs a checkout with `fetch-depth: 0`.
+Then run the script with `--apply`, and add the check to the build and to CI. `--base` needs a checkout with `fetch-depth: 0`.

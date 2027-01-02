@@ -41,7 +41,8 @@ own and is not available outside it. Claude Code asks whether to use it, and you
 - Every test that guards a behavior must have been seen to fail once, against a broken version.
 - Write in en-US: prose, code, comments and commits.
 - A source file starts with a license block, and each change to a `.ts`, `.cs` or `.swift` file adds an entry to the change
-  log below it. The rules are in `materia-baseline/rules/source-headers.md`.
+  log below it. The rules are in `materia-baseline/rules/source-headers.md`, and the build stops at a
+  header that is missing or wrong.
 - A change to a document in `documentation/` updates its header and adds a row to its change log.
 
 ## Releases

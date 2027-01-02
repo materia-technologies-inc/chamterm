@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/materia-technologies-inc/materia-baseline.git",
-  "release": "1.0.0-preview.9",
+  "release": "1.0.0-preview.10",
   "files": {
     "README.md": "8594dbc1052f456c39ac51f179d7cdb2802a577c0faa1c45daf7063d8f550e12",
     "actions/setup-tools/action.yml": "db973d7971e0c549840c06928f9f9dbc732d6eca984ef8b4bf6b5d77b7bb6a41",
@@ -13,7 +13,7 @@
     "guide/36-common-mistakes.md": "810ea86a779ab5ff850811ae034c02d115ceb3db6d0ef477af5841f356f44eba",
     "rules/agents.md": "11c3d47899b37eaab54e5ed45ea75f000c7676b121b0aa28e9dbbc89247457c4",
     "rules/documentation.md": "73018cbc7c4bd8e3b046afd2676971e34797693336756d18f74480852767ae4a",
-    "rules/source-headers.md": "0542ac4e1f7ae8f49ba287dae9f2772f4a1c72b27d508e699d1480acbe581df7",
+    "rules/source-headers.md": "46cef20bce5fb4507b9dd6656ea769193deff6b77773e23f381c6d9ae205c4a1",
     "scripts/baseline.ts": "93d74e6f718c5a653f80034204f4f195d4ad5b9ae2b4b57ff96e66e2519846c0",
     "scripts/bootstrap-environment/bootstrap-environment.ts": "241c786e16f2d515d1b989dd7c4ae8e061c4f3b66b2cc46df7e6f175d061a76c",
     "scripts/bootstrap-environment/environment-utilities.ts": "a97aafd1dea22e579fc9449aebd5afa278c4c6a55db0754d31d5b31ac52aab7a",
@@ -22,7 +22,7 @@
     "scripts/bootstrap-environment/prune-superseded-toolchains.ts": "57e2554f7f81219bd736a317a59422aa0425bb641efeef2d88bc9337500badd1",
     "scripts/bootstrap-environment/verify-environment.ts": "fa9cae051ae3ce6ee82c320aa8c3577986b3657dda0e2d2e91e3d18566590add",
     "scripts/releases.ts": "ecf730a32359ec8347e4d5f61851838bd376a411e5cce1dfe843d51cef316ab5",
-    "scripts/source-headers.ts": "4c065a1fd7161f8f5d72bc3fd43d02730b97d6b37c7fcb86ccbed3c810eb6a80",
+    "scripts/source-headers.ts": "3c1967c74b5e2e684cd28722416448be5e61b98757e3d15571de15ff68593870",
     "scripts/verify-pins.ts": "36710bc69cdd0567f3f2b841e939ee6ddb40a1a8ea1cb4601ac09ecb25d58f76",
     "skills/repository-issue/SKILL.md": "f65378a4452b28528e0fb07d12c6e4153ae1b94e7758d16616657e8598017d22",
     "skills/repository-issue/references/batch-mode.md": "e4f3395b0905f483606530ad1c5bb02950f7edd5f4996f70dc8fcc15c72c583f",
