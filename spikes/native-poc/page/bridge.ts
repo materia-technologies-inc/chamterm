@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-28  Mark Stega & Claude
+ *              Created
+ */
+
 // The page's one way to its host: JSON messages over the web view's own channel. WebView2 (the Windows host) offers
 // `chrome.webview` both ways. WKWebView (the macOS host) offers a script message handler named `chamterm`, and answers
 // by calling `chamtermReceive` with a message object.

@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-30  Mark Stega & Claude
+ *              Created
+ */
+
 /** The fonts of the terminals when the user chooses none: the first that is installed. */
 const FONTS = ['Cascadia Mono', 'SF Mono', 'Menlo', 'Consolas', 'DejaVu Sans Mono', 'Liberation Mono'];
 export const FONT_FAMILY = `${FONTS.map((name) => `"${name}"`).join(', ')}, monospace`;

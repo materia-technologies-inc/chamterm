@@ -10,6 +10,7 @@ in this repository's own files.
 | `guide/` | The style guide, starting with `30-style-guide.md` |
 | `rules/agents.md` | The rules for coding agents. Import it in `CLAUDE.md`: `@materia-baseline/rules/agents.md` |
 | `rules/documentation.md` | The rules for documents: where one goes, its header and its change log |
+| `rules/source-headers.md` | The rules for source file headers: the license block, the years and the change log |
 | `skills/repository-issue` | The skill that files GitHub issues. [Set it up](skills/repository-issue/references/setup.md) once in each repository |
 | `skills/style-review` | The skill that reviews a document against the style guide |
 | `toolchain.jsonc` | The one set of tool versions every Materia repository uses |
@@ -17,6 +18,7 @@ in this repository's own files.
 | `actions/setup-tools` | Installs the pinned Bun, Node and PNPM on a CI runner |
 | `scripts/baseline.ts` | Checks this copy and moves it to another release |
 | `scripts/verify-pins.ts` | Checks that `package.json`, `global.json`, `.node-version` and `rust-toolchain.toml` name the pinned versions; `--apply` writes them |
+| `scripts/source-headers.ts` | Checks the header of every source file; `--apply` writes the ones that are missing |
 | `tsconfig.json` | Type-checks the scripts here by their own settings, not the repository's. It needs `@types/bun` installed |
 
 ```bash

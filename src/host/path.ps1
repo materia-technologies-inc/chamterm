@@ -1,3 +1,9 @@
+#
+# Copyright 2026 - 2027 Materia Technologies, Inc.
+#
+# SPDX-License-Identifier: MIT
+#
+
 # Puts ChamTerm's directory on the user's PATH on Windows, or takes it off; the installer runs it (build/installer.nsh).
 # NSIS cannot do it itself: it cuts a long PATH off. Every other entry stays as it is, %variables% included.
 param(

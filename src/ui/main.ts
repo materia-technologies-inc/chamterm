@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-28  Mark Stega & Claude
+ *              Created
+ */
+
 // Fonts are bundled, never fetched: ChamTerm makes no network requests (requirements, section 5).
 import '@fontsource/noto-sans/400.css';
 import '@fontsource/noto-sans/500.css';

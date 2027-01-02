@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // Which directory a terminal is in, so that a new one opened from it starts there (requirements 3.2).
 import { execFile } from 'node:child_process';
 import { readlink, stat } from 'node:fs/promises';

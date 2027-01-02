@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 import { join, posix } from 'node:path';
 
 /** The startup files, beside this module and beside its bundle. A packaged app has them outside its archive, for the shells. */

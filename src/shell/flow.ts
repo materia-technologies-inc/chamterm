@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-28  Mark Stega & Claude
+ *              Created
+ */
+
 /** The output that may be on its way to the page before the shell has to wait, and what is left when it goes on. */
 const MOST = 2 * 1024 * 1024;
 const LEAST = MOST / 4;

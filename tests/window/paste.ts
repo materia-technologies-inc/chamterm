@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // Checks copy, paste and the right-click menu in a real window, with the clipboard of the computer, which it leaves with
 // text of its own. Exits non-zero at the first check that fails.
 //

@@ -48,6 +48,7 @@ New to the repository, as a person or an agent? Read in this order:
 ├── scripts/                The build, and the setup this repository adds
 ├── package.json, pnpm-lock.yaml, pnpm-workspace.yaml, tsconfig.json, vite.config.ts
 ├── .oxlintrc.json          The lint, with the layer rules
+├── source-headers.jsonc    The license that the header of every source file names
 ├── .node-version           Node's pin
 ├── .editorconfig, .gitattributes, .gitignore
 ├── .github/
@@ -58,7 +59,7 @@ New to the repository, as a person or an agent? Read in this order:
 │       ├── electron-poc.yml   Builds the Electron spike and runs its checks on Windows and macOS
 │       ├── electrobun-poc.yml The same for the Electrobun spike
 │       ├── native-poc.yml     The same for the native clients spike
-│       ├── baseline.yml       Checks the copy of the baseline and the tool versions
+│       ├── baseline.yml       Checks the copy of the baseline, the tool versions and the source headers
 │       └── measure-mac.yml    Runs spikes/measure-mac.ts on a macOS runner, to prove the script
 ├── documentation/          One directory for each kind of document
 │   ├── planning/           The build, test and deploy plan; plans that are over in archive/

@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // What the command line asks for: chamterm [--forget-layout] [path] (requirements 3.1 and 3.8).
 import { opendirSync } from 'node:fs';
 import { homedir } from 'node:os';

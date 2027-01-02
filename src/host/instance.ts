@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // One instance per launch directory (requirements 3.1). Each has a data folder of its own, named from its directory, and
 // Electron's instance lock belongs to that folder: the system frees it when an instance crashes.
 import { mkdirSync } from 'node:fs';

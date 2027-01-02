@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2027-01-02  Mark Stega & Claude
+ *              Created
+ */
+
 import type { Terminal } from '@xterm/xterm';
 
 // A program's request to put text on the clipboard, OSC 52, as Claude Code sends it over SSH, where it cannot reach this

@@ -1,3 +1,12 @@
+//
+// Copyright 2026 - 2027 Materia Technologies, Inc.
+//
+// SPDX-License-Identifier: MIT
+//
+
+//  2026-12-28  Mark Stega & Claude
+//              Created
+
 // ChamTerm's macOS native client, proof of concept: one AppKit window per process, holding WKWebView, with one shell
 // per window in a PTY. The page (../page) is served from the app bundle on the chamterm:// scheme and reaches the
 // shell only through a script message handler.

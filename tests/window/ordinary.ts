@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-30  Mark Stega & Claude
+ *              Created
+ */
+
 // Starts a program from an administrator's process without the administrator's rights, on Windows: with the integrity
 // level Medium, as a program has that nobody ran as administrator. `runas /trustlevel` leaves High on a machine without
 // User Account Control, as GitHub's runners are.

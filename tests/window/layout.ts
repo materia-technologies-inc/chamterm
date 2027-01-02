@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // Checks that the layout of a directory comes back in the next instance there, and that it can be forgotten. Exits
 // non-zero at the first check that fails.
 //

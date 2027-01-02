@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-28  Mark Stega & Claude
+ *              Created
+ */
+
 // Runs the scroll benchmark in ChamTerm, on a real display. Keep the window in front until it closes.
 //
 //   bun tests/window/bench.ts                 the build in dist/

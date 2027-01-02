@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // How a tiled group arranges its terminals (requirements 3.6): splits in splits, side by side or one below the other.
 
 export type Side = 'right' | 'down';

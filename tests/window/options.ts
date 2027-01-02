@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // Checks the options in real windows: a change in the Options pane or in the config file reaches every open instance,
 // and a faulty file is shown and does no harm. Exits non-zero at the first check that fails.
 //

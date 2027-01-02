@@ -1,3 +1,10 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 // After install: make node-pty's macOS helper executable. node-pty 1.1.0 starts every shell through `spawn-helper`,
 // and its prebuilt copy can arrive without the execute bit, which fails each start with "posix_spawnp failed".
 import { chmodSync, existsSync } from "node:fs";

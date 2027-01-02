@@ -1,3 +1,10 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 // ChamTerm on Electron, proof of concept: the main process. One window per process, one shell per window.
 //
 // The shell runs in node-pty here, in the main process. The page talks to it only through preload.cjs, and has no

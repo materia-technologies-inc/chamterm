@@ -1,3 +1,10 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
 // The page's only way to the main process: these five calls, and nothing else of Node or Electron.
 const { contextBridge, ipcRenderer } = require("electron");
 

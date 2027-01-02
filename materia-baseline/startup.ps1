@@ -1,6 +1,9 @@
-# Copyright 2026 Materia Technologies, Inc.
+#
+# Copyright 2026 - 2027 Materia Technologies, Inc.
+#
 # SPDX-License-Identifier: MIT
 #
+
 # Makes a Windows machine and this checkout ready to work: installs the tools toolchain.jsonc pins, checks them, then
 # runs the repository's own scripts/setup-repository.ts when there is one. Run it again whenever a pin or a lockfile
 # moved; on a machine that is ready it installs nothing.
@@ -74,8 +77,8 @@ $protoHome = if ($env:PROTO_HOME) { $env:PROTO_HOME } else { "$env:USERPROFILE\.
 $shims = "$protoHome\shims"
 $protoBin = "$protoHome\bin"
 $tools = "$env:USERPROFILE\.materia\tools"
-# The order is Chameleon's own bootstrap's, "GitHub CLI" (an unpinned install) included. With another order the two would
-# rewrite PATH after each other, and ask for administrator rights each time.
+# Keep this order, "GitHub CLI" (an unpinned install) included: other setup scripts on Materia's machines use it too. With
+# another order the two would rewrite PATH after each other, and ask for administrator rights each time.
 $pathEntries = @("$tools\gh\$(Get-Pin 'gh')\bin", "$env:ProgramFiles\GitHub CLI", "$tools\mingw\$(Get-Pin 'mingw')\mingw64\bin",
     "$tools\jq\$(Get-Pin 'jq')\bin", $shims, $protoBin)
 

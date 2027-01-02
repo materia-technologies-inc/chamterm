@@ -144,7 +144,8 @@ they are. **No formatter runs on Markdown:** it can remove the mark, and it brea
 
 ## Public repositories
 
-A public repository's documents never quote, link to or name a document in a private one, `related` included.
+A public repository's documents never quote, link to or name a document or any other file in a private one. That
+includes paths, scripts, settings, branches and pull requests, and the header's `related`. A product's name is public.
 
 ## The checks
 
@@ -157,7 +158,7 @@ Materia's lint checks these rules by number. Rules 1 to 11 and 13 are errors; ru
 | 3 | Everything in `archive/` is `archived` or `superseded` |
 | 4 | A superseded document names its replacement |
 | 5 | Every link inside the repository works |
-| 6 | Every `related` entry exists, and a public repository's names no private document. An analysis lists every document it links to |
+| 6 | Every `related` entry exists, and a public repository's names nothing private. An analysis lists every document it links to |
 | 7 | A long document has a table of contents |
 | 8 | Every code block has a language |
 | 9 | Every citation is defined, and every definition is used |

@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-09  Mark Stega & Claude
+ *              Created
+ */
+
 // The meter for the scroll benchmark (bench-scroll.ts). Development builds only.
 //
 // The script writes `OSC 7701 ; start BEL`, a large file, then `OSC 7701 ; end BEL`. Between the two, this counts the

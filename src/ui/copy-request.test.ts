@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2027-01-02  Mark Stega & Claude
+ *              Created
+ */
+
 import { expect, test } from 'bun:test';
 import { Terminal } from '@xterm/xterm';
 import { hearCopyRequests, textToCopy } from './copy-request.ts';

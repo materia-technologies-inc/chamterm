@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 import { type BrowserWindow, nativeTheme, shell } from 'electron';
 import { type Config, configPath, createConfig, readConfig, watchConfig, writeConfig } from '../shell/config.ts';
 import { shellProfiles } from '../shell/profiles.ts';

@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-28  Mark Stega & Claude
+ *              Created
+ */
+
 // Checks ChamTerm and its terminal in a real window, and prints what each check saw. Exits non-zero at the first that fails.
 //
 //   bun tests/window/check.ts                 the build in dist/

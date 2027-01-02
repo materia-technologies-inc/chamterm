@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-28  Mark Stega & Claude
+ *              Created
+ */
+
 // ChamTerm on Electrobun, proof of concept: the Bun process. One window per process, one shell per window.
 //
 // The shell runs in Bun's own PTY (`Bun.spawn` with `terminal`: ConPTY on Windows, openpty on macOS). The page

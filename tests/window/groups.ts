@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // Checks the nav bar, the side pane and the group control in a real window. Exits non-zero at the first check that fails.
 //
 //   bun tests/window/groups.ts                 the build in dist/

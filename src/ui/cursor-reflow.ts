@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 import type { Terminal as Xterm } from '@xterm/xterm';
 
 /** Not in xterm.js's public interface, which can move the cursor only after the output that waits to be drawn. */

@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-09  Mark Stega & Claude
+ *              Created
+ */
+
 // ChamTerm on Electrobun, proof of concept: the page. xterm.js, talking to the Bun process through Electrobun's RPC.
 // The renderer fallback (renderer.ts) and the benchmark meter (bench.ts) are the Electron spike's, unchanged.
 import { Electroview } from "electrobun/view";

@@ -1,4 +1,13 @@
 // swift-tools-version:5.9
+//
+// Copyright 2026 - 2027 Materia Technologies, Inc.
+//
+// SPDX-License-Identifier: MIT
+//
+
+//  2026-12-28  Mark Stega & Claude
+//              Created
+
 // ChamTerm's macOS native client, proof of concept: an AppKit window holding WKWebView, and the shell through a PTY.
 import PackageDescription
 

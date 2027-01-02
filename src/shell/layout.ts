@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // The layout that a directory's instance comes back with (requirements 3.1), in a file of its own.
 import { readFileSync, renameSync, rmSync } from 'node:fs';
 import { replaceFile } from './replace-file.ts';

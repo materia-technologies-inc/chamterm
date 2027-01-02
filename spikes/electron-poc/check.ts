@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-09  Mark Stega & Claude
+ *              Created
+ */
+
 // Starts the proof of concept, drives it through Chromium's remote debugging, and prints what each check saw.
 //
 //   pnpm build && bun check.ts

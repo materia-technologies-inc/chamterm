@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // What a terminal's tab shows while it is not selected, and what is worth a desktop notification (requirements 3.2).
 import { ProgramStatus, type Report } from './program-status.ts';
 

@@ -1,6 +1,9 @@
-# Copyright 2026 Materia Technologies, Inc.
+#
+# Copyright 2026 - 2027 Materia Technologies, Inc.
+#
 # SPDX-License-Identifier: MIT
 #
+
 # The Windows setup that needs administrator rights: the .NET SDKs and their workload, long paths, and the order of the
 # machine PATH. startup.ps1 dot-sources this file to ask what is missing, and runs Install-MachineWide elevated only
 # when something is.

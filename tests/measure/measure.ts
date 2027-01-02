@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // Measures a packaged ChamTerm on Windows, macOS or Linux, and writes a report to release/measurements/.
 //
 //   bun tests/measure/measure.ts [--quick] [--energy] <executable> [<installer or disk image>]

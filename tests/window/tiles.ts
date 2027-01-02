@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // Checks tiled mode in a real window: splits, their keys and dividers, and that switching modes keeps every shell. Exits
 // non-zero at the first check that fails.
 //

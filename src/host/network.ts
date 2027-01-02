@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-30  Mark Stega & Claude
+ *              Created
+ */
+
 // Nothing in Chromium or the page reaches the network (requirements, section 5). The one thing that may is
 // src/host/update-check.ts, which does not go through Chromium.
 import { app } from 'electron';

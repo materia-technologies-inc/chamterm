@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // What the config file can set (requirements 3.8), each key with its default. documentation/reference/configuration.md describes them.
 import { DARK, LIGHT } from './colors.ts';
 import { GROUP_COLORS, type GroupColor } from './group-colors.ts';

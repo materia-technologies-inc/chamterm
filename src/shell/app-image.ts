@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-30  Mark Stega & Claude
+ *              Created
+ */
+
 // ChamTerm as an AppImage on Linux: one file, whose content is there as a directory while it runs.
 
 /** The variables that name the image, and those its starter puts its own directories into. */

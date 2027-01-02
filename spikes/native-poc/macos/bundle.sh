@@ -1,4 +1,10 @@
 #!/bin/bash
+#
+# Copyright 2026 - 2027 Materia Technologies, Inc.
+#
+# SPDX-License-Identifier: MIT
+#
+
 # Builds the macOS host and bundles it with the page (../dist, from `pnpm build`) into build/macos/ChamTerm PoC.app,
 # then a disk image beside it. Unsigned but for the ad-hoc signature Apple silicon requires.
 set -euo pipefail

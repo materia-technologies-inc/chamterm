@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-09  Mark Stega & Claude
+ *              Created
+ */
+
 // Prints the size of each file or directory given, and adds the table to the GitHub job summary when there is one.
 //
 //   bun sizes.ts <label>=<path> ...

@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-30  Mark Stega & Claude
+ *              Created
+ */
+
 // Windows only: a launch as administrator in a directory whose instance is not, or the other way around (requirements
 // 3.1). Windows blocks the message of Electron's instance lock from an ordinary process to an administrator's, so every
 // instance also listens at a named pipe, and says beside its layout which pipe that is and which rights it has.

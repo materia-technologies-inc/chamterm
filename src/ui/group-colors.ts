@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 export type GroupColor = { readonly name: string; readonly light: string; readonly dark: string };
 
 /** The colors a group can have, in the order new groups get them; each with a shade for light and one for dark. */

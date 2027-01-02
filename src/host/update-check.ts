@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-30  Mark Stega & Claude
+ *              Created
+ */
+
 // The only module that may reach the network (requirements, section 5): with `check-for-updates = true` in the config file,
 // off by default, it asks GitHub for the latest release at most once a day. It never downloads anything.
 import { DatabaseSync } from 'node:sqlite';

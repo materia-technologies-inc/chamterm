@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-28  Mark Stega & Claude
+ *              Created
+ */
+
 // Builds, packages and measures all three proofs of concept on a real Mac, and writes one report to send to Mark.
 //
 //   cd spikes && bun measure-mac.ts [launches]      (launches per spike after the first; default 5)

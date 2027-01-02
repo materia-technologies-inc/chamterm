@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // The groups of an instance and the terminals in them (requirements 3.3): what the page shows, and nothing of the page.
 import { GROUP_COLORS, type GroupColor } from './group-colors.ts';
 import type { Layout } from './host.ts';

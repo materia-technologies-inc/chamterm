@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // The Program Status Protocol, OSC 7501, revision 0.4: https://www.superlogical.com/rex/docs/build/program-status
 // A program says with it whether it works, waits for the user, or is done. Claude Code does, and to a terminal it does
 // not know it sends nothing else.

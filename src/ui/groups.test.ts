@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 import { expect, test } from 'bun:test';
 import { DARK, LIGHT } from './colors.ts';
 import { GROUP_COLORS } from './group-colors.ts';

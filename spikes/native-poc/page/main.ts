@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-09  Mark Stega & Claude
+ *              Created
+ */
+
 // ChamTerm's native clients, proof of concept: the page both hosts load. xterm.js, talking to the host through
 // bridge.ts. The renderer fallback (renderer.ts) and the benchmark meter (bench.ts) are the Electron spike's, unchanged;
 // the in-page checks (selfcheck.ts) are the Electrobun spike's.

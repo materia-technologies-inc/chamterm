@@ -1,3 +1,9 @@
+#
+# Copyright 2026 - 2027 Materia Technologies, Inc.
+#
+# SPDX-License-Identifier: MIT
+#
+
 # ChamTerm starts bash with this in place of the user's startup files. It runs those, and has bash say at each prompt
 # that the last command has finished and that a prompt begins (OSC 133 D and A).
 if [ -n "$CHAMTERM_LOGIN" ]; then

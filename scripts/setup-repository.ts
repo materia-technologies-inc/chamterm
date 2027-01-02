@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-28  Mark Stega & Claude
+ *              Created
+ */
+
 // ChamTerm's own setup, which materia-baseline's startup.ps1 and startup.sh run once the machine is ready.
 import process from 'node:process';
 

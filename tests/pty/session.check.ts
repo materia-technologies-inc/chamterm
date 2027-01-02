@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-28  Mark Stega & Claude
+ *              Created
+ */
+
 // Runs the machine's own default shell in a real pseudoterminal. On Node, not Bun: node-pty gives no output under Bun on
 // macOS and Linux (https://github.com/oven-sh/bun/issues/25822). The tests run at the same time, each with a session of its own, because a shell can take seconds to
 // start.

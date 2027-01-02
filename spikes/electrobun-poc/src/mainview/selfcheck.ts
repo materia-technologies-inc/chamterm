@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-28  Mark Stega & Claude
+ *              Created
+ */
+
 // The checks of a check run (check.ts), run inside the page, so they need no remote debugging: WKWebView offers
 // none. The same checks as the Electron spike's check.ts: types into the terminal as a person would (xterm.js's
 // input, which goes to the shell), and reads the terminal's buffer back. Each result goes to the host as a line.

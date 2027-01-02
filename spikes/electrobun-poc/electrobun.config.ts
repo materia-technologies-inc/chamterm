@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-28  Mark Stega & Claude
+ *              Created
+ */
+
 // ChamTerm on Electrobun, proof of concept. The system web view on both platforms: WebView2 on Windows, WKWebView on
 // macOS. Nothing here reaches the network: no updater, no patches against an earlier release, no Insights, and RPC
 // over native IPC rather than a localhost socket.

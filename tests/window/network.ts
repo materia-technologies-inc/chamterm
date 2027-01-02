@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-30  Mark Stega & Claude
+ *              Created
+ */
+
 // Checks that ChamTerm reaches no network: its processes have no connection, and a page that tries gets nowhere. Then the
 // notice of a newer release, without asking GitHub. Exits non-zero at the first check that fails.
 //

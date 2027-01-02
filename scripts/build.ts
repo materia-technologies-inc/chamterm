@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-28  Mark Stega & Claude
+ *              Created
+ */
+
 // Builds ChamTerm into dist/: the page with Vite, and the main process and the preload script with Bun's bundler.
 import { cpSync, rmSync } from 'node:fs';
 import { build as buildPage } from 'vite';

@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-28  Mark Stega & Claude
+ *              Created
+ */
+
 // The page's only way to the host. The page is sandboxed, so this is built as one CommonJS file.
 import { contextBridge, ipcRenderer } from 'electron';
 import type { Host } from '../ui/host.ts';

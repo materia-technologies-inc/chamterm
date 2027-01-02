@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 // Checks in a real window that the tab of a terminal out of view shows what its program does, that a desktop
 // notification comes only while the window is not focused, and that output is taken in at full speed out of view. Exits
 // non-zero at the first check that fails.

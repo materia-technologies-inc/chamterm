@@ -1,4 +1,5 @@
-# Checks that materia-baseline/ is an exact copy of its release, and that every tool version named here is the pinned one.
+# Checks that materia-baseline/ is an exact copy of its release, that every tool version named here is the pinned one,
+# and that every source file has its header, with an entry for what this branch changed in it.
 name: Baseline
 
 on:
@@ -14,6 +15,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The check of the headers reads when each file changed.
+          fetch-depth: 0
       - uses: ./materia-baseline/actions/setup-tools
       - run: bun materia-baseline/scripts/baseline.ts check --release
       - run: bun materia-baseline/scripts/verify-pins.ts
+      - run: bun materia-baseline/scripts/source-headers.ts --base origin/main

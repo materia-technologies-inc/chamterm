@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-30  Mark Stega & Claude
+ *              Created
+ */
+
 // Checks, on Windows, a launch as administrator in a directory whose instance is not, and the other way around. Run it as
 // administrator: it starts the ordinary instances from there. Exits non-zero at the first check that fails.
 //

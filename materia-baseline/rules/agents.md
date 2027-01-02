@@ -26,6 +26,8 @@ to it. **Where the two disagree, the repository's own rule wins.**
 - Prose follows the style guide in `materia-baseline/guide/`, starting with `30-style-guide.md`.
 - **Before you create, move or edit a document, read `materia-baseline/rules/documentation.md`.** It says where the
   document goes, what header it carries and how its changes are recorded.
+- **Before you create or change a source file, read `materia-baseline/rules/source-headers.md`.** Every source file
+  carries a license block, and most carry a change log that each change adds to.
 
 ## Branches
 

@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-30  Mark Stega & Claude
+ *              Created
+ */
+
 // Writes the scripts that the .deb runs when it is installed and removed, into release/deb/: electron-builder's own, with
 // `chamterm` on PATH being the command, which gives the shell back its prompt, and not the app's program.
 import { mkdirSync } from 'node:fs';

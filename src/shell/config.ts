@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 import { mkdirSync, readFileSync, watch } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, posix, win32 } from 'node:path';

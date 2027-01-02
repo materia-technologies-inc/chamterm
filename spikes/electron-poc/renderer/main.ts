@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-09  Mark Stega & Claude
+ *              Created
+ */
+
 // ChamTerm on Electron, proof of concept: the page. xterm.js, talking to the main process through preload.cjs.
 // The renderer fallback (renderer.ts) and the benchmark meter (bench.ts) came from the removed Tauri trial.
 import { Terminal, type ITheme } from "@xterm/xterm";

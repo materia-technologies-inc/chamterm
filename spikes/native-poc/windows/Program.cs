@@ -1,3 +1,12 @@
+//
+// Copyright 2026 - 2027 Materia Technologies, Inc.
+//
+// SPDX-License-Identifier: MIT
+//
+
+//  2026-12-28  Mark Stega & Claude
+//              Created
+
 // ChamTerm's Windows native client, proof of concept: one Win32 window per process, holding WebView2, with one shell
 // per window through ConPTY. The page (../page) reaches the shell only through WebView2's web messages.
 using System.Diagnostics;

@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-29  Mark Stega & Claude
+ *              Created
+ */
+
 import type { CwButton, CwCheckbox, CwSelect, CwSelectOption, CwTextField } from '@materia-technologies-inc/chameleon-components-web';
 import { DARK, LIGHT } from './colors.ts';
 import { defaultFont } from './fonts.ts';

@@ -1,3 +1,12 @@
+//
+// Copyright 2026 - 2027 Materia Technologies, Inc.
+//
+// SPDX-License-Identifier: MIT
+//
+
+//  2026-12-28  Mark Stega & Claude
+//              Created
+
 // A shell in a Windows pseudo-console (ConPTY), the same mechanism Windows Terminal uses. Output is read on a
 // background thread and handed over as UTF-8 text; input and resizes come from the window's thread.
 using System.ComponentModel;

@@ -1,3 +1,15 @@
+/**
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2026-12-28  Mark Stega & Claude
+ *              Created
+ */
+
 // Starts ChamTerm and drives its page through the Chrome DevTools Protocol, for the checks in a real window.
 import { dlopen } from 'bun:ffi';
 import { type ChildProcess, spawn } from 'node:child_process';
