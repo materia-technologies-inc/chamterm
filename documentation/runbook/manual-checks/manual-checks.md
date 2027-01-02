@@ -3,7 +3,7 @@ kind: runbook
 scope: cross-cutting
 status: active
 confidence: high
-version: '1.10'
+version: '1.7'
 created: 2026-11-28
 updated: 2026-12-31
 last-reviewed: 2026-12-30
@@ -82,11 +82,11 @@ ticked; on a Mac Activity Monitor's Network tab, or `nettop -p <process id>`. Cl
 
 | Date       | Version | Author | Change  |
 | :--------- | :------ | :----- | :------ |
-| 2026-12-31 | 1.10    | Mark Stega & Claude | **Moved to `documentation/`** (Mark), the layout that the Materia repositories share, with a header |
-| 2026-12-30 | 1.9     | Mark Stega & Claude | **Install from the repository** (Mark): CI no longer keeps the installers<br><br>**Checks for running as administrator** on Windows, step 1.14, and with a network monitor, step 1.15 |
-| 2026-12-28 | 1.7     | Mark Stega & Claude | **The checks run against ChamTerm**, not the spikes. The renderer and the frame rate are one check, since `tests/window/bench.ts` reports both |
-| 2026-12-26 | 1.6     | Mark Stega & Claude | **The checks run against the spikes** (Mark): each spike's own run command replaces `pnpm tauri dev`, and the frame-rate meter is always on |
-| 2026-12-10 | 1.5     | Mark Stega & Claude | **The change log is grouped by day** (Mark): one row per day, its entries newest first |
-| 2026-12-09 | 1.4     | Mark Stega & Claude | **The benchmark's result is on the screen**, and the window must be in front |
-| 2026-11-29 | 1.3     | Mark Stega & Claude | **Rendering checks** for step 1.4: the renderer in use, and the scroll benchmark<br><br>**vim and `htop` are not checked on Windows** (Mark): not part of the workflow there. A check for links added<br><br>**The first run on Windows** (Mark): paste and `exit` described as they behave; a check for readable colors added |
+| 2026-12-31 | 1.7     | Mark Stega & Claude | **Moved to `documentation/`** (Mark), the layout that the Materia repositories share, with a header |
+| 2026-12-30 | 1.6     | Mark Stega & Claude | **Install from the repository** (Mark): CI no longer keeps the installers<br><br>**Checks for running as administrator** on Windows, step 1.14, and with a network monitor, step 1.15 |
+| 2026-12-28 | 1.5     | Mark Stega & Claude | **The checks run against ChamTerm**, not the spikes. The renderer and the frame rate are one check, since `tests/window/bench.ts` reports both |
+| 2026-12-26 | 1.4     | Mark Stega & Claude | **The checks run against the spikes** (Mark): each spike's own run command replaces `pnpm tauri dev`, and the frame-rate meter is always on |
+| 2026-12-10 | 1.3     | Mark Stega & Claude | **The change log is grouped by day** (Mark): one row per day, its entries newest first |
+| 2026-12-09 | 1.2     | Mark Stega & Claude | **The benchmark's result is on the screen**, and the window must be in front |
+| 2026-11-29 | 1.1     | Mark Stega & Claude | **Rendering checks** for step 1.4: the renderer in use, and the scroll benchmark<br><br>**vim and `htop` are not checked on Windows** (Mark): not part of the workflow there. A check for links added<br><br>**The first run on Windows** (Mark): paste and `exit` described as they behave; a check for readable colors added |
 | 2026-11-28 | 1.0     | Mark Stega & Claude | **Created** with the terminal checks of step 1.3 |

@@ -100,14 +100,14 @@ its successor in `superseded-by`.
 ```
 
 **One row per day.** Each entry opens with its title or key point in bold. A day's entries share one row, separated by
-`<br><br>`, newest first, so that the log reads ever earlier going down, within a row and across rows; the row
-carries the day's latest version.
+`<br><br>`, newest first, so that the log reads ever earlier going down, within a row and across rows.
 
-Any change to a document updates `updated`, raises `version`, and adds or extends today's row. The author is the
-session's git user, plus `& Claude` when AI-assisted. A decision records who made it, in parentheses.
+A document's first change on a day updates `updated`, raises `version` by one step and adds the row; a later one that day
+extends the row and keeps the version. The author is the session's git user, plus `& Claude` when AI-assisted. A decision
+records who made it, in parentheses.
 
-**Draft, then freeze.** A requirements or plan document is drafted and changed iteratively, each change a new
-version and change-log row, until Mark says to freeze it. Freezing sets `status: active`, `version: '1.0'`,
+**Draft, then freeze.** A requirements or plan document is drafted and changed iteratively until Mark says to
+freeze it. Freezing sets `status: active`, `version: '1.0'`,
 `created` and `updated` to that day, empties `open-questions`, and replaces the change log with a single 1.0 row
 dated that day. The product requirements were frozen on 2026-12-09, and the build, test and deploy plan on 2026-12-28.
 

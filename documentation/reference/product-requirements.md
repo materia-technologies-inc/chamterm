@@ -3,7 +3,7 @@ kind: reference
 scope: cross-cutting
 status: active
 confidence: high
-version: '1.8'
+version: '1.4'
 created: 2026-12-09
 updated: 2027-01-02
 last-reviewed: 2026-12-09
@@ -429,8 +429,8 @@ Opened with a right-click in a terminal. With an image on the clipboard, Paste g
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2027-01-02 | 1.8     | Mark Stega & Claude | **A program can put text on the clipboard, and cannot read it** (Mark), in 3.2 |
-| 2026-12-31 | 1.7     | Mark Stega & Claude | **Moved to `documentation/`** (Mark), the layout that the Materia repositories share, whose kind for requirements is `reference` and whose status for a frozen document is `active` |
-| 2026-12-30 | 1.6     | Mark Stega & Claude | **Ctrl+Enter and Shift+Enter start a new line in Claude Code** (Mark), in 3.2<br><br>**A shell can be taken out of the menu** (Mark), in 3.2 and 3.8: a WSL distribution may not be meant for a person<br><br>**The window title says when an instance runs as administrator** (Mark), in 3.1 |
-| 2026-12-29 | 1.3     | Mark Stega & Claude | **A split makes a tabbed group tiled, and a new terminal in a tiled group splits the selected one** (Mark), on the side with more room<br><br>**The keys for groups and splits are settled** (Mark), in 3.7<br><br>**The window title is `ChamTerm - <directory>`** (Mark), with the number of the selected group from the second on, instead of the active tab's label<br><br>**A terminal can be named by the user** (Mark), in its menu; without that, its program's title or its shell's name<br><br>**A second group of the same name gets ` (2)`** (Mark) |
+| 2027-01-02 | 1.4     | Mark Stega & Claude | **A program can put text on the clipboard, and cannot read it** (Mark), in 3.2 |
+| 2026-12-31 | 1.3     | Mark Stega & Claude | **Moved to `documentation/`** (Mark), the layout that the Materia repositories share, whose kind for requirements is `reference` and whose status for a frozen document is `active` |
+| 2026-12-30 | 1.2     | Mark Stega & Claude | **Ctrl+Enter and Shift+Enter start a new line in Claude Code** (Mark), in 3.2<br><br>**A shell can be taken out of the menu** (Mark), in 3.2 and 3.8: a WSL distribution may not be meant for a person<br><br>**The window title says when an instance runs as administrator** (Mark), in 3.1 |
+| 2026-12-29 | 1.1     | Mark Stega & Claude | **A split makes a tabbed group tiled, and a new terminal in a tiled group splits the selected one** (Mark), on the side with more room<br><br>**The keys for groups and splits are settled** (Mark), in 3.7<br><br>**The window title is `ChamTerm - <directory>`** (Mark), with the number of the selected group from the second on, instead of the active tab's label<br><br>**A terminal can be named by the user** (Mark), in its menu; without that, its program's title or its shell's name<br><br>**A second group of the same name gets ` (2)`** (Mark) |
 | 2026-12-09 | 1.0     | Mark Stega & Claude | **Frozen** (Mark): the requirements as drafted and decided through 2026-12-09, with no open questions. Earlier drafts are in Git history |

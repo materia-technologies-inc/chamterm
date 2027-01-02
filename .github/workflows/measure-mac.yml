@@ -26,7 +26,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: cat mac-results/*.md >> "$GITHUB_STEP_SUMMARY"; cat mac-results/*.md
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: mac-results

@@ -3,9 +3,9 @@ kind: runbook
 scope: cross-cutting
 status: active
 confidence: high
-version: '1.0'
+version: '1.1'
 created: 2026-12-09
-updated: 2026-12-31
+updated: 2027-01-02
 last-reviewed: 2026-12-30
 owners:
   - Mark Stega
@@ -110,8 +110,8 @@ no way to open it.
 
 ## 7. The icon
 
-`build/icon.ico` (Windows), `build/icon-mac.png` and `build/icon.png` (Linux) are the Chameleon mark, drawn from Chameleon's
-`branding/marketing/logo.svg`. The macOS one has the margin that macOS icons have.
+`build/icon.ico` (Windows), `build/icon-mac.png` and `build/icon.png` (Linux) are the Chameleon mark. The macOS one has
+the margin that macOS icons have.
 
 ## 8. The spikes
 
@@ -122,4 +122,5 @@ builds and measures all three on a Mac, into `spikes/mac-results/`: from `spikes
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
+| 2027-01-02 | 1.1     | Mark Stega & Claude | **No file of a private repository is named** (Mark): where the icon was drawn from |
 | 2026-12-31 | 1.0     | Mark Stega & Claude | **Moved to `documentation/`** (Mark), the layout that the Materia repositories share, with a header and this change log. Earlier changes are in Git history |
